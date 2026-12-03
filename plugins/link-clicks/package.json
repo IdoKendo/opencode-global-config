@@ -1,0 +1,11 @@
+{
+  "name": "local-link-clicks",
+  "type": "module",
+  "dependencies": {
+    "marked": "^17.0.1",
+    "open": "^11.0.4"
+  },
+  "exports": {
+    "./tui": "./tui.tsx"
+  }
+}

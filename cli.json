@@ -12,7 +12,8 @@
     "./plugins/notification",
     "./plugins/workmux-status",
     "./plugins/tmux-tabs",
-    "./plugins/find-in-session"
+    "./plugins/find-in-session",
+    "./plugins/link-clicks"
   ],
   "diffs": {
     "wrap": "word"
