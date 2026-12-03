@@ -1,6 +1,6 @@
 /** @jsxImportSource @opentui/solid */
 import { Plugin } from "@opencode/plugin/tui"
-import { createTextAttributes } from "@opentui/core"
+import { createTextAttributes, MouseButton, type TextRenderable } from "@opentui/core"
 import { createSignal, Show } from "solid-js"
 import { QuotaUsageRpc, type QuotaEntry, type QuotaResult } from "./rpc.js"
 
@@ -141,6 +141,10 @@ function quotaSummary(state: UsageState) {
 
 function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; inDialog?: boolean }) {
     const theme = props.api.theme
+    const reviewReset = () => {
+        if (props.inDialog) props.api.ui.dialog.clear()
+        props.api.keymap.dispatch("local.redeem-reset.confirm")
+    }
     const extraUsageColor = (entry: QuotaEntry) => {
         if (entry.id !== "extra-usage" || entry.progress === undefined) return undefined
         return quotaColor(entry.progress, 10, 25)
@@ -173,13 +177,48 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
                         </box>
                     ) : null}
                     {entry.reset !== undefined ? <text fg={theme.text.muted}>  resets in {countdown(entry.reset)}</text> : null}
-                    {entry.expiries?.slice(0, 4).map((seconds) => (
-                        <text fg={theme.text.muted}>  • {countdown(seconds)}</text>
+                    {entry.expiries?.slice(0, 4).map((seconds, index) => (
+                        <box flexDirection="row" gap={1}>
+                            <text fg={theme.text.muted}>  • {countdown(seconds)}</text>
+                            {entry.id === "reset-credits" && index === 0 ? (
+                                <RedeemButton theme={theme} onClick={reviewReset} />
+                            ) : null}
+                        </box>
                     ))}
                     {entry.expiries && entry.expiries.length > 4 ? <text fg={theme.text.muted}>  +{entry.expiries.length - 4} more</text> : null}
                 </box>
             ))}
         </box>
+    )
+}
+
+function RedeemButton(props: { theme: Plugin.Context["theme"]; onClick: () => void }) {
+    let label: TextRenderable
+    let pressed = false
+    const underline = createTextAttributes({ underline: true })
+    return (
+        <text
+            ref={(element: TextRenderable) => { label = element }}
+            fg={props.theme.text.feedback.info.base}
+            onMouseOver={() => { label.attributes = underline }}
+            onMouseOut={() => {
+                pressed = false
+                label.attributes = 0
+                label.fg = props.theme.text.feedback.info.base
+            }}
+            onMouseDown={(event) => {
+                if (event.button !== MouseButton.LEFT) return
+                pressed = true
+                label.attributes = underline
+                label.fg = "#ffffff"
+            }}
+            onMouseUp={(event) => {
+                if (event.button !== MouseButton.LEFT || !pressed) return
+                pressed = false
+                label.fg = props.theme.text.feedback.info.base
+                props.onClick()
+            }}
+        >[Redeem]</text>
     )
 }
 

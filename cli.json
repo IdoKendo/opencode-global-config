@@ -6,6 +6,7 @@
   "plugins": [
     "-opencode.sidebar.mcp",
     "./plugins/quota-usage",
+    "./plugins/redeem-reset",
     "./plugins/goal-sidebar",
     "./plugins/skills-sidebar",
     "./plugins/notification",
