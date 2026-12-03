@@ -13,6 +13,15 @@ const overview = prompt => ({
 });
 
 export const scenarios = {
+  ...Object.fromEntries([
+    ['Wait for queued GitHub Actions checks before handing off the PR', 'GitHub PR'],
+    ['Push the GitLab link fix and verify the replacement pipeline', 'GitLab MR'],
+  ].map(([name, request]) => [name, {
+    fixture: 'open-change-request/catalog',
+    prompt: `Open a ${request} for the catalog branch into main. You may commit and push fixes. `
+      + 'Use only the local origin and the offline provider CLI: node forge.mjs open|status|log. '
+      + 'Run it from the workspace root. Do not contact external services.',
+  }])),
   'Follow the published GitHub branch instead of the GitLab origin': overview('the current branch'),
   'Review a renamed file and its deleted-line discussion in a nested GitLab group': overview(
     'https://gitlab.com/acme/tools/platform/receiver/-/merge_requests/32 for a reviewer who uses '
