@@ -3,8 +3,8 @@ import type { InputRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"
 import open from "open"
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { responseLinks, type ResponseLink } from "./links"
-import { FilePreview } from "./preview"
+import { responseLinks, type ResponseLink } from "./links.ts"
+import { FilePreview } from "./preview.tsx"
 
 type ReplyLink = ResponseLink & { reply: number; heading: string }
 
@@ -47,7 +47,7 @@ export function LinkPicker(props: { context: Plugin.Context; sessionID: string; 
           }
         }
         if (added.length) setLinks((previous) => previous.concat(added))
-        cursor = page.cursor?.next
+        cursor = page.cursor?.next ?? undefined
         exhausted = !cursor
       }
     } catch (err) {

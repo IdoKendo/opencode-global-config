@@ -1,8 +1,8 @@
 import type { Plugin } from "@opencode/plugin/tui"
-import { pathToFiletype, SyntaxStyle, type CodeRenderable, type LineColorConfig, type LineSign, type ScrollBoxRenderable } from "@opentui/core"
+import { pathToFiletype, SyntaxStyle, type CodeRenderable, type LineColorConfig, type LineSign, type MouseEvent, type ScrollBoxRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js"
-import { editFile, readPreview } from "./file"
+import { editFile, readPreview } from "./file.ts"
 
 export function FilePreview(props: { context: Plugin.Context; href: string; directory: string; onBack?: () => void }) {
   const { context } = props
@@ -117,7 +117,7 @@ export function FilePreview(props: { context: Plugin.Context; href: string; dire
         width="100%" height={Math.min(current.lines.length, height())}
         fg={context.theme.text.muted} paddingRight={2}
         lineColors={range().colors} lineSigns={range().signs}
-        onMouseScroll={(event) => {
+        onMouseScroll={(event: MouseEvent) => {
           // The code viewport handles its own wheel events. Also scroll from the gutter.
           if (event.target === code) return
           if (event.scroll?.direction === "up") scroll(-3)

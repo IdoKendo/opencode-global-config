@@ -1,8 +1,8 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { MouseButton, ScrollBoxRenderable, type BoxRenderable, type Renderable } from "@opentui/core"
 import { onCleanup, onMount } from "solid-js"
-import { FilePreview } from "./preview"
-import { LinkPicker } from "./picker"
+import { FilePreview } from "./preview.tsx"
+import { LinkPicker } from "./picker.tsx"
 
 // In OpenCode 2.4.4 the transcript scrollbox and composer are in the same
 // session column. Start at the slot so we attach only to this session.
