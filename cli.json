@@ -13,7 +13,12 @@
     "./plugins/workmux-status",
     "./plugins/tmux-tabs",
     "./plugins/find-in-session",
-    "./plugins/link-clicks"
+    {
+      "package": "./plugins/link-clicks",
+      "options": {
+        "previewKeys": { "up": "k", "down": "j" }
+      }
+    }
   ],
   "diffs": {
     "wrap": "word"

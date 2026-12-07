@@ -4,6 +4,13 @@ import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { editFile, readPreview } from "./file.ts"
 
+const defaultKeys = {
+  up: "up", down: "down", pageUp: "pageup", pageDown: "pagedown",
+  edit: "e", toggleMarkdown: "m", close: "escape",
+} as const
+type PreviewAction = keyof typeof defaultKeys
+const commandID = (action: PreviewAction) => `local.link-clicks.preview.${action}`
+
 export function FilePreview(props: { context: Plugin.Context; href: string; directory: string; onBack?: () => void }) {
   const { context } = props
   const dimensions = useTerminalDimensions()
@@ -17,8 +24,9 @@ export function FilePreview(props: { context: Plugin.Context; href: string; dire
   let markdown: ScrollBoxRenderable | undefined
   let sourceOffset: number | undefined
   const scroll = (delta: number) => {
-    if (rendered()) markdown?.scrollBy(delta)
-    else if (code) code.scrollY += delta
+    if (rendered()) {
+      if (markdown) markdown.scrollTop += delta
+    } else if (code) code.scrollY += delta
   }
   const syntax = createMemo(() => {
     const theme = context.theme
@@ -87,22 +95,42 @@ export function FilePreview(props: { context: Plugin.Context; href: string; dire
     }
   }
 
+  function binding(action: PreviewAction) {
+    const keys = context.options.previewKeys
+    const option = keys && typeof keys === "object" ? (keys as Record<string, unknown>)[action] : undefined
+    const bind = option === false || option === "none" ? false as const
+      : typeof option === "string" && option.trim() ? option.trim() : defaultKeys[action]
+    return { id: commandID(action), bind }
+  }
+
   context.keymap.layer(() => ({
     mode: "modal",
     priority: 10,
     commands: [
-      { bind: "e", title: "Edit file", run: edit },
-      { bind: "m", title: "Toggle Markdown source", enabled: () => filetype() === "markdown", run: () => {
+      { ...binding("edit"), title: "Edit file", enabled: () => !!file(), run: edit },
+      { ...binding("toggleMarkdown"), title: "Toggle Markdown source", enabled: () => filetype() === "markdown", run: () => {
         if (!rendered()) sourceOffset = code?.scrollY
         setRendered(!rendered())
       } },
-      { bind: "escape", title: "Close preview", run: () => props.onBack ? props.onBack() : context.ui.dialog.clear() },
-      { bind: "up", title: "Previous line", run: () => { scroll(-1) } },
-      { bind: "down", title: "Next line", run: () => { scroll(1) } },
-      { bind: "pageup", title: "Previous page", run: () => { scroll(-height()) } },
-      { bind: "pagedown", title: "Next page", run: () => { scroll(height()) } },
+      { ...binding("close"), title: "Close preview", run: () => props.onBack ? props.onBack() : context.ui.dialog.clear() },
+      { ...binding("up"), title: "Previous line", run: () => { scroll(-1) } },
+      { ...binding("down"), title: "Next line", run: () => { scroll(1) } },
+      { ...binding("pageUp"), title: "Previous page", run: () => { scroll(-height()) } },
+      { ...binding("pageDown"), title: "Next page", run: () => { scroll(height()) } },
     ],
   }))
+
+  function hint(action: PreviewAction, label: string) {
+    const keys = context.keymap.shortcuts(commandID(action)).join("/")
+    return keys && `${keys} ${label}`
+  }
+
+  const footer = createMemo(() => [
+    filetype() === "markdown" && hint("toggleMarkdown", rendered() ? "source" : "render"),
+    file() && hint("up", "up"), file() && hint("down", "down"),
+    file() && hint("pageUp", "page up"), file() && hint("pageDown", "page down"),
+    file() && hint("edit", "edit"), hint("close", props.onBack ? "back to links" : "close"),
+  ].filter(Boolean).join("   "))
 
   function SourceView() {
     const current = file()!
@@ -142,10 +170,7 @@ export function FilePreview(props: { context: Plugin.Context; href: string; dire
           </scrollbox>
         </Show>
       </Show>
-      <text fg={context.theme.text.muted}>
-        {filetype() === "markdown" ? (rendered() ? "m source   " : "m render   ") : ""}
-        {file() ? "↑↓ scroll   PgUp/PgDn page   e edit   " : ""}{props.onBack ? "Esc back to links" : "Esc close"}
-      </text>
+      <text fg={context.theme.text.muted}>{footer()}</text>
     </box>
   )
 }
