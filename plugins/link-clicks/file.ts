@@ -1,28 +1,38 @@
 import { spawn } from "node:child_process"
 import { constants } from "node:fs"
-import { open } from "node:fs/promises"
+import { open, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import openExternal, { apps } from "open"
 import type { CliRenderer } from "@opentui/core"
 
-export async function readPreview(href: string, directory: string) {
-  const anchor = /#L(\d+)(?:-L?(\d+))?$/i.exec(href)
-  const target = anchor ? href.slice(0, anchor.index) : href
+function localPath(target: string, directory: string) {
   if (!target || target.startsWith("#") || target.startsWith("//")) {
     throw new Error("This link does not specify a local file.")
   }
 
-  let path: string
-  if (/^file:/i.test(target)) {
-    path = fileURLToPath(target)
-  } else {
-    if (/^[a-z][a-z\d+.-]*:/i.test(target)) throw new Error("Only local files can be previewed.")
-    let name = target
-    try { name = decodeURIComponent(target) } catch { /* Literal percent in a filename. */ }
-    path = name.startsWith("~/") ? resolve(homedir(), name.slice(2)) : resolve(directory, name)
-  }
+  if (/^file:/i.test(target)) return fileURLToPath(target)
+  if (/^[a-z][a-z\d+.-]*:/i.test(target)) throw new Error("Only local files can be previewed.")
+  let name = target
+  try { name = decodeURIComponent(target) } catch { /* Literal percent in a filename. */ }
+  return name.startsWith("~/") ? resolve(homedir(), name.slice(2)) : resolve(directory, name)
+}
 
+export async function openHtmlFile(href: string, directory: string) {
+  const target = href.split(/[?#]/, 1)[0]
+  if (!target || target.startsWith("//") || /^(?!file:)[a-z][a-z\d+.-]*:/i.test(target)) return false
+  const path = localPath(target, directory)
+  if (!/\.html?$/i.test(path)) return false
+  if (!(await stat(path)).isFile()) throw new Error("The link does not point to a regular file.")
+  const url = pathToFileURL(path).href + href.slice(target.length)
+  await openExternal(url, { app: { name: apps.browser } })
+  return true
+}
+
+export async function readPreview(href: string, directory: string) {
+  const anchor = /#L(\d+)(?:-L?(\d+))?$/i.exec(href)
+  const path = localPath(anchor ? href.slice(0, anchor.index) : href, directory)
   const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
     const stat = await handle.stat()

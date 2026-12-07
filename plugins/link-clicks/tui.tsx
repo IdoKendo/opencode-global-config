@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import { MouseButton, ScrollBoxRenderable, type BoxRenderable, type Renderable } from "@opentui/core"
 import { onCleanup, onMount } from "solid-js"
 import { FilePreview } from "./preview.tsx"
+import { openHtmlFile } from "./file.ts"
 import { LinkPicker } from "./picker.tsx"
 
 // In OpenCode 2.4.4 the transcript scrollbox and composer are in the same
@@ -51,7 +52,7 @@ export default Plugin.define({
           const scroll = transcriptScrollbox(marker)
           if (!scroll) return
 
-          scroll.onMouseUp = (event) => {
+          scroll.onMouseUp = async (event) => {
             if (event.button !== MouseButton.LEFT || !event.isDragging) return
             if (event.modifiers.ctrl || event.modifiers.alt || event.modifiers.shift) return
             // OpenTUI flags even a stationary release as dragging during text
@@ -65,6 +66,12 @@ export default Plugin.define({
             const directory = context.data.session.get(slot.sessionID)?.location.directory
             if (!directory) {
               context.ui.toast.show({ message: "Session directory is unavailable.", variant: "error" })
+              return
+            }
+            try {
+              if (await openHtmlFile(href, directory)) return
+            } catch (error) {
+              context.ui.toast.show({ message: String(error), variant: "error" })
               return
             }
             context.ui.dialog.show(() => <FilePreview context={context} href={href} directory={directory} />)
