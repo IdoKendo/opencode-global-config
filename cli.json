@@ -13,6 +13,7 @@
     "./plugins/workmux-status",
     "./plugins/tmux-tabs",
     "./plugins/find-in-session",
+    "./plugins/hebrew-rtl",
     {
       "package": "./plugins/link-clicks",
       "options": {

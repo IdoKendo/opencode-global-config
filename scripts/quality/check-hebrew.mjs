@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import plugin from "../../plugins/hebrew-rtl.ts";
+import plugin from "../../plugins/hebrew-history-compat.ts";
+import tui from "../../plugins/hebrew-rtl/tui.ts";
+import { TextRenderable } from "@opentui/core";
+import { createTestRenderer } from "@opentui/core/testing";
 
 const hooks = new Map();
 const history = [];
@@ -11,32 +14,9 @@ await plugin.setup({
 });
 
 const original = "שלום @קובץ\nEnglish @file";
-const admission = {
-  sessionID: "ses_test",
-  messageID: "msg_test",
-  delivery: "steer",
-  metadata: { source: "test" },
-  prompt: {
-    text: original,
-    files: [
-      { uri: "file:///test", mention: { start: 5, end: 10, text: "@קובץ" } },
-      { uri: "file:///other", mention: { start: 19, end: 24, text: "@file" } },
-    ],
-    agents: [{ name: "build", mention: { start: 5, end: 10, text: "@קובץ" } }],
-    skills: [{ id: "test", mention: { start: 5, end: 10, text: "@קובץ" } }],
-  },
-};
-
-await hooks.get("prompt")(admission);
-assert.equal(admission.prompt.text, "ץבוק@ םולש\nEnglish @file");
-assert.equal(admission.metadata.source, "test");
-assert.equal(admission.prompt.files[0].uri, "file:///test");
-assert.equal(admission.prompt.files[0].mention, undefined);
-assert.deepEqual(admission.prompt.files[1].mention, { start: 19, end: 24, text: "@file" });
-assert.equal(admission.prompt.agents[0].mention, undefined);
-assert.equal(admission.prompt.skills[0].mention, undefined);
-
-const display = admission.prompt.text;
+const display = "ץבוק@ םולש\nEnglish @file";
+const admission = { sessionID: "ses_test", messageID: "msg_test", metadata: { hebrewRtlHistory: { original, display } } };
+assert.equal(hooks.has("prompt"), false, "new messages stay in logical order for all clients");
 history.push({
   type: "user",
   id: admission.messageID,
@@ -72,13 +52,22 @@ for (const kind of ["context", "compaction", "generate"]) {
   assert.equal(event.messages[2].content[0].text, display);
   await hooks.get(kind)(event);
   assert.equal(event.messages[0].content[1].text, original, "request restoration is idempotent");
-  if (kind === "context") {
-    assert.ok(event.system.some((part) => part.text.includes("Hebrew terminal display workaround")));
-  }
+  assert.deepEqual(event.system, [], "legacy messages must not enable reversed replies");
 }
 assert.equal(history[0].text, display, "request edits leave history unchanged");
 
-const english = { prompt: { text: "English" }, metadata: { source: "test" } };
-await hooks.get("prompt")(english);
-assert.deepEqual(english, { prompt: { text: "English" }, metadata: { source: "test" } });
-console.log("Hebrew V2 hook checks passed (prompt/context/compaction/generate; no title coverage).");
+const terminal = await createTestRenderer({ width: 32, height: 2 });
+try {
+  const content = "🌴 מה שָׁלוֹמך? EN";
+  terminal.renderer.root.add(new TextRenderable(terminal.renderer, { content }));
+  const disable = tui.setup({ renderer: terminal.renderer });
+  for (let frame = 0; frame < 2; frame++) {
+    await terminal.renderOnce();
+    assert.equal(terminal.captureCharFrame().trim(), "🌴 ?ךמוֹלשָׁ המ EN");
+  }
+  disable();
+  await terminal.renderOnce();
+  assert.equal(terminal.captureCharFrame().trim(), content);
+} finally {
+  await terminal.dispose();
+}
