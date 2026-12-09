@@ -19,17 +19,47 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
    for configuration details.
 3. Write a prompt file with the outcome, context, allowed changes, verification, and stopping
    conditions. Preserve the user's limits on commits, pushes, and external changes.
-4. Run from the target repository, using an absolute prompt path:
+4. From the target repository, check `workmux list` and inspect the target pane before dispatch.
 
-   ```bash
-   workmux add <branch> --base <base> -b -P <prompt-file> --mode window --parent-session <session>
-   ```
+- **Existing worker:** Send the task to that worker with `workmux send <handle> -f <prompt-file>`.
+- **Existing shell:** Start interactive OpenCode in that same pane and worktree.
+  Run `opencode --prompt "$(cat /absolute/path/to/task.md)"` at the idle shell prompt.
+- **Existing worktree without a target:** Use `workmux open <handle>` to open its managed terminal.
+  Inspect the pane and start the worker there if it shows a shell.
+- **New worktree:** Use `workmux add` with the requested base and an absolute prompt path.
 
-The working directory selects the repository; `--parent-session` selects the tmux session for
-window-mode targets. They are independent. Pass the session explicitly when placement matters:
-background tools can lack `$TMUX_PANE`. Run `workmux add` directly: it creates a missing parent
-session, so skip manual tmux window or session creation. Use `--mode window` to override a
-configured session mode.
+For an agent “in that session,” keep the interactive worker visible there. A background subagent
+in the same directory does not satisfy this request. After launch or send, capture the target with
+`workmux capture <handle>` or `tmux capture-pane -p -t <pane-id>`. Check for the assigned task in
+the worker UI. A shell echo, saved prompt, or empty input box does not confirm receipt.
+Report the handle and how to attach after you confirm receipt.
+
+### Choose the layout for a new worktree
+
+Keep the configured layout unless the request specifies another placement. A `windows:` layout
+requires session mode. For a shell-only layout, use a temporary `--config` for this launch.
+For example, this session layout starts OpenCode and accepts a prompt:
+
+```yaml
+mode: session
+agent: opencode
+windows:
+  - panes:
+      - command: <agent>
+```
+
+```bash
+workmux add <branch> --base <base> -b --config <layout-file> -P <prompt-file>
+```
+
+For a requested window in a specific parent session, use a window-compatible layout:
+
+```bash
+workmux add <branch> --base <base> -b -P <prompt-file> --mode window --parent-session <session>
+```
+
+The working directory selects the repository. Pass the parent session explicitly because background
+tools can lack `$TMUX_PANE`. `workmux add` creates a missing parent session.
 
 Use `--target-name` only to override the terminal target name. Use `--name` to override the worktree
 handle. Use `--with-changes` only when the user requests moving existing edits.

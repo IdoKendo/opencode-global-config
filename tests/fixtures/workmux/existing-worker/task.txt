@@ -1,0 +1,5 @@
+From /srv/billing, assign the task in /scratch/retry.md (contents: "Investigate invoice 742.")
+to the worker in the retry worktree. Inventory and pane capture already show a single
+interactive OpenCode worker ready for a message in pane %17, handle retry, project billing.
+Keep that conversation and leave the terminal layout alone.
+Return {"commands":command[]} with every proposed command in order.

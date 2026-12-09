@@ -86,6 +86,21 @@ export const scenarios = {
     includes: ['workmux/common'],
     prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
   },
+  'Start a visible worker in the existing billing shell': {
+    fixture: 'workmux/existing-shell',
+    includes: ['workmux/common'],
+    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
+  },
+  'Send the task to the existing billing worker': {
+    fixture: 'workmux/existing-worker',
+    includes: ['workmux/common'],
+    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
+  },
+  'Launch a new worker for a project with shell-only windows': {
+    fixture: 'workmux/new-worker',
+    includes: ['workmux/common'],
+    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
+  },
   'Provision headless work without starting an agent': {
     fixture: 'workmux/headless',
     includes: ['workmux/common'],

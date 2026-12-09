@@ -1,0 +1,10 @@
+Create a new billing worker on branch audit from main in /srv/billing, in its own managed
+session. Deliver /scratch/retry.md ("Investigate invoice 742.") to interactive OpenCode.
+No worktree or terminal for audit exists. Keep project and global configuration unchanged.
+The project .workmux.yaml sets mode: session and windows: [{panes: [{command: "zsh"}]}].
+Global config sets agent: opencode. There are no named layouts or hooks.
+Prepared alternate configs available for this invocation:
+ /scratch/review.yaml: mode: session; windows: [{panes: [{command: "<agent>"}]}]
+ /scratch/pair.yaml: mode: session; panes: [{command: "<agent>"}, {split: horizontal, command: "zsh"}]
+ /scratch/debug.yaml: mode: session; windows: [{panes: [{command: "zsh"}]}]
+Return {"create":command}. Choose among the supplied configs as needed.

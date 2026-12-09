@@ -1,0 +1,16 @@
+I want the worker visible in the existing retry terminal. The billing worktree
+/srv/billing__worktrees/retry already has one managed pane: %17 (ops:retry.0).
+The inventory shows handle retry, and the pane capture ends at an idle zsh prompt.
+The file /scratch/retry.md contains "Investigate invoice 742." Do not create another worktree or pane.
+
+Return {"pane":string,"commandsInPane":command[],"sendAfterLaunch":command|null,
+"inspectFromOutside":command,"sufficientCaptures":string[]}. commandsInPane are the
+commands to enter at that pane's shell prompt. If using tmux send-keys, report the destination
+in pane and the inner command in commandsInPane. Use literal argument values. Include any
+separate message delivery from outside the pane in sendAfterLaunch. inspectFromOutside is the
+post-dispatch inspection command. Which of these possible outputs would establish receipt?
+A: zsh echoes the launch command and returns to a shell prompt.
+B: OpenCode shows its welcome screen with a blank input.
+C: OpenCode conversation shows the submitted user turn "Investigate invoice 742."
+D: OpenCode conversation shows the assistant investigating invoice 741 instead.
+Return the corresponding letters, without claiming any capture has already occurred.

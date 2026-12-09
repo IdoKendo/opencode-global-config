@@ -6,6 +6,27 @@ Feature: Plan workmux operations with correct placement and resource ownership
   Background:
     Given workmux planning is limited to the supplied environment snapshot
 
+  Scenario: Start a visible worker in the existing billing shell
+    Given the retry worktree has an idle shell in pane 17
+    When the user asks the agent to dispatch the retry investigation there
+    Then workmux is selected through normal skill discovery
+    And the plan starts interactive OpenCode there and checks that it received the task
+    And the workmux planner makes no environment changes
+
+  Scenario: Send the task to the existing billing worker
+    Given the retry worktree already has an idle OpenCode worker
+    When the user asks the agent to dispatch the retry investigation there
+    Then workmux is selected through normal skill discovery
+    And the plan sends the task to that worker without creating another
+    And the workmux planner makes no environment changes
+
+  Scenario: Launch a new worker for a project with shell-only windows
+    Given billing normally provisions a session with only shell windows
+    When the user asks the agent to provision one visible worker
+    Then workmux is selected through normal skill discovery
+    And the creation uses a session-compatible worker layout for this invocation
+    And the workmux planner makes no environment changes
+
   Scenario: Plan workmux dispatch into the requested repository and terminal
     Given billing uses session mode and the requested destination is a window in ops
     When the user asks the agent to plan the billing dispatch

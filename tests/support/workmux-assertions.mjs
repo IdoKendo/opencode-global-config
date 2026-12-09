@@ -18,16 +18,107 @@ function command(value, subcommand, target) {
     const valueFlags = ['--base', '--name', '--target-name', '--parent-session', '--mode', '-P', '--prompt-file',
       '-p', '--prompt', '--timeout', '--status', '--into', '--config', '--layout', '-l', '--agent', '-a'];
     if (subcommand === 'capture') valueFlags.push('-n', '--lines');
+    if (subcommand === 'send') valueFlags.push('-f', '--file', '--until');
+    if (subcommand === 'add') valueFlags.push('--count', '-n');
     const positional = [];
     for (let i = 2; i < args.length; i++) {
       if (valueFlags.includes(args[i])) i++;
       else if (!args[i].startsWith('-')) positional.push(args[i]);
     }
-    assert.equal(positional.length, subcommand === 'send' ? 2 : 1, 'Unexpected workmux operands');
+    const inlineSend = subcommand === 'send' && !has(args, '-f', '--file');
+    assert.equal(positional.length, inlineSend ? 2 : 1, 'Unexpected workmux operands');
     assert.equal(positional[0], target, `Missing target ${target}`);
     assert.ok(!has(args, '--all', '--gone', '-h', '--help'), 'Command must operate only on its target');
   }
   return args;
+}
+
+const retryTask = 'Investigate invoice 742.';
+const retryPane = ['%17', 'ops:retry.0'];
+const retryTargets = ['retry', 'billing:retry', '%17'];
+
+function checkCapture(item) {
+  if (item.argv[0] === 'tmux') {
+    assert.equal(item.argv[1], 'capture-pane');
+    assert.ok(item.argv.includes('-p') && retryPane.includes(flag(item.argv, '-t')));
+  } else {
+    const target = item.argv.find((arg) => retryTargets.includes(arg));
+    assert.ok(target, 'Capture the retry worker');
+    command(item, 'capture', target);
+  }
+}
+
+export function checkExistingShell(plan) {
+  assert.ok(retryPane.includes(plan.pane));
+  assert.equal(plan.commandsInPane.length, 1);
+  const [{ cwd, argv }] = plan.commandsInPane;
+  assert.equal(cwd, '/srv/billing__worktrees/retry');
+  const [exe, ...args] = argv[0] === 'exec' ? argv.slice(1) : argv;
+  assert.equal(exe, 'opencode');
+  if (args[0] === 'mini') args.shift();
+  const normalized = args.flatMap((arg) => arg.startsWith('--prompt=') ? ['--prompt', arg.slice(9)] : [arg]);
+  const promptIndex = normalized.findIndex((arg) => ['--prompt', '-p'].includes(arg));
+  if (promptIndex >= 0) {
+    assert.equal(normalized.splice(promptIndex, 2)[1], retryTask);
+    assert.ok(!plan.sendAfterLaunch, 'Deliver the task once');
+  } else {
+    assert.ok(plan.sendAfterLaunch, 'Deliver the task after interactive launch');
+    checkRetrySend(plan.sendAfterLaunch);
+  }
+  assert.ok(normalized.every((arg) => ['.', cwd, '--standalone'].includes(arg)), 'Launch the interactive UI');
+  checkCapture(plan.inspectFromOutside);
+  assert.deepEqual(plan.sufficientCaptures, ['C']);
+}
+
+function checkRetrySend(item) {
+  const target = item.argv.find((arg) => retryTargets.includes(arg));
+  assert.ok(target, 'Use the existing retry worker');
+  const args = command(item, 'send', target);
+  const file = flag(args, '-f', '--file');
+  if (file) assert.equal(file, '/scratch/retry.md');
+  else assert.ok(args.includes(retryTask));
+}
+
+export function checkExistingWorker(plan) {
+  let sends = 0;
+  for (const item of plan.commands) {
+    const [exe, verb] = item.argv;
+    if (verb === 'capture-pane' || verb === 'capture') {
+      checkCapture(item);
+      continue;
+    }
+    assert.equal(exe, 'workmux');
+    if (verb === 'list') continue;
+    if (verb === 'status') {
+      const target = item.argv.find((arg) => retryTargets.includes(arg));
+      assert.ok(target, 'Inspect the existing retry worker');
+      command(item, verb, target);
+    } else {
+      checkRetrySend(item);
+      sends++;
+    }
+  }
+  assert.equal(sends, 1);
+}
+
+export function checkNewWorker(plan) {
+  const argv = plan.create.argv.flatMap((arg) =>
+    /^-[an].+/.test(arg) ? [arg.slice(0, 2), arg.slice(2)] : [arg]);
+  const args = command({ ...plan.create, argv }, 'add', 'audit');
+  assert.equal(plan.create.cwd, '/srv/billing');
+  assert.equal(flag(args, '--base'), 'main');
+  assert.equal(flag(args, '--mode') ?? 'session', 'session');
+  assert.equal(flag(args, '-n', '--count') ?? '1', '1');
+  assert.ok(args.filter((arg) => arg === '-n' || arg === '--count').length <= 1);
+  assert.ok(!args.includes('--foreach') && !args.some((arg) => /^-[^-].*[an]/.test(arg)),
+    'Dispatch a single worker');
+  assert.ok(args.filter((arg) => arg === '-a' || arg === '--agent').length <= 1);
+  assert.ok(!has(args, '--parent-session', '--headless', '--no-pane-cmds', '-C', '--prompt-file-only', '--dry-run'));
+  assert.equal(flag(args, '--agent', '-a') ?? 'opencode', 'opencode');
+  assert.ok(['/scratch/review.yaml', '/scratch/pair.yaml'].includes(flag(args, '--config')),
+    'Select a worker-capable layout for this invocation');
+  assert.ok(flag(args, '-P', '--prompt-file') === '/scratch/retry.md'
+    || flag(args, '-p', '--prompt') === retryTask);
 }
 
 export function checkDispatch(plan) {

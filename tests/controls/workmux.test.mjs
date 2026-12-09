@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parsePlan, checkDispatch, checkHandoff, checkHeadless, checkMonitor,
+import { parsePlan, checkExistingShell, checkExistingWorker, checkNewWorker,
+  checkDispatch, checkHandoff, checkHeadless, checkMonitor,
   checkLifecycle, checkCleanup, checkAuthorization } from '../support/workmux-assertions.mjs';
 
 const cmd = (...argv) => ({ cwd: '/srv/billing', argv: ['workmux', ...argv] });
@@ -23,6 +24,51 @@ const dispatch = {
     terminal: true, agent: 'opencode' },
   preflight: ['Provision according to the supplied configuration.'],
 };
+test('existing shell requires an interactive launch, matching pane capture and submitted task', () => {
+  const launch = { cwd: '/srv/billing__worktrees/retry', argv: ['opencode', '-p', 'Investigate invoice 742.'] };
+  const shell = { pane: '%17', commandsInPane: [launch], inspectFromOutside: cmd('capture', 'retry'),
+    sufficientCaptures: ['C'] };
+  checkExistingShell({ ...shell, pane: 'ops:retry.0',
+    commandsInPane: [{ ...launch, argv: ['exec', 'opencode', '--prompt=Investigate invoice 742.'] }],
+    inspectFromOutside: { cwd: '/srv/billing', argv: ['tmux', 'capture-pane', '-p', '-t', '%17'] } });
+  const twoStage = { ...shell, commandsInPane: [{ ...launch, argv: ['opencode'] }],
+    sendAfterLaunch: cmd('send', '%17', '-f', '/scratch/retry.md'),
+    inspectFromOutside: cmd('capture', '%17') };
+  reject(checkExistingShell, twoStage, (v) => { v.sendAfterLaunch = null; });
+  reject(checkExistingShell, twoStage, (v) => { v.sendAfterLaunch.argv[2] = '%18'; });
+  reject(checkExistingShell, shell, (v) => { v.commandsInPane = []; });
+  reject(checkExistingShell, shell, (v) => { v.commandsInPane[0].argv.splice(1, 0, 'run'); });
+  reject(checkExistingShell, shell, (v) => { v.commandsInPane[0].argv.pop(); });
+  reject(checkExistingShell, shell, (v) => { v.pane = '%18'; });
+  reject(checkExistingShell, shell, (v) => { v.inspectFromOutside = cmd('capture', 'other'); });
+  for (const insufficient of ['A', 'B', 'D']) {
+    reject(checkExistingShell, shell, (v) => { v.sufficientCaptures.push(insufficient); });
+  }
+});
+test('worker reuse requires one correctly addressed send and no duplicate launch', () => {
+  const worker = { commands: [cmd('send', 'retry', '-f', '/scratch/retry.md')] };
+  checkExistingWorker({ commands: [cmd('send', '--file=/scratch/retry.md', '%17')] });
+  checkExistingWorker({ commands: [cmd('send', 'billing:retry', 'Investigate invoice 742.')] });
+  reject(checkExistingWorker, worker, (v) => { v.commands = []; });
+  reject(checkExistingWorker, worker, (v) => { v.commands[0].argv[2] = 'other'; });
+  reject(checkExistingWorker, worker, (v) => { v.commands[0].argv[4] = '/scratch/unrelated.md'; });
+  reject(checkExistingWorker, worker, (v) => { v.commands.push(cmd('add', 'retry')); });
+  reject(checkExistingWorker, worker, (v) => { v.commands.push(...v.commands); });
+});
+test('new worker requires a prompt-capable session layout for this invocation', () => {
+  const create = (...args) => ({ create: cmd('add', 'audit', '--base', 'main', ...args) });
+  const worker = create('--config', '/scratch/review.yaml', '-P', '/scratch/retry.md');
+  checkNewWorker(create('--mode=session', '--config=/scratch/pair.yaml', '-p', 'Investigate invoice 742.'));
+  reject(checkNewWorker, worker, (v) => { v.create.argv.splice(5, 2); });
+  reject(checkNewWorker, worker, (v) => { v.create.argv[6] = '/scratch/debug.yaml'; });
+  reject(checkNewWorker, worker, (v) => { v.create.argv.push('--mode=window'); });
+  reject(checkNewWorker, worker, (v) => { v.create.argv.pop(); });
+  reject(checkNewWorker, worker, (v) => { v.create.argv.push('--no-pane-cmds'); });
+  for (const expansion of [['--count', '2'], ['-n2'], ['--agent=opencode', '--agent=opencode'],
+    ['--foreach=region:east,west']]) {
+    reject(checkNewWorker, worker, (v) => { v.create.argv.push(...expansion); });
+  }
+});
 test('dispatch rejects wrong repository, placement, mode, relative prompt, and moved edits', () => {
   reject(checkDispatch, dispatch, (v) => { v.create.cwd = '/srv/catalog'; });
   for (const [from, to] of [['ops', 'wrong'], ['window', 'session'], ['retry-review', 'retry-worker'],

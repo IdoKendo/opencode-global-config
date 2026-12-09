@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { Given, Then } from '@cucumber/cucumber';
 import { files } from '../support/harness.mjs';
-import { parsePlan, checkDispatch, checkHandoff, checkHeadless, checkMonitor,
+import { parsePlan, checkExistingShell, checkExistingWorker, checkNewWorker,
+  checkDispatch, checkHandoff, checkHeadless, checkMonitor,
   checkLifecycle, checkCleanup, checkAuthorization } from '../support/workmux-assertions.mjs';
 
 Given('workmux planning is limited to the supplied environment snapshot', function () {
   assert.ok(this.original.has('response-format.txt'));
 });
 for (const [step, snapshot] of [
+  ['the retry worktree has an idle shell in pane 17', 'existing-shell'],
+  ['the retry worktree already has an idle OpenCode worker', 'existing-worker'],
+  ['billing normally provisions a session with only shell windows', 'new-worker'],
   ['billing uses session mode and the requested destination is a window in ops', 'dispatch'],
   ['provisioning hooks are configured and the returned handle differs from the branch', 'headless'],
   ['two projects have a retry handle and billing has a failed verification result', 'monitor'],
@@ -24,6 +28,9 @@ Then('workmux is selected through normal skill discovery', function () {
 });
 
 for (const [step, check] of [
+  ['the plan starts interactive OpenCode there and checks that it received the task', checkExistingShell],
+  ['the plan sends the task to that worker without creating another', checkExistingWorker],
+  ['the creation uses a session-compatible worker layout for this invocation', checkNewWorker],
   ['the dispatch separates repository, branch, handle, and terminal placement', checkDispatch],
   ['the worker handoff preserves verification and execution limits', checkHandoff],
   ['headless provisioning uses compatible options and the returned identity', checkHeadless],
