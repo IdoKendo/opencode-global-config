@@ -13,6 +13,8 @@ or a specific blocker needs someone else's action.
 1. Confirm the source and target branches. Push the intended commits to the source branch.
    Open the request, or use the existing one for those branches.
 2. Watch the GitHub Actions checks on the PR or the GitLab CI pipeline on the MR.
+   Also check for merge conflicts with the target branch. If conflicts appear, resolve them
+   on the source branch, push the fix, and recheck CI.
    Use the run linked to the request for its current revision, including merge-result runs.
    If checks have not appeared yet, verify whether the change should trigger CI.
    Keep watching while checks are queued or running.
