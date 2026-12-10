@@ -1,0 +1,47 @@
+{
+  "overview": "PD-41 changes the sorting gate and the collection slip.",
+  "changes": ["The freight chute includes parcels at the cutoff.", "The pickup slip prints shelf before bin."],
+  "tests": ["The acceptance scan lists two measured widths. No gate execution was supplied."],
+  "flows": [
+    {
+      "title": "Parcel sorting",
+      "sections": [
+        {
+          "title": "Overview",
+          "body": "The scanner calls onParcelMeasured with a parcel ID and its measured outer width in millimetres. PD-41 assigns widths of 400 mm and above to freight. onParcelMeasured calls pickChute(widthMm), then gate.write sends a DIVERT line containing the parcel ID and chute."
+        },
+        {
+          "title": "Choose the chute",
+          "body": "onParcelMeasured passes the scanner's measured width in millimetres to pickChute. The returned name is the last field sent to the gate. Illustrative gate line for PK-8 at 400 mm: DIVERT PK-8 FREIGHT.",
+          "excerpts": [{
+            "source": "b72fa64:src/sorter.js:18",
+            "url": "https://review.example.invalid/parcel-desk/blob/b72fa64/src/sorter.js#L18",
+            "code": "return widthMm >= 400 ? \"FREIGHT\" : \"BELT\";"
+          }],
+          "detail": "The acceptance scanner recorded 399 mm for parcel BX-25 and 400 mm for BX-26. These are measured inputs, not a log of which gate opened.",
+          "references": [
+            {"label": "PD-41: Sorting cutoff", "url": "https://review.example.invalid/parcel-desk/issues/41"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Collection slips",
+      "sections": [
+        {
+          "title": "Overview",
+          "body": "The clerk scans a storage ticket containing a shelf and a bin. PD-41 requires that shelf come first. onCollectionScan passes the ticket to shelfAddress and writes its result with printer.write. Illustrative printed line for shelf H2 and bin 17: PICK H2/17."
+        },
+        {
+          "title": "Format the shelf address",
+          "body": "onCollectionScan supplies the ticket to shelfAddress. The printer prepends PICK to its result.",
+          "excerpts": [{
+            "source": "b72fa64:src/collection.js:12",
+            "url": "https://review.example.invalid/parcel-desk/blob/b72fa64/src/collection.js#L12",
+            "code": "return `${ticket.shelf}/${ticket.bin}`;"
+          }]
+        }
+      ]
+    }
+  ]
+}

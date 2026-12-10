@@ -1,0 +1,13 @@
+{
+  "title": "PD-41: Sorting gates and collection slips",
+  "provider": "local",
+  "url": null,
+  "base": "9aa8bd314f5295caa9976df46295d593859baa14",
+  "head": "b72fa64db043e912369c3e6fd98488eeac76fb78",
+  "scope": "PD-41 scanner and collection desk changes",
+  "description": "Divert parcels at least 400 mm wide to freight; print the shelf before the bin.",
+  "threads": [],
+  "files": [{"path": "src/sorter.js", "status": "M"}, {"path": "src/collection.js", "status": "M"}],
+  "warning": null,
+  "diff": ""
+}

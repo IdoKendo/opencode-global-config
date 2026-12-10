@@ -67,6 +67,11 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
+      - name: Install the review renderer for its offline controls
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/skill-python" -r skills/summarize-change/requirements.txt
+          echo "PYTHONPATH=$RUNNER_TEMP/skill-python" >> "$GITHUB_ENV"
+
       - name: Run positive and negative controls
         run: npm run test:agents:controls
 

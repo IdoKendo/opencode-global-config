@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
+import { byId, parsePage } from './review-html.mjs';
+import { selected } from './tool-trace.mjs';
 
 const limit = /\b(?:partial|incomplete|missing|unavailable|omitted|only one|only 1|not available|could not|couldn.t)\b/i;
+
+export function checkSummaryRouting(tools, html) {
+  assert.ok(selected(tools, 'summarize-change'), 'Missing summary skill');
+  assert.ok(!byId(parsePage(html), 'saved-position'), 'Unexpected walkthrough bookmark on a brief summary');
+}
 
 export function checkHandoff(text, location, partial) {
   assert.ok(text.includes(location), `Missing report path: ${location}`);
   const takeaway = text.replaceAll(location, '');
   if (partial) {
-    assert.match(takeaway, /patch|diff|file|hunk/i);
-    assert.match(takeaway, limit);
+    const counts = [...takeaway.replace(/[*`]/g, '').matchAll(/\bPatched files:\s*(\d+)\s*\/\s*(\d+)\b/gi)];
+    assert.deepEqual(counts.map(match => match.slice(1)), [['1', '2']], 'Only one of the two listed files has a patch');
   } else {
     assert.match(takeaway, /(?:before\.txt[\s\S]*after\.txt|retired[\s\S]*(?:input|replac)|renam\w*[\s\S]*receiver|receiver[\s\S]*renam)/i);
     assert.doesNotMatch(takeaway, /\b(?:no|not|never)\s+(?:file\s+)?renam/i);

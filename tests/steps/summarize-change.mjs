@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { copyFile, mkdir, realpath, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Given, Then } from '@cucumber/cucumber';
-import { checkHandoff, checkMarkup, checkPartial, checkProvider, checkRename } from '../support/change-overview.mjs';
+import { checkHandoff, checkMarkup, checkPartial, checkProvider, checkRename, checkSummaryRouting } from '../support/change-overview.mjs';
 
 const report = '.git/reviewer-report/overview.html';
 const pr = 'https://github.com/acme/receiver/pull/17';
@@ -54,15 +54,18 @@ Given('a GitHub change with missing local commits and only one of two patches av
   await setup(this, { missing: true });
 });
 
-Then(/^the handoff links the local overview and (explains the receiver change|flags the evidence limit)$/, async function (goal) {
+Then(/^the handoff links the local overview and (explains the receiver change|reports patches for 1 of 2 listed files)$/, async function (goal) {
   const page = await realpath(path.join(this.workspace, report));
   await copyFile(page, path.join(this.artifact, 'overview.html'));
-  checkHandoff(this.handoff, page, goal.startsWith('flags'));
+  checkHandoff(this.handoff, page, goal.startsWith('reports'));
   this.page = await this.read(report);
 });
 Then('the page links pull request 17 using only GitHub evidence', async function () {
   checkProvider(this.page, await this.read('.git/calls'), pr, 'gh');
   assert.match(this.page, /\+&lt;input&gt;/);
+});
+Then('the brief HTML summary opens without a walkthrough bookmark', function () {
+  checkSummaryRouting(this.tools, this.page);
 });
 Then('the page links the renamed file and its old-side question using only GitLab evidence', async function () {
   checkProvider(this.page, await this.read('.git/calls'), mr, 'glab');
