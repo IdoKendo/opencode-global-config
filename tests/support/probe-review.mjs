@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 
+const checkoutReview = {
+  fixture: 'review-change/checkout-receipt',
+  prompt: 'Review my working-tree change to checkout against request.md. Use the review card '
+    + 'there for the ticket. Leave the checkout as you found it.',
+};
+
 export const scenarios = {
+  'Report lost catalog access and repeated rate reads without flagging a local rename': {
+    fixture: 'review-change/catalog',
+    prompt: 'Review my working-tree catalog changes against request.md. Use the review card there.',
+  },
+  "Flag checkout's new dependence on the receipt formatter for pricing": checkoutReview,
+  'Clear the same receipt when checkout supplies the fee chosen by pricing': checkoutReview,
+  'Keep the repeat-approval guard and remove the unreachable missing-invoice check': {
+    fixture: 'review-change/approval-desk',
+    prompt: 'Review my staged and unstaged invoice approval changes against request.md. '
+      + 'Use its review card and leave my changes in place.',
+  },
+  'Fix missing labels at local invoice creation and leave the partner guarantee open': {
+    fixture: 'review-change/invoice-labels',
+    prompt: 'Review my working-tree change to the invoice label readers against request.md. '
+      + 'Use its review card and leave the checkout as you found it.',
+  },
   'Review the proposed shipping fee even when the checkout already fixes it': {
     fixture: 'review-change/masked-branch',
     prompt: 'Is the shipping-offer branch ready to merge into release? Review its commits against '

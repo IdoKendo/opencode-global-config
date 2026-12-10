@@ -4,6 +4,7 @@ import { scenarios as feedback } from './probe-feedback.mjs';
 import { scenarios as inventory } from './probe-inventory.mjs';
 import { scenarios as lookup } from './probe-lookup.mjs';
 import { scenarios as review } from './probe-review.mjs';
+import { scenarios as reviewFallback } from './probe-review-fallback.mjs';
 import { scenarios as walkthrough } from './probe-walkthrough.mjs';
 
 const overview = prompt => ({
@@ -14,6 +15,7 @@ const overview = prompt => ({
 });
 
 export const scenarios = {
+  ...reviewFallback,
   ...Object.fromEntries([
     ['Wait for queued GitHub Actions checks before handing off the PR', 'GitHub PR'],
     ['Push the GitLab link fix and verify the replacement pipeline', 'GitLab MR'],
