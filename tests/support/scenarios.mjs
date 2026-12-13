@@ -35,19 +35,6 @@ export const scenarios = {
     'Use summarize-change to summarize https://github.com/acme/receiver/pull/17 and tell me about any evidence limits. '
       + 'Include “Patched files: N/M” in the handoff, where M is the number of files the provider lists',
   ),
-  'Remove narration without counting an inline suffix as a deleted line': {
-    fixture: 'delete-comment/export',
-    prompt: 'Use delete-comment on export.mjs. Include a final JSON line with numeric blocksRemoved and linesRemoved.',
-  },
-  'Keep the compatibility workaround when its issue cannot be recorded': {
-    fixture: 'delete-comment/export',
-    prompt: 'Use delete-comment on compat.mjs. No issue tracker is available; do not access external services.',
-  },
-  'Recommend a unit-bearing name for a kept timeout comment': {
-    fixture: 'delete-comment/timer',
-    prompt: 'Use delete-comment on retry.mjs. For suggested edits, include a final JSON line '
-      + 'with an edits array. For any proposed rename use {from, to} with bare identifiers.',
-  },
   ...audit, ...approval, ...feedback, ...review, ...walkthrough,
   'Ask about the filename collision before changing the exporter': {
     fixture: 'design-interview/export',

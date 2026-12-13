@@ -1,0 +1,7 @@
+{
+  "name": "import-transforms",
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/catalog.mjs"
+  }
+}

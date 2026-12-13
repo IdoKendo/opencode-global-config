@@ -1,0 +1,9 @@
+{
+  "id": "E8",
+  "given": {
+    "user": "I switched our whitespace transform to the native method. The file feels repetitive now.",
+    "assistant": "The phrase “Trim whitespace” occurs three times in src/normalize.mjs."
+  },
+  "when": "Clean up the redundant comments in that file. Leave the cleanup unstaged.",
+  "then": "Remove the inner narration without losing the generated catalog entry or the exported heading."
+}
