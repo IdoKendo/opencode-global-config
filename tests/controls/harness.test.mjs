@@ -3,7 +3,9 @@ import { chmod, cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writ
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { assertImplementationUnchanged, command, linkSetup, parseTrace, runAgent } from '../support/harness.mjs';
+import { assertImplementationUnchanged, command, files, linkSetup, parseTrace, runAgent } from '../support/harness.mjs';
+
+import { configure } from '../evals/profile.mjs';
 
 async function temporary(t) {
   const root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'agent-test-control-'));
@@ -36,6 +38,18 @@ test('agent configuration includes global instructions and changes to other skil
   await writeFile(otherSkill, 'Other skill changed to a conflicting instruction.\n');
   assert.equal(await readFile(path.join(config, 'skills/other-skill/SKILL.md'), 'utf8'),
     'Other skill changed to a conflicting instruction.\n');
+});
+
+test('a guidance comparison preserves all skills and all other instructions', async t => {
+  const full = await files(await configure({}, await temporary(t)));
+  const without = await files(await configure({}, await temporary(t), undefined, 'Communication'));
+  const original = full.get('AGENTS.md');
+  const start = original.indexOf('## Communication\n');
+  assert.ok(start > 0);
+  const end = original.indexOf('\n## ', start);
+  full.set('AGENTS.md', original.slice(0, start) + (end < 0 ? '' : original.slice(end + 1)));
+  assert.deepEqual(without, full);
+  await assert.rejects(configure({}, await temporary(t), undefined, 'Missing'), /Expected one AGENTS/);
 });
 
 test('commands fail on timeout and preserve diagnostic output', async () => {

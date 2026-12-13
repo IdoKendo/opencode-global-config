@@ -51,8 +51,11 @@ The [catalog](evals/replay.mjs) reads the same files for listing and execution.
 The [matching fixture](fixtures/atomic-code-changes/follow-up/) provides the baseline, staged
 files and accepted result. Use private replay to test new cases before adding them here.
 
-The [runner](evals/run.mjs) compares the same request three times with and without the target
-skill. It uses `openai/gpt-6.3-astra` by default. Use Node.js 26 and OpenCode 2.5.0.
+Each case runs three times with all instructions and three times without the target.
+For [guidance cases](features/agents/shift.value.json), `section` names a level-two heading
+in [AGENTS.md](../AGENTS.md). Only that section is removed. Both sides keep all skills.
+For other cases, the runner removes only the target skill.
+The [runner](evals/run.mjs) uses `openai/gpt-6.3-astra` by default. Use Node.js 26 and OpenCode 2.5.0.
 Run `npm run eval:controls` to check the graders offline.
 
 Open the printed `report.html` path for results. The adjacent `report.json` contains the

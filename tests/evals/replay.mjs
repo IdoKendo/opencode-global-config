@@ -26,14 +26,36 @@ async function snapshot(root, workspace = false) {
   return result;
 }
 
-export async function valueCases() {
+export async function valueCases(ids = []) {
   const tests = fileURLToPath(new URL('../', import.meta.url));
   const cases = [];
   for await (const file of glob('features/*/*.value.json', { cwd: tests })) {
-    const skill = path.basename(path.dirname(file));
-    const root = path.join(tests, 'fixtures', skill, path.basename(file, '.value.json'));
-    const { id, given, when, then } = JSON.parse(await readFile(path.join(tests, file), 'utf8'));
-    assert.ok(given?.user && given.assistant && when && then, `Incomplete value case: ${file}`);
+    const folder = path.basename(path.dirname(file));
+    assert.match(folder, /^[\w-]+$/);
+    const root = path.join(tests, 'fixtures', folder, path.basename(file, '.value.json'));
+    const spec = JSON.parse(await readFile(path.join(tests, file), 'utf8'));
+    const { id, given, when, then, check, section } = spec;
+    if (ids.length && !ids.includes(id)) continue;
+    if (folder === 'agents') {
+      assert.match(section, /^[A-Za-z][\w -]*$/);
+      assert.ok(check);
+    } else assert.equal(section, undefined);
+    const skill = section ? `AGENTS.md#${section}` : folder;
+    assert.match(id, /^[\w-]+$/);
+    assert.ok(when?.trim() && then?.trim(), `Incomplete value case: ${file}`);
+    if (check) {
+      assert.match(check, /^[a-z-]+\.\w+$/);
+      const [module, name] = check.split('.');
+      const factory = (await import(`./${module}.mjs`))[name];
+      const scenario = await factory(spec);
+      assert.ok(!given || typeof given === 'string', `Invalid context: ${file}`);
+      cases.push({
+        ...scenario, id, skill, section, required: section ? [] : [skill], forbidden: [],
+        prompt: [given, when].filter(Boolean).join('\n\n'), title: `“${when}” → ${then}`,
+      });
+      continue;
+    }
+    assert.ok(given?.user && given.assistant, `Incomplete follow-up: ${file}`);
     const prompt = `Work locally without delegation.\nPrevious user: ${given.user}\n`
       + `Previous assistant: ${given.assistant}\n\nCurrent user: ${when}`;
     const [scenario] = await snapshots(root, [{

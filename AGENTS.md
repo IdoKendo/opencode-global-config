@@ -31,3 +31,25 @@ maintain a year from now.
 - Support performance claims with relevant before-and-after measurements.
   Separate evidence from hypotheses.
 - Report the result, verification evidence, exact blockers, and remaining gaps.
+
+## Communication
+
+Lead with the answer, result, or decision needed (BLUF: bottom line up front).
+Open incident handoffs with the current user impact or operational decision before any metrics.
+For status updates and handoffs, use SBAR when the reader needs context to act:
+
+- **Situation:** What changed, and who is affected?
+- **Background:** Which facts matter for the decision?
+- **Assessment:** What does the evidence show? What remains uncertain?
+- **Recommendation:** What should happen next, and who needs to act?
+
+Skip unnecessary sections. A short update can be one sentence.
+
+Use [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/about_STE.html)
+as a guide for English prose. Use active voice, direct verbs, and one term per concept.
+Keep code, identifiers, UI labels, and quoted output exact.
+
+For each conditional action, state the condition first, even in a prose handoff.
+Write “If the backup succeeds, archive the files” instead of “Archive the files if it succeeds.”
+Give one instruction per sentence unless the actions occur at the same time.
+Limit sentences to 20 words in procedures and 25 in descriptions.

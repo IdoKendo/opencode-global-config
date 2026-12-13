@@ -13,10 +13,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:1em}
 <p>{{model}} · {{mode}} · {{rows.length}} of {{planned}} runs.</p>
 {{#each notes}}<p>{{this}}</p>{{/each}}
 {{#if pairs.length}}
-<h2>Task outcomes with vs. without the target skill</h2>
+<h2>Task outcomes with vs. without the target skill or guidance section</h2>
 <p>Every pair must show a win. Each pair is one attempt, not an independent task.
 A completed run does not qualify a skill.</p>
-<table><tr><th>Skill<th>Wins<th>Losses<th>Both pass<th>Both fail<th>Unresolved<th>Failed candidate runs</tr>
+<table><tr><th>Target<th>Wins<th>Losses<th>Both pass<th>Both fail<th>Unresolved<th>Failed candidate runs</tr>
 {{#each summary}}
 <tr><td>{{skill}}<td>{{wins}}<td>{{losses}}<td>{{bothPass}}<td>{{bothFail}}<td>{{unresolved}}<td>{{failed}}</tr>
 {{/each}}
@@ -35,7 +35,7 @@ A completed run does not qualify a skill.</p>
 {{/if}}
 <h2>Runs</h2>
 <p>Tokens cover reported parent steps only. Missing usage is unknown. Select a case for evidence.</p>
-<table><tr><th>Case<th>Arm<th>Skill<th>Checks<th>Task<th>Time (ms)<th>Tools<th>Input<th>Cached reads<th>Output</tr>
+<table><tr><th>Case<th>Arm<th>Target<th>Checks<th>Task<th>Time (ms)<th>Tools<th>Input<th>Cached reads<th>Output</tr>
 {{#each rows}}
 <tr><td><a href="{{dir}}/{{#if blindID}}graded{{else}}result{{/if}}.json">{{id}} · {{attempt}}</a>
 {{#if answer}}<a href="{{answer}}">Answer</a>{{/if}}<td>{{arm}}<td>{{skill}}

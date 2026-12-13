@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readdir, realpath, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, realpath, symlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,7 +15,7 @@ export async function fingerprint(directory) {
   return hash.digest('hex');
 }
 
-export async function configure(world, root, removed) {
+export async function configure(world, root, removed, omitSection) {
   const config = path.join(root, 'config/opencode');
   const source = path.join(repositoryRoot, 'skills');
   const skills = (await readdir(source, { withFileTypes: true }))
@@ -27,7 +27,14 @@ export async function configure(world, root, removed) {
     await cp(path.join(source, id), path.join(config, 'skills', id), { recursive: true });
   }
   await symlink(path.join(repositoryRoot, 'node_modules/handlebars'), path.join(config, 'node_modules/handlebars'));
-  await cp(path.join(repositoryRoot, 'AGENTS.md'), path.join(config, 'AGENTS.md'));
+  let instructions = await readFile(path.join(repositoryRoot, 'AGENTS.md'), 'utf8');
+  if (omitSection) {
+    const sections = instructions.split(/(?=^##? )/m);
+    const kept = sections.filter(text => text.split(/\r?\n/, 1)[0] !== `## ${omitSection}`);
+    assert.equal(sections.length - kept.length, 1, `Expected one AGENTS.md section: ${omitSection}`);
+    instructions = kept.join('');
+  }
+  await writeFile(path.join(config, 'AGENTS.md'), instructions);
   await cp(path.join(repositoryRoot, 'agents'), path.join(config, 'agents'), { recursive: true });
   await writeFile(path.join(config, 'opencode.json'), JSON.stringify({
     permissions: ['webfetch', 'websearch', 'external_directory'].map(action =>

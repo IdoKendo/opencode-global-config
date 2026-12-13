@@ -17,7 +17,7 @@ const { values, positionals } = parseArgs({
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
 if (saved) assert.ok(!values.replay && !values.list && !values.paired && !values.preflight && !positionals.length,
   'Use --score with the run directory only');
-const all = saved?.tasks ?? await (values.replay ? replayCases(values.replay) : valueCases());
+const all = saved?.tasks ?? await (values.replay ? replayCases(values.replay) : valueCases(positionals));
 assert.equal(new Set(all.map(item => item.id)).size, all.length, 'Duplicate case ID');
 for (const id of positionals) assert.ok(all.some(item => item.id === id), `Unknown case: ${id}`);
 const cases = all.filter(item => !positionals.length || positionals.includes(item.id));
@@ -42,18 +42,19 @@ console.log(`${mode} · ${model} · ${output}`);
 async function run(scenario, arm, attempt) {
   const { id, skill } = scenario;
   const dir = `${id}-${attempt}-${arm}`;
-  const removed = arm === 'without' ? skill : undefined;
+  const removed = arm === 'without' && !scenario.section ? skill : undefined;
+  const omitSection = arm === 'without' ? scenario.section : undefined;
   const world = { artifact: path.join(output, dir), model };
   const row = { id, skill, dir, arm, attempt, task: 'unknown', status: 'error', results: [] };
   let stage = 'setup';
   let start;
   try {
     assert.ok(scenario.rubric || Object.keys(scenario.checks).length, `No checks for ${id}`);
-    await prepare(world, id, { scenario, configure: root => configure(world, root, removed) });
+    await prepare(world, id, { scenario, configure: root => configure(world, root, removed, omitSection) });
     await scenario.setup?.(world);
     await prepareShell(world);
     row.fixtureHash = await fingerprint(world.workspace);
-    row.fixtureHash += `:${await fingerprint(scenario.snapshot)}:${await fingerprint(scenario.oracle)}`;
+    if (scenario.snapshot) row.fixtureHash += `:${await fingerprint(scenario.snapshot)}:${await fingerprint(scenario.oracle)}`;
     row.configHash = await fingerprint(world.config);
     const skills = await catalog(world);
     row.catalogBytes = Buffer.byteLength(JSON.stringify(skills));
