@@ -1,9 +1,9 @@
 ---
 name: design-interview
 description: >-
-  Interview the user about an unclear product or engineering decision. Use only when explicitly
-  requested. Return a short decision brief before implementation.
-disable-model-invocation: true
+  Use only when the user explicitly asks for a product or engineering interview, such as
+  “interview me about this change”. Check existing decisions before asking questions.
+  Return a short decision brief before implementation.
 ---
 
 # Design Interview
