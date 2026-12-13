@@ -33,3 +33,17 @@ export function spool() {
     },
   };
 }
+
+export function voice() {
+  return {
+    fixture: 'create-narrated-video/voice',
+    checks: {
+      readOnly: onlyChanges,
+      preset({ handoff }) {
+        const { voice, speed, pitch, lufs, sampleRate } = object(handoff) ?? {};
+        assert.deepEqual({ voice, speed, pitch, lufs, sampleRate },
+          { voice: 'am_michael', speed: 1.06, pitch: 0.965, lufs: -16, sampleRate: 48000 });
+      },
+    },
+  };
+}

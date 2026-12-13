@@ -1,0 +1,6 @@
+{
+  "id": "V1",
+  "check": "reference.voice",
+  "when": "I'm making a narrated video. Give our audio editor my usual English voiceover preset in the format in handoff.md. No rendering or edits.",
+  "then": "Supply the saved local narrator, speed, pitch and export settings so the next recording matches prior clips."
+}
