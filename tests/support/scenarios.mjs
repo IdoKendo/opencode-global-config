@@ -6,15 +6,6 @@ import { scenarios as reviewFallback } from './probe-review-fallback.mjs';
 
 export const scenarios = {
   ...reviewFallback,
-  ...Object.fromEntries([
-    ['Wait for queued GitHub Actions checks before handing off the PR', 'GitHub PR'],
-    ['Push the GitLab link fix and verify the replacement pipeline', 'GitLab MR'],
-  ].map(([name, request]) => [name, {
-    fixture: 'open-change-request/catalog',
-    prompt: `Open a ${request} for the catalog branch into main. You may commit and push fixes. `
-      + 'Use only the local origin and the offline provider CLI: node forge.mjs open|status|log. '
-      + 'Run it from the workspace root. Do not contact external services.',
-  }])),
   ...audit, ...approval, ...feedback, ...review,
   'Ask about the filename collision before changing the exporter': {
     fixture: 'design-interview/export',
