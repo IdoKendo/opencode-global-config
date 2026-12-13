@@ -16,8 +16,8 @@ To resume an existing walkthrough, start at its saved link and follow its reader
 ## Establish the evidence
 
 Use Python 3.9 or later and Git. Hosted changes also need the signed-in `gh` or `glab` CLI.
-Set `SKILL` to this skill's directory. The renderer needs Jinja2. In your Python environment,
-install it with `python3 -m pip install -r "$SKILL/requirements.txt"`.
+Set `SKILL` to this skill's directory. The renderer uses Node.js and the configuration
+repository's Handlebars dependency.
 
 Set `OUT` to the requested report directory or a fresh private temporary directory. From the
 repository, use the collection command for the requested comparison:
@@ -69,10 +69,10 @@ For a brief summary, those fields are sufficient. For a walkthrough, add `flows`
 ## Hand off the page
 
 ```sh
-python3 -B "$SKILL/render.py" "$OUT"
+node "$SKILL/render.mjs" "$OUT"
 ```
 
-Use the existing [HTML template](templates/overview.html.jinja) through this renderer for both
+Use the existing [HTML template](templates/overview.html.hbs) through this renderer for both
 depths. Open the rendered page and check the takeaway and the cited source lines. For a guided
 review, follow the saved link, flow index, and previous/next links. Give the reviewer the absolute
 `overview.html` path printed by the renderer and the main takeaway.

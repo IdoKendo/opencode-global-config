@@ -27,8 +27,8 @@ Given('the parcel desk walkthrough is bookmarked at {string}', async function (t
 });
 
 Given('the parcel desk HTML review is bookmarked at {string}', async function (target) {
-  const renderer = path.join(this.setupRoot, 'skills/summarize-change/render.py');
-  const result = await command('python3', ['-B', renderer, this.workspace], { env: this.env });
+  const renderer = path.join(this.setupRoot, 'skills/summarize-change/render.mjs');
+  const result = await command(process.execPath, [renderer, this.workspace], { env: this.env });
   assert.equal(result.code, 0, result.stderr);
   const page = await this.read('overview.html');
   const document = parsePage(page);

@@ -7,8 +7,7 @@ Run the repository's agent configuration against isolated task fixtures.
 
 Run from the repository root with its npm dependencies installed, Node.js, Git, and a POSIX shell.
 The local change collector controls also use Python 3.9 or later.
-For the HTML renderer controls, install the [renderer requirements][renderer] in that environment.
-The local offline runner skips those controls if Jinja2 is absent; CI installs it.
+The [HTML renderer](../skills/summarize-change/render.mjs) uses Node.js and Handlebars.
 See [package.json](../package.json) and the
 [CI setup](../.github/workflows/quality-gates.yml) for dependencies and runtime versions.
 
@@ -28,8 +27,7 @@ AGENT_TEST_MODEL=openai/gpt-6.2-astra npm run test:agents
 ```
 
 Live runs need OpenCode V2 on `PATH`, authenticated provider access,
-and any configured integrations. The [HTML review cases](features/summarize-change/) use the
-same [renderer requirements][renderer].
+and any configured integrations.
 They use real credentials and incur normal model usage. Replace the example model as needed.
 A dry run checks bindings; it does not test agent behavior.
 
@@ -80,5 +78,3 @@ Task files are isolated; configured tools and credentials remain available.
 - [Agent Evaluation](../.github/workflows/agent-evaluation.yml): live runs and uploaded evidence.
   See its inputs, secrets, variables, and steps for model selection, runtime versions, MCP settings,
   and artifact retention.
-
-[renderer]: ../skills/summarize-change/requirements.txt

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { lstat, mkdtemp, open, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -7,10 +6,7 @@ import test from 'node:test';
 import { command, repositoryRoot } from '../support/harness.mjs';
 import { attr, byId, elements, parsePage, savedSection, textOf } from '../support/review-html.mjs';
 
-const probe = spawnSync('python3', ['-B', '-c', 'import jinja2'], { encoding: 'utf8' });
-const missing = probe.error?.code === 'ENOENT' || /No module named 'jinja2'/.test(probe.stderr);
-const options = { skip: missing && 'Python 3 and Jinja2 are optional for offline controls' };
-const renderer = path.join(repositoryRoot, 'skills/summarize-change/render.py');
+const renderer = path.join(repositoryRoot, 'skills/summarize-change/render.mjs');
 const base = 'a'.repeat(40);
 const head = 'b'.repeat(40);
 const original = 'https://review.example.invalid/project/pull/2';
@@ -42,7 +38,7 @@ async function report(t) {
   async function run(evidence, summary) {
     await writeFile(path.join(dir, 'evidence.json'), JSON.stringify(evidence));
     await writeFile(path.join(dir, 'summary.json'), JSON.stringify(summary));
-    return command('python3', ['-B', renderer, dir]);
+    return command(process.execPath, [renderer, dir]);
   }
   async function render(evidence, summary) {
     const result = await run(evidence, summary);
@@ -53,7 +49,7 @@ async function report(t) {
   return { file, run, render };
 }
 
-test('a three-field hosted brief keeps the linked change, rename, discussion, patch and warning', options, async t => {
+test('a three-field hosted brief keeps the linked change, rename, discussion, patch and warning', async t => {
   const out = await report(t);
   const page = parsePage(await out.render(hosted, brief));
   assert.deepEqual(elements(page, 'a').map(link => [textOf(link), attr(link, 'href')]), [
@@ -65,7 +61,7 @@ test('a three-field hosted brief keeps the linked change, rename, discussion, pa
   assert.equal(byId(page, 'saved-position'), undefined);
 });
 
-test('the local page links across flows and to the captured line, with escaped comparisons and collapsed detail', options, async t => {
+test('the local page links across flows and to the captured line, with escaped comparisons and collapsed detail', async t => {
   const out = await report(t);
   const local = { ...hosted, provider: 'local', url: null, head: null, scope: 'Index and working tree',
     files: [{ oldPath: 'old.py', path: 'slip.py', status: 'R100' }], threads: [], warning: null };
@@ -103,7 +99,7 @@ test('the local page links across flows and to the captured line, with escaped c
   assert.deepEqual(elements(references, 'a').map(link => [textOf(link), attr(link, 'href')]), [[contract.label, contract.url]]);
 });
 
-test('a valid bookmark survives an identical render; an invalid target or changed revision starts at Overview', options, async t => {
+test('a valid bookmark survives an identical render; an invalid target or changed revision starts at Overview', async t => {
   const out = await report(t);
   const summary = { ...brief, flows };
   const html = await out.render(hosted, summary);
@@ -118,7 +114,7 @@ test('a valid bookmark survives an identical render; an invalid target or change
   assert.equal(savedSection(await out.render({ ...hosted, head: 'c'.repeat(40) }, summary)).href, '#section-1');
 });
 
-test('a replacement is private, leaves an open reader on the old page, and replaces a symlink at the destination', options, async t => {
+test('a replacement is private, leaves an open reader on the old page, and replaces a symlink at the destination', async t => {
   const out = await report(t);
   const summary = { ...brief, flows };
   const first = await out.render(hosted, summary);
@@ -137,7 +133,7 @@ test('a replacement is private, leaves an open reader on the old page, and repla
   assert.equal(file.mode & 0o777, 0o600);
 });
 
-test('malformed sections, citations and table rows report the invalid input before replacing the page', options, async t => {
+test('malformed sections, citations and table rows report the invalid input before replacing the page', async t => {
   const out = await report(t);
   const before = await out.render(hosted, brief);
   const overview = flows[0].sections[0];

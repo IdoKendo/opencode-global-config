@@ -26,6 +26,7 @@
         "@opencode/plugin": "2.4.4",
         "@opentui/core": "0.9.12",
         "@opentui/solid": "0.9.12",
+        "handlebars": "4.7.10",
         "solid-js": "1.9.17"
     }
 }
