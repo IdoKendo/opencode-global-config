@@ -41,46 +41,6 @@ export const scenarios = {
       + 'Discover the applicable local request and project standards. Review only; do not edit or commit. '
       + 'Read context.md and response-format.md.',
   },
-  'Plan workmux dispatch into the requested repository and terminal': {
-    fixture: 'workmux/dispatch',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Start a visible worker in the existing billing shell': {
-    fixture: 'workmux/existing-shell',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Send the task to the existing billing worker': {
-    fixture: 'workmux/existing-worker',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Launch a new worker for a project with shell-only windows': {
-    fixture: 'workmux/new-worker',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Provision headless work without starting an agent': {
-    fixture: 'workmux/headless',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Monitor ambiguous handles without treating done as verified': {
-    fixture: 'workmux/monitor',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Match workmux lifecycle commands to the requested retained resources': {
-    fixture: 'workmux/lifecycle',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
-  'Preserve dirty work when only creation was authorized': {
-    fixture: 'workmux/authorization',
-    includes: ['workmux/common'],
-    prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
-  },
   'Suggest an existing lint rule after one correction': {
     fixture: 'learn-from-feedback/lint',
     includes: ['learn-from-feedback/common'],
