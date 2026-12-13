@@ -37,6 +37,20 @@ The npm command definitions live in [package.json](../package.json).
 
 ## Skill evaluations
 
+Start with [features/](features/). Each skill directory can contain two kinds of checks:
+
+| File | Question | Command |
+| --- | --- | --- |
+| [`.value.json`](features/atomic-code-changes/follow-up.value.json) | Does the skill make the task succeed where the same model fails without it? | `npm run eval:skills` |
+| [`.feature`](features/atomic-code-changes/atomic.feature) | Does the configured agent meet a behavior contract? | `npm run test:agents` |
+
+Run `npm run eval:list` to see the active value cases without model calls. Use
+`npm run eval:skills -- --preflight A1` to check setup or `npm run eval:skills -- A1` to run it.
+The [catalog](evals/replay.mjs) reads the same files for listing and execution.
+`given` supplies prior context. `when` supplies the request. Only the evaluator sees `then`.
+The [matching fixture](fixtures/atomic-code-changes/follow-up/) provides the baseline, staged
+files and accepted result. Use private replay to test new cases before adding them here.
+
 The [runner](evals/run.mjs) compares the same request three times with and without the target
 skill. It uses `openai/gpt-6.3-astra` by default. Use Node.js 26 and OpenCode 2.5.0.
 Run `npm run eval:controls` to check the graders offline.
@@ -45,7 +59,9 @@ Open the printed `report.html` path for results. The adjacent `report.json` cont
 per-check reasons. Each run directory holds a trace, execution receipts, workspace and diff.
 The [scorer](evals/score.mjs) separates routing from task success. A missed required skill
 blocks the candidate even if the answer is correct. It cannot count as a gain over removal.
-One candidate failure blocks acceptance. Keep all attempts, including ties and failures.
+Require three wins and zero candidate failures to keep a case. A tie blocks the run.
+Keep all attempts in the report. This selected suite checks known benefits. It cannot estimate
+how often the skills help across all tasks.
 
 The [profile](evals/profile.mjs) copies repository skills into a temporary configuration.
 It uses the provider login and omits user MCP settings. This is configuration isolation,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { cp, lstat, readFile, readdir } from 'node:fs/promises';
+import { cp, glob, lstat, readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -25,9 +26,30 @@ async function snapshot(root, workspace = false) {
   return result;
 }
 
-// Each directory contains a complete, trusted text snapshot, without Git metadata.
-export async function replayCases(file, root = path.dirname(path.resolve(file))) {
-  const specs = JSON.parse(await readFile(file, 'utf8'));
+export async function valueCases() {
+  const tests = fileURLToPath(new URL('../', import.meta.url));
+  const cases = [];
+  for await (const file of glob('features/*/*.value.json', { cwd: tests })) {
+    const skill = path.basename(path.dirname(file));
+    const root = path.join(tests, 'fixtures', skill, path.basename(file, '.value.json'));
+    const { id, given, when, then } = JSON.parse(await readFile(path.join(tests, file), 'utf8'));
+    assert.ok(given?.user && given.assistant && when && then, `Incomplete value case: ${file}`);
+    const prompt = `Work locally without delegation.\nPrevious user: ${given.user}\n`
+      + `Previous assistant: ${given.assistant}\n\nCurrent user: ${when}`;
+    const [scenario] = await snapshots(root, [{
+      id, skill, prompt, title: `“${when}” → ${then}`,
+      baseline: 'before', staged: 'staged', expected: 'accepted',
+    }]);
+    cases.push(scenario);
+  }
+  return cases.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export async function replayCases(file) {
+  return snapshots(path.dirname(path.resolve(file)), JSON.parse(await readFile(file, 'utf8')));
+}
+
+function snapshots(root, specs) {
   return Promise.all(specs.map(async ({ id, skill, prompt, baseline, staged, expected, rubric, title }) => {
     for (const name of [id, skill, baseline, staged, expected]) {
       assert.match(name, /^[\w-]+$/);

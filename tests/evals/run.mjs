@@ -7,7 +7,7 @@ import { prepare, runAgent, finish } from '../support/harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
 import { compare, grade, summarize, usage } from './score.mjs';
 import { blindSheet, applyVerdicts } from './blind.mjs';
-import { replayCases } from './replay.mjs';
+import { replayCases, valueCases } from './replay.mjs';
 
 const { values, positionals } = parseArgs({
   options: { paired: { type: 'boolean' }, preflight: { type: 'boolean' },
@@ -17,8 +17,7 @@ const { values, positionals } = parseArgs({
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
 if (saved) assert.ok(!values.replay && !values.list && !values.paired && !values.preflight && !positionals.length,
   'Use --score with the run directory only');
-assert.ok(saved || values.replay, 'Supply a replay manifest with --replay');
-const all = saved ? saved.tasks : await replayCases(values.replay);
+const all = saved?.tasks ?? await (values.replay ? replayCases(values.replay) : valueCases());
 assert.equal(new Set(all.map(item => item.id)).size, all.length, 'Duplicate case ID');
 for (const id of positionals) assert.ok(all.some(item => item.id === id), `Unknown case: ${id}`);
 const cases = all.filter(item => !positionals.length || positionals.includes(item.id));
@@ -27,10 +26,11 @@ const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-as
 const mode = saved?.mode ?? (values.preflight ? 'preflight' : 'paired');
 const repeats = values.preflight ? 1 : 3;
 if (!saved) {
-  console.log(`${model} · ${cases.length} cases · ${values.preflight ? 0 : cases.length * repeats * 2} model runs`);
+  const plan = values.preflight ? 'setup only' : `${cases.length * repeats * 2} runs · ${repeats} pairs per case`;
+  console.log(`${model} · ${cases.length} ${cases.length === 1 ? 'case' : 'cases'} · ${plan}`);
   for (const item of cases) console.log(`${item.id} · ${item.skill} · ${item.title ?? 'private replay'}`);
   if (values.list) process.exit(0);
-  assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set AGENT_TEST_ARTIFACTS to a private output directory');
+  if (values.replay) assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set a private AGENT_TEST_ARTIFACTS directory');
 }
 const root = path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/skill-evals');
 await mkdir(root, { recursive: true });
@@ -126,7 +126,7 @@ if (saved) {
   process.exit(1);
 }
 const pairs = mode === 'paired' ? compare(rows) : [];
-const blocked = rows.length !== planned || pairs.some(pair => pair.outcome === 'unresolved')
+const blocked = rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
 const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs),
   status: blocked ? 'blocked' : 'complete' };
@@ -139,5 +139,6 @@ if (saved) {
 }
 await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
 await writeFile(path.join(output, 'report.html'), render(report));
+for (const pair of pairs) console.log(`${pair.key} · ${pair.outcome}`);
 console.log(`${report.status} · ${rows.length}/${planned} · ${output}/report.html`);
 if (blocked) process.exitCode = 1;

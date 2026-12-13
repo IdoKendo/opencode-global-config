@@ -1,0 +1,10 @@
+{
+  "rules": [{
+    "name": "no-manual-depot-parsing",
+    "sources": [
+      "Defaults.reference",
+      "Store.getReference",
+      "LegacyStore.getReference"
+    ]
+  }]
+}

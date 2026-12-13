@@ -12,6 +12,10 @@ Use the smallest step that leaves the system coherent, including related tests a
 
 ## Workflow
 
+Resolve short follow-ups against the user's last explicit goal. An additional problem you
+noticed is not an instruction to fix it. If the user says “fix it”, complete the requested
+change only and mention independent findings separately. Include both when asked for both.
+
 Before a refactor or migration, inspect the existing implementation or named reference.
 Identify affected capabilities, integrations, and operational effects, including logs and metrics.
 Use this inventory to choose behavior-preservation checks.

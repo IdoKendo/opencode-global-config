@@ -10,6 +10,7 @@
         "typescript": "^5.9.2"
     },
     "scripts": {
+        "eval:list": "node tests/evals/run.mjs --list",
         "eval:skills": "node tests/evals/run.mjs",
         "eval:controls": "node --test tests/controls/eval-*.test.mjs",
         "test:agents:controls": "node --test tests/controls/*.test.mjs",
