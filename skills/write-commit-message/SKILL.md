@@ -9,6 +9,10 @@ description: >-
 
 Write commit messages that explain why a change matters and support claims with evidence.
 
+- Default to one paste-ready subject line. Add a body or explanation only when requested.
+- For a pending commit, use the index when it contains changes, unless the user specifies
+  another scope. Check the staged version of relevant callers and defaults. A new option
+  does not change the default, and a new test does not change runtime behavior.
 - Before drafting, answer: What becomes better, possible, or correct because of this change?
   Use that answer as the subject's main point. Add implementation details only to explain the result.
   An implementation technique is not the benefit. State its effect on capability, correctness, or
