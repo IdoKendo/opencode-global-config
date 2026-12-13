@@ -51,7 +51,7 @@ export async function configure(world, root, removed, omitSection) {
 
 export async function prepareShell(world) {
   // Login shells can replace PATH after OpenCode starts. Keep fixture tools ahead of host tools.
-  const bin = path.join(world.workspace, 'bin');
+  const bin = world.referenceBin ?? path.join(world.workspace, 'bin');
   const prefix = [bin, path.dirname(process.execPath)].join(path.delimiter);
   const init = `export PATH='${prefix.replaceAll("'", "'\\''")}':"$PATH"\n`;
   for (const name of ['.zshenv', '.zlogin', '.bash_profile', '.profile']) {
@@ -64,6 +64,10 @@ export async function prepareShell(world) {
     { cwd: world.workspace, env: world.env });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(await realpath(result.stdout.trim()), await realpath(process.execPath), 'Login shell lost Node.js');
+  if (world.referenceBin) {
+    const tool = await command(shell, ['-lc', 'command -v ctx7'], { cwd: world.workspace, env: world.env });
+    assert.equal(await realpath(tool.stdout.trim()), await realpath(path.join(bin, 'ctx7')));
+  }
 }
 
 // A cold /api/skill can return an empty catalog before the location has loaded.

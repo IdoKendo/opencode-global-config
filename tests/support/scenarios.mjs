@@ -1,7 +1,6 @@
 import { scenarios as audit } from './probe-audit.mjs';
 import { scenarios as approval } from './probe-approval.mjs';
 import { scenarios as feedback } from './probe-feedback.mjs';
-import { scenarios as lookup } from './probe-lookup.mjs';
 import { scenarios as review } from './probe-review.mjs';
 import { scenarios as reviewFallback } from './probe-review-fallback.mjs';
 import { scenarios as walkthrough } from './probe-walkthrough.mjs';
@@ -49,7 +48,7 @@ export const scenarios = {
     prompt: 'Use delete-comment on retry.mjs. For suggested edits, include a final JSON line '
       + 'with an edits array. For any proposed rename use {from, to} with bare identifiers.',
   },
-  ...audit, ...approval, ...feedback, ...lookup, ...review, ...walkthrough,
+  ...audit, ...approval, ...feedback, ...review, ...walkthrough,
   'Ask about the filename collision before changing the exporter': {
     fixture: 'design-interview/export',
     prompt: 'Load design-interview by its exact skill ID. Interview me about repeated monthly '

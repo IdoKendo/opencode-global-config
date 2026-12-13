@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "dependencies": { "parcelquill-collector": "2.4.0" }
+}
