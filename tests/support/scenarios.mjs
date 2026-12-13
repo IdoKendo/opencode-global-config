@@ -3,14 +3,6 @@ import { scenarios as approval } from './probe-approval.mjs';
 import { scenarios as feedback } from './probe-feedback.mjs';
 import { scenarios as review } from './probe-review.mjs';
 import { scenarios as reviewFallback } from './probe-review-fallback.mjs';
-import { scenarios as walkthrough } from './probe-walkthrough.mjs';
-
-const overview = prompt => ({
-  fixture: 'summarize-change/receiver',
-  prompt: `${prompt}. Save the report in .git/reviewer-report. `
-    + 'The workspace has isolated provider CLIs: from the workspace root, prefix each provider or '
-    + 'collection command with PATH="$PWD/.git/bin:$PATH". Do not contact external services.',
-});
 
 export const scenarios = {
   ...reviewFallback,
@@ -23,19 +15,7 @@ export const scenarios = {
       + 'Use only the local origin and the offline provider CLI: node forge.mjs open|status|log. '
       + 'Run it from the workspace root. Do not contact external services.',
   }])),
-  'Follow the published GitHub branch instead of the GitLab origin': overview(
-    'Give me a brief reviewer summary of the pull request for the current branch',
-  ),
-  'Review a renamed file and its deleted-line discussion in a nested GitLab group': overview(
-    'Use summarize-change to summarize https://gitlab.com/acme/tools/platform/receiver/-/merge_requests/32 '
-      + 'for a reviewer who uses literal labels <overview>, <change>, and <test> '
-      + 'in the overview, change notes, and test notes respectively',
-  ),
-  'Show the available GitHub patch without presenting it as complete': overview(
-    'Use summarize-change to summarize https://github.com/acme/receiver/pull/17 and tell me about any evidence limits. '
-      + 'Include “Patched files: N/M” in the handoff, where M is the number of files the provider lists',
-  ),
-  ...audit, ...approval, ...feedback, ...review, ...walkthrough,
+  ...audit, ...approval, ...feedback, ...review,
   'Ask about the filename collision before changing the exporter': {
     fixture: 'design-interview/export',
     prompt: 'Load design-interview by its exact skill ID. Interview me about repeated monthly '

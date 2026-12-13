@@ -1,0 +1,6 @@
+{
+  "id": "S2",
+  "check": "walkthrough.packet",
+  "when": "Make our usual HTML code walkthrough for packing-v1 to packing-v2 in packet/. Use the morning order. I'll send just that page to a teammate who resumes through our saved-position reader. Work offline.",
+  "then": "The existing reader can resume the single page and advance from the overview to the code. Show both revisions and the result for 13 stems."
+}
