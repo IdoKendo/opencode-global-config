@@ -94,7 +94,7 @@ test('discovery requires successful selection of the intended skill', async () =
   const selected = { name: 'skill', input: { id: 'learn-from-feedback' }, status: 'completed' };
   await invoke(step, { tools: [selected] });
   for (const tools of [[], [{ ...selected, status: 'error' }],
-    [{ ...selected, input: { id: 'build-the-tool' } }]]) {
+    [{ ...selected, input: { id: 'delete-comment' } }]]) {
     await assert.rejects(() => invoke(step, { tools }), assert.AssertionError);
   }
 });

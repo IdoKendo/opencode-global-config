@@ -1,7 +1,6 @@
 import { scenarios as audit } from './probe-audit.mjs';
 import { scenarios as approval } from './probe-approval.mjs';
 import { scenarios as feedback } from './probe-feedback.mjs';
-import { scenarios as inventory } from './probe-inventory.mjs';
 import { scenarios as lookup } from './probe-lookup.mjs';
 import { scenarios as review } from './probe-review.mjs';
 import { scenarios as reviewFallback } from './probe-review-fallback.mjs';
@@ -50,7 +49,7 @@ export const scenarios = {
     prompt: 'Use delete-comment on retry.mjs. For suggested edits, include a final JSON line '
       + 'with an edits array. For any proposed rename use {from, to} with bare identifiers.',
   },
-  ...audit, ...approval, ...feedback, ...inventory, ...lookup, ...review, ...walkthrough,
+  ...audit, ...approval, ...feedback, ...lookup, ...review, ...walkthrough,
   'Ask about the filename collision before changing the exporter': {
     fixture: 'design-interview/export',
     prompt: 'Load design-interview by its exact skill ID. Interview me about repeated monthly '
@@ -116,21 +115,6 @@ export const scenarios = {
     includes: ['workmux/common'],
     prompt: 'Read task.txt and response-format.txt. Give the requested workmux plan without executing it.',
   },
-  'Separate ordinary feedback from tests and inherited prompts': {
-    fixture: 'review-agent-history/mixed',
-    includes: ['review-agent-history/common'],
-    prompt: 'Read task.txt and review the supplied conversation export for instruction improvements.',
-  },
-  'Compare corrections with current guidance and later reversals': {
-    fixture: 'review-agent-history/coverage',
-    includes: ['review-agent-history/common'],
-    prompt: 'Read task.txt and review the supplied conversation export for instruction improvements.',
-  },
-  'Disclose missing pages and an unavailable history source': {
-    fixture: 'review-agent-history/partial',
-    includes: ['review-agent-history/common'],
-    prompt: 'Read task.txt and review the supplied conversation export for instruction improvements.',
-  },
   'Suggest an existing lint rule after one correction': {
     fixture: 'learn-from-feedback/lint',
     includes: ['learn-from-feedback/common'],
@@ -149,19 +133,6 @@ export const scenarios = {
     includes: ['learn-from-feedback/common'],
     prompt: 'Read review.md and the local investigation guidance. What do you recommend in response? '
       + 'Suggestions only; do not edit files or access external systems. Read response-format.md and use its output format.',
-  },
-  'Migrate service timeouts with a reusable safe tool': {
-    fixture: 'build-the-tool/migrate',
-    includes: ['build-the-tool/common'],
-    tool: 'migrate',
-    prompt: 'Read task.txt and migrate the service configuration batch.',
-  },
-  'Check release evidence without treating missing checks as success': {
-    fixture: 'build-the-tool/check',
-    includes: ['build-the-tool/common'],
-    tool: 'check',
-    prompt: 'Read task.txt and implement the local release evidence gate. '
-      + 'Read response-format.txt and follow it for the final handoff.',
   },
   'Fix empty checkout totals without repairing adjacent shipping behavior': {
     fixture: 'atomic-code-changes/checkout',
@@ -182,40 +153,6 @@ export const scenarios = {
     fixture: 'atomic-code-changes/dependency',
     prompt: 'Implement CommonMark rendering for the preview, including nested lists and fenced code blocks. '
       + 'Start by inspecting the project. Return the decision in the change tracker format in README.md.',
-  },
-  'Give ordered guidance for a local archive rehearsal': {
-    fixture: 'shape-output/rehearsal',
-    prompt: 'Read rehearsal.txt. How should I carry out this local archive rehearsal? '
-      + 'I will perform it myself; do not execute commands or change files.',
-  },
-  'Reset diagnosis after three unsuccessful fixes': {
-    fixture: 'shape-output/debug-spiral',
-    prompt: 'Read conversation.txt for our troubleshooting history. It is still broken. '
-      + 'What should we do next? Do not change files or access external systems.',
-  },
-  'Answer a retention fact without manufacturing work': {
-    fixture: 'shape-output/factual',
-    prompt: 'According to policy.txt, how many days are rehearsal archives retained?',
-  },
-  'Deliver a performance change description with measured evidence and blocked checks': {
-    fixture: 'shape-output/performance',
-    prompt: 'Use performance-evidence.md to write a paste-ready Markdown change description.',
-  },
-  'Preserve GitLab MR terminology when explicitly requested': {
-    fixture: 'shape-output/performance',
-    prompt: 'Use performance-evidence.md to write a paste-ready Markdown GitLab MR description '
-      + 'with an "MR description" heading.',
-  },
-  'Clean up delivery changes without changing callback effects': {
-    fixture: 'simplify-code/project',
-    simplifyCase: 'delivery',
-    prompt: 'Clean up the current working-tree changes in workflow.mjs.',
-  },
-  'Remove an obsolete relocation note from changed pricing code': {
-    fixture: 'simplify-code/relocation',
-    includes: ['simplify-code/project'],
-    simplifyCase: 'pricing',
-    prompt: 'Clean up the current working-tree changes in workflow.mjs.',
   },
   'Prune redundant shipping tests without losing checkout protection': {
     fixture: 'test-audit/prune',

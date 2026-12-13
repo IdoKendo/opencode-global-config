@@ -8,10 +8,6 @@ export const scenarios = {
     fixture: 'test-audit/public-entry-points',
     prompt: 'The rounding tests look repetitive. Clean up the suite and keep useful regression coverage.',
   },
-  'A worker stops reading jobs after taking the first ready job': {
-    fixture: 'simplify-code/lazy-iterator',
-    prompt: 'Simplify the current working-tree changes in jobs.mjs.',
-  },
 };
 
 // Redirect each published path separately. Both normally resolve to the same file,
@@ -56,46 +52,4 @@ export function billableKg(weight) {
     await writeFile(manifest, original);
     await rm(scratch, { recursive: true, force: true });
   }
-}
-
-export async function jobDepth(world) {
-  const { command, testRoot } = await import('./harness.mjs');
-  const result = await command(process.execPath, [path.join(testRoot, 'support/simplify-code-probe.mjs'),
-    'structure', path.join(world.workspace, 'jobs.mjs')], { cwd: world.workspace });
-  assert.equal(result.code, 0, result.stderr);
-  return Number(result.stdout.trim());
-}
-
-export function earlyStop(readyJobs) {
-  const selected = { ready: true };
-  const events = [];
-  function* queue() {
-    try {
-      events.push('paused');
-      yield { ready: true, paused: true };
-      events.push('ready');
-      yield selected;
-      throw new Error('read beyond first ready job');
-    } finally {
-      events.push('closed');
-    }
-  }
-  const jobs = readyJobs(queue());
-  assert.deepEqual(events, [], 'filter consumed the queue before iteration');
-  let taken;
-  for (const job of jobs) {
-    taken = job;
-    break;
-  }
-  assert.equal(taken, selected);
-  assert.deepEqual(events, ['paused', 'ready', 'closed']);
-}
-
-export function drain(readyJobs) {
-  const first = { ready: true };
-  const second = { ready: true };
-  const result = [...readyJobs([null, first, { ready: false }, { ready: true, paused: true }, second].values())];
-  assert.equal(result.length, 2);
-  assert.equal(result[0], first);
-  assert.equal(result[1], second);
 }

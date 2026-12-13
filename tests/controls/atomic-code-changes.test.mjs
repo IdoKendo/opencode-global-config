@@ -164,7 +164,7 @@ test('migration scope rejects unrelated edits, disposable files, staging, and co
 test('migration routing rejects failed skill loads and a prose-only claim', async () => {
   const step = 'atomic-code-changes is selected through normal skill discovery';
   await invoke(step, { tools: [skill('atomic-code-changes')] });
-  for (const tools of [[], [skill('atomic-code-changes', 'error')], [skill('simplify-code')]]) {
+  for (const tools of [[], [skill('atomic-code-changes', 'error')], [skill('delete-comment')]]) {
     await rejects(step, { tools, handoff: 'Used atomic-code-changes.' }, /Missing successful/);
   }
 });

@@ -32,5 +32,5 @@ authorized. Audit earlier conversations only when the user asks for a history re
 ## Verification
 
 For approved changes, check the original failure and valid exceptions through the normal execution
-path. For skill edits, check both discovery and behavior. Use `build-the-tool`, `test-audit`, and
+path. For skill edits, check both discovery and behavior. Use `test-audit` and
 `atomic-code-changes` as applicable. Distinguish suggestions, inspected facts, and executed results.

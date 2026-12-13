@@ -1,1 +1,0 @@
-The string timeout_seconds in this note is not a configuration field.
