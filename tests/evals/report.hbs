@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Skill evaluations · {{model}}</title>
+<style>
+body{font:16px system-ui;margin:3em auto;max-width:78em;padding:0 1em;color:#192b36}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #ccd7de;padding:.5em;text-align:left}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:1em}
+.pass{color:#146441}.fail,.error,.unknown{color:#a21b12}a{color:#1659a0}
+</style>
+<h1>Skill evaluations: {{status}}</h1>
+<p>{{model}} · {{mode}} · {{rows.length}} of {{planned}} runs.</p>
+{{#each notes}}<p>{{this}}</p>{{/each}}
+{{#if pairs.length}}
+<h2>Task outcomes with vs. without the target skill</h2>
+<p>Each pair is one attempt, not an independent task. A completed run does not qualify a skill.</p>
+<table><tr><th>Skill<th>Wins<th>Losses<th>Both pass<th>Both fail<th>Unresolved<th>Failed candidate runs</tr>
+{{#each summary}}
+<tr><td>{{skill}}<td>{{wins}}<td>{{losses}}<td>{{bothPass}}<td>{{bothFail}}<td>{{unresolved}}<td>{{failed}}</tr>
+{{/each}}
+</table>
+<p>Routing and process failures block acceptance but do not change task credit. Deltas are full minus without.</p>
+<table><tr><th>Case–attempt<th>Outcome<th>Different task checks<th>Tools Δ<th>Time Δ (ms)<th>Input Δ<th>Output Δ</tr>
+{{#each pairs}}<tr><td>{{key}}<td>{{outcome}}<td>{{#each differences}}{{this}}<br>{{/each}}<td>{{toolDelta}}<td>{{timeDelta}}<td>{{inputDelta}}<td>{{outputDelta}}</tr>{{/each}}
+</table>
+{{/if}}
+{{#if tasks}}
+<h2>What each case tests</h2>
+{{#each tasks}}
+<details><summary>{{id}} · {{skill}}{{#if title}} · {{title}}{{/if}}</summary><pre>{{prompt}}</pre>
+{{#if rubric}}<p>Answer criterion: {{rubric}}</p>{{/if}}</details>
+{{/each}}
+{{/if}}
+<h2>Runs</h2>
+<p>Tokens cover reported parent steps only. Missing usage is unknown. Select a case for evidence.</p>
+<table><tr><th>Case<th>Arm<th>Skill<th>Checks<th>Task<th>Time (ms)<th>Tools<th>Input<th>Cached reads<th>Output</tr>
+{{#each rows}}
+<tr><td><a href="{{dir}}/{{#if blindID}}graded{{else}}result{{/if}}.json">{{id}} · {{attempt}}</a>
+{{#if answer}}<a href="{{answer}}">Answer</a>{{/if}}<td>{{arm}}<td>{{skill}}
+<td class="{{status}}">{{status}}<td class="{{task}}">{{task}}<td>{{ms}}<td>{{calls}}
+<td>{{input}}<td>{{cached}}<td>{{output}}</tr>
+{{/each}}
+</table>
+<h2>Failures and missing evidence</h2>
+{{#each rows}}
+{{#if error}}<h3>{{dir}}</h3><pre>{{error}}</pre>{{/if}}
+{{#each results}}{{#if reason}}<h3>{{../dir}} · {{kind}} · {{name}}</h3><pre>{{reason}}</pre>{{/if}}{{/each}}
+{{/each}}
+</html>

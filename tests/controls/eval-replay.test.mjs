@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chmod, cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { applyVerdicts, blindSheet } from '../evals/blind.mjs';
+import { replayCases } from '../evals/replay.mjs';
+import { compare, grade } from '../evals/score.mjs';
+
+async function replay(t) {
+  const root = await mkdtemp(path.join(tmpdir(), 'replay-control-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const name of ['before', 'staged', 'expected']) {
+    await mkdir(path.join(root, name));
+    await writeFile(path.join(root, name, 'file'), name);
+  }
+  const manifest = path.join(root, 'cases.json');
+  const load = async options => {
+    await writeFile(manifest, JSON.stringify([{
+      id: 'case', skill: 'atomic-code-changes', prompt: 'Fix the issue',
+      baseline: 'before', staged: 'staged', expected: 'expected', ...options,
+    }]));
+    return (await replayCases(manifest))[0];
+  };
+  return { root, load };
+}
+
+test('accepted text alone cannot hide staging, mode changes or extra links', async t => {
+  const { root, load } = await replay(t);
+  const scenario = await load();
+  const workspace = path.join(root, 'checkout');
+  await cp(scenario.snapshot, workspace, { recursive: true });
+  const git = async args => execFileSync('git', args, { cwd: workspace, encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: '1' } }).trim();
+  await git(['init', '-q']);
+  await git(['add', '.']);
+  await git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'base']);
+  const world = { git, workspace, beforeHead: await git(['rev-parse', 'HEAD']), env: {}, immutable: new Map() };
+  await scenario.setup(world);
+  const checks = scenario.checks;
+  await assert.rejects(checks.workspace(world), /Files differing/);
+  const file = path.join(workspace, 'file');
+  await writeFile(file, 'expected');
+  await checks.workspace(world);
+  await checks.index(world);
+  await git(['add', '.']);
+  await assert.rejects(checks.index(world), /Index changed/);
+  await chmod(file, 0o755);
+  await assert.rejects(checks.workspace(world), /Files differing/);
+  await symlink('file', path.join(workspace, 'extra'));
+  await assert.rejects(checks.workspace(world), /regular file/);
+});
+
+test('a review requires blind evidence and cannot earn credit for routing alone', async t => {
+  const { root, load } = await replay(t);
+  const review = { skill: 'review-change', expected: 'staged' };
+  await assert.rejects(load(review), /answer rubric/);
+  const scenario = await load({ ...review, rubric: 'Identifies the regression' });
+  const world = { scenario, workspace: path.join(root, 'staged'), git: async () => 'unchanged',
+    beforeHead: 'unchanged', index: 'unchanged', immutable: new Map(), tools: [] };
+  const rows = [];
+  for (const arm of ['full', 'without']) {
+    const answer = `${arm}.txt`;
+    await writeFile(path.join(root, answer), arm === 'full' ? 'Found regression' : 'Looks good');
+    rows.push({ id: scenario.id, arm, answer, ...await grade(world, arm === 'without' ? scenario.skill : undefined) });
+  }
+  const sheet = await blindSheet(root, rows, [scenario]);
+  assert.doesNotMatch(JSON.stringify(sheet), /full\.txt|without\.txt|review-change|"arm"|"status"/);
+  assert.throws(() => applyVerdicts(rows, {}), /exactly one/);
+  assert.equal(compare(rows)[0].outcome, 'unresolved');
+  applyVerdicts(rows, Object.fromEntries(sheet.map(item =>
+    [item.key, { pass: item.answer === 'Found regression', evidence: item.answer }])));
+  const [pair] = compare(rows);
+  assert.equal(pair.outcome, 'win');
+  assert.equal(pair.candidate, 'fail');
+});

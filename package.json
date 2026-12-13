@@ -10,6 +10,8 @@
         "typescript": "^5.9.2"
     },
     "scripts": {
+        "eval:skills": "node tests/evals/run.mjs",
+        "eval:controls": "node --test tests/controls/eval-*.test.mjs",
         "test:agents:controls": "node --test tests/controls/*.test.mjs",
         "test:agents": "cucumber-js 'tests/features/**/*.feature' --import 'tests/support/hooks.mjs' --import 'tests/steps/**/*.mjs' --format summary --format-options '{\"snippets\":false}'",
         "quality:config-parse": "node scripts/quality/check-config-parse.mjs",

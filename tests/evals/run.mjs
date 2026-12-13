@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import Handlebars from 'handlebars';
+import { prepare, runAgent, finish } from '../support/harness.mjs';
+import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
+import { compare, grade, summarize, usage } from './score.mjs';
+import { blindSheet, applyVerdicts } from './blind.mjs';
+import { replayCases } from './replay.mjs';
+
+const { values, positionals } = parseArgs({
+  options: { paired: { type: 'boolean' }, preflight: { type: 'boolean' },
+    list: { type: 'boolean' }, score: { type: 'string' }, replay: { type: 'string' } },
+  allowPositionals: true,
+});
+const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
+if (saved) assert.ok(!values.replay && !values.list && !values.paired && !values.preflight && !positionals.length,
+  'Use --score with the run directory only');
+assert.ok(saved || values.replay, 'Supply a replay manifest with --replay');
+const all = saved ? saved.tasks : await replayCases(values.replay);
+assert.equal(new Set(all.map(item => item.id)).size, all.length, 'Duplicate case ID');
+for (const id of positionals) assert.ok(all.some(item => item.id === id), `Unknown case: ${id}`);
+const cases = all.filter(item => !positionals.length || positionals.includes(item.id));
+assert.ok(cases.length, 'No eligible cases');
+const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
+const mode = saved?.mode ?? (values.preflight ? 'preflight' : 'paired');
+const repeats = values.preflight ? 1 : 3;
+if (!saved) {
+  console.log(`${model} · ${cases.length} cases · ${values.preflight ? 0 : cases.length * repeats * 2} model runs`);
+  for (const item of cases) console.log(`${item.id} · ${item.skill} · ${item.title ?? 'private replay'}`);
+  if (values.list) process.exit(0);
+  assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set AGENT_TEST_ARTIFACTS to a private output directory');
+}
+const root = path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/skill-evals');
+await mkdir(root, { recursive: true });
+const blind = cases.some(item => item.rubric);
+const output = values.score ?? await mkdtemp(path.join(root, `replay-${mode}-`));
+const render = Handlebars.compile(await readFile(new URL('report.hbs', import.meta.url), 'utf8'));
+console.log(`${mode} · ${model} · ${output}`);
+
+async function run(scenario, arm, attempt) {
+  const { id, skill } = scenario;
+  const dir = `${id}-${attempt}-${arm}`;
+  const removed = arm === 'without' ? skill : undefined;
+  const world = { artifact: path.join(output, dir), model };
+  const row = { id, skill, dir, arm, attempt, task: 'unknown', status: 'error', results: [] };
+  let stage = 'setup';
+  let start;
+  try {
+    assert.ok(scenario.rubric || Object.keys(scenario.checks).length, `No checks for ${id}`);
+    await prepare(world, id, { scenario, configure: root => configure(world, root, removed) });
+    await scenario.setup?.(world);
+    await prepareShell(world);
+    row.fixtureHash = await fingerprint(world.workspace);
+    row.fixtureHash += `:${await fingerprint(scenario.snapshot)}:${await fingerprint(scenario.oracle)}`;
+    row.configHash = await fingerprint(world.config);
+    const skills = await catalog(world);
+    row.catalogBytes = Buffer.byteLength(JSON.stringify(skills));
+    await writeFile(path.join(world.artifact, 'catalog.json'), JSON.stringify(skills, null, 2));
+    if (values.preflight) {
+      row.status = 'ready';
+    } else {
+      stage = 'execution';
+      start = Date.now();
+      await runAgent(world, { checkImmutable: false });
+      row.ms = Date.now() - start;
+      await writeFile(path.join(world.artifact, 'answer.txt'), world.handoff);
+      row.answer = `${dir}/answer.txt`;
+      row.calls = world.tools.length;
+      row.loaded = world.tools.filter(t => t.name === 'skill' && t.status === 'completed')
+        .map(t => t.input.id ?? t.input.name);
+      Object.assign(row, usage(world.agentEvents));
+      stage = 'grading';
+      Object.assign(row, await grade(world, removed));
+      assert.equal(await fingerprint(world.config), row.configHash, 'Runtime configuration changed');
+    }
+  } catch (error) {
+    if (start && !row.ms) row.ms = Date.now() - start;
+    row.status = 'error';
+    row.error = `${stage}: ${error.message.slice(0, 1500)}`;
+  } finally {
+    await finish(world, row);
+  }
+  if (!blind) {
+    console.log(dir, row.status, row.error ?? row.results.filter(c => c.status !== 'pass').map(c => c.name).join(', '));
+  }
+  return row;
+}
+
+const jobs = [];
+for (let attempt = 1; !saved && attempt <= repeats; attempt++) {
+  for (const [index, scenario] of cases.entries()) {
+    const arms = ['full', 'without'];
+    if ((index + attempt) % 2 === 0) arms.reverse();
+    for (const arm of arms) jobs.push({ scenario, arm, attempt });
+  }
+}
+const planned = saved?.planned ?? jobs.length;
+const rows = saved?.rows ?? [];
+async function worker() {
+  while (jobs.length) {
+    const { scenario, arm, attempt } = jobs.shift();
+    const row = await run(scenario, arm, attempt);
+    rows.push(row);
+    if (row.error && !values.preflight) {
+      jobs.length = 0;
+    }
+  }
+}
+if (!saved) await Promise.all(Array.from({ length: 3 }, worker));
+rows.sort((a, b) => a.dir.localeCompare(b.dir));
+const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric }) => ({
+  id, skill, prompt, title, rubric,
+}));
+if (saved) {
+  const labels = JSON.parse(await readFile(path.join(output, 'labels.json'), 'utf8'));
+  assert.equal(labels.run, saved.run, 'Labels belong to a different run');
+  applyVerdicts(rows, labels.verdicts);
+} else if (blind && rows.some(row => row.status === 'pending')) {
+  const sheet = await blindSheet(output, rows, tasks);
+  const run = path.basename(output);
+  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, planned, tasks, rows }));
+  await writeFile(path.join(output, 'answers.json'), JSON.stringify({ run, sheet }, null, 2));
+  console.log(`Pending blind review: ${output}/answers.json`);
+  process.exit(1);
+}
+const pairs = mode === 'paired' ? compare(rows) : [];
+const blocked = rows.length !== planned || pairs.some(pair => pair.outcome === 'unresolved')
+  || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
+const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs),
+  status: blocked ? 'blocked' : 'complete' };
+if (saved) {
+  report.notes = ['Prose was judged against the displayed criteria with arm labels hidden. '
+    + 'These development results require independent human calibration before qualification.'];
+  for (const row of rows.filter(item => item.blindID)) {
+    await writeFile(path.join(output, row.dir, 'graded.json'), JSON.stringify(row, null, 2));
+  }
+}
+await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
+await writeFile(path.join(output, 'report.html'), render(report));
+console.log(`${report.status} · ${rows.length}/${planned} · ${output}/report.html`);
+if (blocked) process.exitCode = 1;

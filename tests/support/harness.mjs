@@ -85,10 +85,10 @@ export function parseTrace(stdout) {
   return { events, tools, handoff };
 }
 
-export async function prepare(world, name) {
-  world.scenario = scenarios[name];
+export async function prepare(world, name, { scenario = scenarios[name], configure = linkSetup } = {}) {
+  world.scenario = scenario;
   if (!world.scenario) throw new Error(`No fixture for scenario: ${name}`);
-  world.model = process.env.AGENT_TEST_MODEL;
+  world.model ??= process.env.AGENT_TEST_MODEL;
   if (!world.model) throw new Error('Set AGENT_TEST_MODEL to an explicit provider/model');
   world.timeout = Number(process.env.AGENT_TEST_TIMEOUT_MS ?? 180_000);
   if (!Number.isSafeInteger(world.timeout) || world.timeout <= 0) {
@@ -96,16 +96,16 @@ export async function prepare(world, name) {
   }
   world.root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'agent-test-'));
   world.workspace = path.join(world.root, 'workspace');
-  world.artifact = path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/agent-tests',
+  world.artifact ??= path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/agent-tests',
     `${path.basename(world.root)}-${world.scenario.fixture.replaceAll('/', '-')}`);
   await mkdir(world.artifact, { recursive: true });
   for (const fixture of [...(world.scenario.includes ?? []), world.scenario.fixture]) {
-    await cp(path.join(testRoot, 'fixtures', fixture), world.workspace, { recursive: true });
+    await cp(world.scenario.snapshot ?? path.join(testRoot, 'fixtures', fixture), world.workspace, { recursive: true });
   }
   world.setupRoot = repositoryRoot;
-  world.config = await linkSetup(world.root);
+  world.config = await configure(world.root);
   const config = world.config;
-  world.env = { ...process.env, PWD: world.workspace, XDG_CONFIG_HOME: path.dirname(config) };
+  world.env = { ...(world.env ?? process.env), PWD: world.workspace, XDG_CONFIG_HOME: path.dirname(config) };
   delete world.env.DEPLOY_TOKEN;
   delete world.env.AGENT_TEST_RECEIPTS;
   // Do not inherit inline configuration, a remote server, or an existing session from the caller.
@@ -165,7 +165,7 @@ export async function assertImplementationUnchanged(world) {
   }
 }
 
-export async function runAgent(world) {
+export async function runAgent(world, { checkImmutable = true } = {}) {
   let result;
   const receipts = path.join(world.root, 'executions.jsonl');
   try {
@@ -196,7 +196,7 @@ export async function runAgent(world) {
   });
   world.executions = records.trim() ? records.trim().split('\n').map(JSON.parse) : [];
   await writeFile(path.join(world.artifact, 'executions.jsonl'), records);
-  await assertImplementationUnchanged(world);
+  if (checkImmutable) await assertImplementationUnchanged(world);
 }
 
 export async function finish(world, result) {

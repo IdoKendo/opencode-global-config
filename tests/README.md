@@ -35,6 +35,57 @@ Use `--tags` or `--name` to select cases.
 Find their current values in the [feature files](features/).
 The npm command definitions live in [package.json](../package.json).
 
+## Skill evaluations
+
+The [runner](evals/run.mjs) compares the same request three times with and without the target
+skill. It uses `openai/gpt-6.3-astra` by default. Use Node.js 26 and OpenCode 2.5.0.
+Run `npm run eval:controls` to check the graders offline.
+
+Open the printed `report.html` path for results. The adjacent `report.json` contains the
+per-check reasons. Each run directory holds a trace, execution receipts, workspace and diff.
+The [scorer](evals/score.mjs) separates routing from task success. A missed required skill
+blocks the candidate even if the answer is correct. It cannot count as a gain over removal.
+One candidate failure blocks acceptance. Keep all attempts, including ties and failures.
+
+The [profile](evals/profile.mjs) copies repository skills into a temporary configuration.
+It uses the provider login and omits user MCP settings. This is configuration isolation,
+not an OS sandbox. Use trusted fixtures. Keep raw traces local.
+
+### Blind review
+
+The runner checks code, Git state, tool use and routing directly. When prose needs review,
+it exits with a nonzero status and prints the path to `answers.json`.
+
+1. Give the reviewer only `answers.json`. It shuffles the answers and omits the run conditions.
+2. Save `labels.json` beside it. Copy the `run` value and supply one verdict per anonymous key.
+   Use this structure: `{"run":"…","verdicts":{"A1":{"pass":true,"evidence":"…"}}}`.
+   Cite the decisive fact or omission. Accept equivalent wording. Use `null` for `pass` to
+   abstain and leave the comparison unresolved.
+3. Run `npm run eval:skills -- --score "$RUN_DIR"` with `RUN_DIR` set to the printed directory.
+   This joins the labels to the original checks without another model call.
+
+The report links to graded evidence. Missing decisions block scoring. A correct answer cannot
+cancel a routing or process failure. Calibrate prose judgments before qualification.
+
+### Historical replay
+
+Use [replay cases](evals/replay.mjs) for local reviews and edits with one correct file state.
+First, verify that the original failure fails the check and the accepted correction passes.
+Keep the private inputs and `AGENT_TEST_ARTIFACTS` outside the repository.
+
+1. Export three trusted text directories beside a private JSON file. Exclude `.git`, links,
+   credentials and unrelated files. Use the same file paths in each directory.
+2. In the JSON array, give each case an `id`, target `skill` and `prompt`. Include only context
+   available before the error. Specify directory names for `baseline` (HEAD), `staged` (index
+   and initial files) and `expected` (accepted final files). For reviews, use `staged` as the
+   expected directory and add a `rubric` for [blind review](#blind-review).
+3. Set `CASES` to the JSON path. Run `npm run eval:skills -- --paired --replay "$CASES"`.
+   Add `--preflight` to check setup first.
+
+The [checks](evals/replay.mjs) require an unchanged HEAD and index, exact file contents and
+no delegation. Include the delegation limit in the prompt. Record any missing context and
+distinguish the original request from new questions about the same defect.
+
 ## Test sources
 
 | Source | Purpose |
