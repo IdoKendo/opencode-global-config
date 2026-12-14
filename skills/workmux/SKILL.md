@@ -28,7 +28,7 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
   Inspect the pane and start the worker there if it shows a shell.
 - **New worktree:** Use `workmux add` with the requested base and an absolute prompt path.
 
-For an agent “in that session,” keep the interactive worker visible there. A background subagent
+For an agent "in that session," keep the interactive worker visible there. A background subagent
 in the same directory does not satisfy this request. After launch or send, capture the target with
 `workmux capture <handle>` or `tmux capture-pane -p -t <pane-id>`. Check for the assigned task in
 the worker UI. A shell echo, saved prompt, or empty input box does not confirm receipt.

@@ -2,8 +2,9 @@
 name: design-interview
 description: >-
   Use only when the user explicitly asks for a product or engineering interview, such as
-  “interview me about this change”. Check existing decisions before asking questions.
+  "interview me about this change". Check existing decisions before asking questions.
   Return a short decision brief before implementation.
+disable-model-invocation: true
 ---
 
 # Design Interview
@@ -23,8 +24,8 @@ Start with the unresolved choice that most affects the outcome. Use a concrete s
 where the options give different results. Explain the tradeoff and recommend an option when
 the evidence supports one. Ask one question, wait for the answer, and use it to select the next.
 
-For example: “An optimization is already active when the operator selects Pause. Should it
-stay active, or should Pause undo it?” This settles what the control does before anyone designs it.
+For example: "An optimization is already active when the operator selects Pause. Should it
+stay active, or should Pause undo it?" This settles what the control does before anyone designs it.
 
 Skip questions the sources already answer. Explore edge cases, exclusions, and implementation
 constraints only when they change a decision. If the user defers a choice, record it as open.

@@ -9,7 +9,7 @@ description: >-
 # Explain a code change
 
 Help a reviewer follow a change from its trigger to its observable result. A summary presents the
-takeaway, changes, tests, and open questions. For “walk me through it,” add the guided code
+takeaway, changes, tests, and open questions. For "walk me through it," add the guided code
 sections to **the same HTML page**. For a findings review against a spec, use `review-change`.
 To resume an existing walkthrough, start at its saved link and follow its reader instructions.
 
