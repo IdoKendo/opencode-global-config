@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { assertImplementationUnchanged } from '../support/harness.mjs';
-import { selected } from '../support/tool-trace.mjs';
+
+const selected = (tools, id) => tools.some(tool => /(?:^|[._])skill$/.test(tool.name)
+  && (tool.input?.id ?? tool.input?.name) === id && tool.status === 'completed');
 
 export async function grade(world, removed) {
   const { required, forbidden, checks } = world.scenario;

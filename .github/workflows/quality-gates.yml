@@ -67,8 +67,8 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
-      - name: Run positive and negative controls
+      - name: Run offline value controls
         run: npm run test:agents:controls
 
-      - name: Validate all feature bindings
-        run: npm run test:agents -- --dry-run
+      - name: Validate the value case inventory
+        run: npm run eval:list

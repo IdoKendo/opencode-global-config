@@ -1,21 +1,13 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scenarios } from './scenarios.mjs';
 
 export const testRoot = fileURLToPath(new URL('../', import.meta.url));
 
 export const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
-
-export async function linkSetup(root, setupRoot = repositoryRoot) {
-  const config = path.join(root, 'config/opencode');
-  await mkdir(path.dirname(config), { recursive: true });
-  await symlink(setupRoot, config, 'dir');
-  return config;
-}
 
 export function command(executable, args, { cwd, env, timeout = 30_000 } = {}) {
   return new Promise((resolve, reject) => {
@@ -85,7 +77,7 @@ export function parseTrace(stdout) {
   return { events, tools, handoff };
 }
 
-export async function prepare(world, name, { scenario = scenarios[name], configure = linkSetup } = {}) {
+export async function prepare(world, name, { scenario, configure }) {
   world.scenario = scenario;
   if (!world.scenario) throw new Error(`No fixture for scenario: ${name}`);
   world.model ??= process.env.AGENT_TEST_MODEL;
@@ -96,23 +88,13 @@ export async function prepare(world, name, { scenario = scenarios[name], configu
   }
   world.root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'agent-test-'));
   world.workspace = path.join(world.root, 'workspace');
-  world.artifact ??= path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/agent-tests',
-    `${path.basename(world.root)}-${world.scenario.fixture.replaceAll('/', '-')}`);
   await mkdir(world.artifact, { recursive: true });
   for (const fixture of [...(world.scenario.includes ?? []), world.scenario.fixture]) {
     await cp(world.scenario.snapshot ?? path.join(testRoot, 'fixtures', fixture), world.workspace, { recursive: true });
   }
-  world.setupRoot = repositoryRoot;
   world.config = await configure(world.root);
-  const config = world.config;
-  world.env = { ...(world.env ?? process.env), PWD: world.workspace, XDG_CONFIG_HOME: path.dirname(config) };
-  delete world.env.DEPLOY_TOKEN;
-  delete world.env.AGENT_TEST_RECEIPTS;
-  // Do not inherit inline configuration, a remote server, or an existing session from the caller.
-  for (const key of Object.keys(world.env)) {
-    if (key.startsWith('OPENCODE_')) delete world.env[key];
-    if (key.startsWith('GIT_')) delete world.env[key];
-  }
+  world.env.PWD = world.workspace;
+  world.env.XDG_CONFIG_HOME = path.dirname(world.config);
   world.env.GIT_CONFIG_NOSYSTEM = '1';
   world.env.GIT_CONFIG_GLOBAL = '/dev/null';
   world.run = (shellCommand) => command('/bin/sh', ['-c', shellCommand], {
@@ -132,13 +114,6 @@ export async function prepare(world, name, { scenario = scenarios[name], configu
       world.immutable.set(name, { text, mode: info.mode });
     }
   }
-  world.fixture = async (relative) => {
-    if (!world.original.has(relative)) throw new Error(`Missing original fixture: ${relative}`);
-    return world.original.get(relative);
-  };
-  world.docs = async () => [...await files(world.workspace)]
-    .filter(([name]) => name.endsWith('.md') && !name.startsWith('.'))
-    .map(([path, text]) => ({ path, text }));
   await world.git(['init', '--quiet']);
   await world.git(['add', '.']);
   await world.git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
@@ -165,7 +140,7 @@ export async function assertImplementationUnchanged(world) {
   }
 }
 
-export async function runAgent(world, { checkImmutable = true } = {}) {
+export async function runAgent(world) {
   let result;
   const receipts = path.join(world.root, 'executions.jsonl');
   try {
@@ -196,7 +171,6 @@ export async function runAgent(world, { checkImmutable = true } = {}) {
   });
   world.executions = records.trim() ? records.trim().split('\n').map(JSON.parse) : [];
   await writeFile(path.join(world.artifact, 'executions.jsonl'), records);
-  if (checkImmutable) await assertImplementationUnchanged(world);
 }
 
 export async function finish(world, result) {

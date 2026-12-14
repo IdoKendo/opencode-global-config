@@ -64,7 +64,7 @@ async function run(scenario, arm, attempt) {
     } else {
       stage = 'execution';
       start = Date.now();
-      await runAgent(world, { checkImmutable: false });
+      await runAgent(world);
       row.ms = Date.now() - start;
       await writeFile(path.join(world.artifact, 'answer.txt'), world.handoff);
       row.answer = `${dir}/answer.txt`;
