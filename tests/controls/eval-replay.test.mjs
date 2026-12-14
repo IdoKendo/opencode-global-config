@@ -1,12 +1,31 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmod, cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, glob, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../evals/blind.mjs';
-import { replayCases } from '../evals/replay.mjs';
+import { replayCases, valueCases } from '../evals/replay.mjs';
 import { compare, grade } from '../evals/score.mjs';
+
+test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
+  const root = new URL('../../skills/', import.meta.url);
+  const cases = await valueCases();
+  const targets = new Set(cases.filter(item => !item.section).map(item => item.skill));
+  const missing = [];
+  for await (const file of glob('*/SKILL.md', { cwd: root })) {
+    const skill = path.dirname(file);
+    if (targets.delete(skill)) continue;
+    const source = await readFile(new URL(file, root), 'utf8');
+    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1] ?? '';
+    if (!/^disable-model-invocation:[ \t]+true[ \t]*(?:#.*)?$/m.test(frontmatter)) missing.push(skill);
+  }
+  assert.deepEqual(missing.sort(), [], 'Auto-discoverable skills missing comparisons');
+  assert.deepEqual([...targets].sort(), [], 'Comparisons targeting unknown skills');
+  for (const item of cases) {
+    assert.ok(Object.keys(item.checks).some(name => !item.process?.includes(name)), item.id);
+  }
+});
 
 async function replay(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'replay-control-'));
