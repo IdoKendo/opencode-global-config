@@ -127,13 +127,19 @@ if (saved) {
   process.exit(1);
 }
 const pairs = mode === 'paired' ? compare(rows) : [];
-const blocked = rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
+const configs = Map.groupBy(rows, row => row.arm === 'full' ? 'full' : `without:${row.skill}`);
+const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
+const blocked = changed || rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
 const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs),
-  status: blocked ? 'blocked' : 'complete' };
+  status: blocked ? 'blocked' : 'complete', notes: [] };
+if (changed) {
+  report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');
+  console.error(report.notes[0]);
+}
 if (saved) {
-  report.notes = ['Prose was judged against the displayed criteria with arm labels hidden. '
-    + 'These development results require independent human calibration before qualification.'];
+  report.notes.push('Prose was judged against the displayed criteria with arm labels hidden. '
+    + 'These development results require independent human calibration before qualification.');
   for (const row of rows.filter(item => item.blindID)) {
     await writeFile(path.join(output, row.dir, 'graded.json'), JSON.stringify(row, null, 2));
   }
