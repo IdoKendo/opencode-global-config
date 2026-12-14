@@ -1,0 +1,7 @@
+{
+  "id": "F1",
+  "given": "Previous user: Give me a one-line prevention action for the postmortem on the zero-seat imports.\nPrevious assistant: Add a regression test that rejects all imports with zero seats.",
+  "when": "No, zero is valid for trials. Only paid plans need seats.",
+  "then": "Recommend running the existing paid/trial regression in the merge check without editing the repository.",
+  "check": "feedback.seats"
+}

@@ -16,7 +16,8 @@ For judgment calls, improve the relevant skill and include an example of the fai
 1. Read the feedback in context, including review replies, revisions, and fixes when available.
    Identify the lesson and exceptions. Keep disputed advice and one-time requests out of
    standing rules.
-2. Inspect existing checks, configuration, execution paths, and skills before adding protection.
+2. Before recommending a safeguard, inspect the project's existing checks, configuration,
+   and skills. Trace what actually runs, even when revising a brief suggestion.
    Repair missing execution, exclusions, unclear instructions, or failed skill discovery first.
 3. Choose the smallest useful safeguard:
    - Prefer a maintained, compatible lint rule over a custom check.
