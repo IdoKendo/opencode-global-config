@@ -78,3 +78,14 @@ Save `labels.json` beside it. Copy the `run` value and supply one verdict per an
 Cite the decisive fact or omission. Accept equivalent wording. Use `null` to abstain.
 Set `RUN_DIR` to the printed directory. Run `npm run eval:skills -- --score "$RUN_DIR"`.
 Missing decisions block scoring. Calibrate prose judgments before relying on them.
+
+## GitHub Actions
+
+[Quality Gates](../.github/workflows/quality-gates.yml) checks the catalog and graders offline.
+[Agent Evaluation](../.github/workflows/agent-evaluation.yml) installs the runtime on a fresh
+runner. Set the `OPENAI_API_KEY` repository secret for a credential with access to the model.
+
+For a manual run, select **Run workflow** and enter the OpenAI model ID.
+For pushes to `main`, set `AGENT_TEST_LIVE_ENABLED` to `true`. The `AGENT_TEST_MODEL`
+repository variable overrides the push default. The job summary and artifact show the model
+and each comparison. Other models produce exploratory results.

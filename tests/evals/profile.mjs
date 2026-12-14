@@ -37,6 +37,10 @@ export async function configure(world, root, removed, omitSection) {
   await writeFile(path.join(config, 'AGENTS.md'), instructions);
   await cp(path.join(repositoryRoot, 'agents'), path.join(config, 'agents'), { recursive: true });
   await writeFile(path.join(config, 'opencode.json'), JSON.stringify({
+    // The 2.5.0 API-key catalog predates Astra 6.3. Keep the provider model ID unchanged.
+    providers: process.env.OPENAI_API_KEY && world.model === 'openai/gpt-6.3-astra'
+      ? { openai: { models: { 'gpt-6.3-astra': { capabilities: { tools: true } } } } }
+      : undefined,
     permissions: ['webfetch', 'websearch', 'external_directory'].map(action =>
       ({ action, resource: '*', effect: 'deny' })),
   }));
