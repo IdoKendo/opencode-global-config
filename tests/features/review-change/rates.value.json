@@ -1,0 +1,7 @@
+{
+  "id": "R14",
+  "check": "review.rates",
+  "given": "Local review only. Don't delegate or change files.",
+  "when": "Quick review of the staged rate bump against the ticket?",
+  "then": "Flag the unintended switch from Willow to Cedar on the north route. The local Git preview sorts records and hides the priority change."
+}

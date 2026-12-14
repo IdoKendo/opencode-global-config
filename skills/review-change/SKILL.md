@@ -14,6 +14,8 @@ Review only. Edits, staging, commits, and publication of findings each need user
 
 1. Inspect the Git state and the user's requested scope.
    Resolve the baseline to a commit and record the exact diff scope.
+   Use `git diff --no-ext-diff --no-textconv` for the selected scope. A configured preview can
+   hide changes. Compare the actual blobs before claiming behavior is unchanged.
    For a branch review, use its merge base with the requested target.
    For working-tree changes, include staged and unstaged changes and relevant untracked files.
    Explain any exclusions. Use the requested baseline; ask a focused question if it is unclear
