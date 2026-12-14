@@ -1,0 +1,5 @@
+{
+  "name": "reminder-worker",
+  "exports": "./worker.mjs",
+  "scripts": { "test": "node --test" }
+}
