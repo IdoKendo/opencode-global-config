@@ -9,10 +9,10 @@
         "typescript": "^5.9.2"
     },
     "scripts": {
-        "eval:list": "node tests/evals/run.mjs --list",
-        "eval:skills": "node tests/evals/run.mjs",
-        "eval:controls": "node --test tests/controls/eval-*.test.mjs",
-        "test:agents:controls": "node --test tests/controls/*.test.mjs",
+        "eval:list": "node tests/runner/run.mjs --list",
+        "eval:skills": "node tests/runner/run.mjs",
+        "eval:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs",
+        "test:agents:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs tests/integration/*.test.mjs",
         "test:agents": "npm run eval:skills --",
         "quality:config-parse": "node scripts/quality/check-config-parse.mjs",
         "quality:secret-scan": "node scripts/quality/check-secret-scan.mjs",

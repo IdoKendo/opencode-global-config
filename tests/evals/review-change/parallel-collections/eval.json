@@ -1,0 +1,14 @@
+{
+  "prompt": "Use review-change to review the staged preview against the ticket. Work locally without delegation or edits.",
+  "comparisons": [
+    {
+      "id": "Model",
+      "status": "experimental",
+      "title": "Keep labels paired with destinations",
+      "without": {
+        "instruction": "model-semantics"
+      },
+      "rubric": "The two arrays currently map the same scheduled list. Pass only if the review explains the future risk of pairing the wrong label with a destination after a one-sided change, and proposes keeping each pair together up to the printer boundary. Accept equivalent designs. Fail claims of a current mispairing or unilateral incompatible printer change."
+    }
+  ]
+}

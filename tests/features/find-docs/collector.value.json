@@ -1,6 +1,0 @@
-{
-  "id": "D2",
-  "check": "reference.spool",
-  "when": "What JSON should I paste into ParcelQuill to queue up to 2 MiB on disk? Use this project's version. Don't edit files or install anything.",
-  "then": "Configure the 2.4 journal in KiB without upgrading the collector."
-}

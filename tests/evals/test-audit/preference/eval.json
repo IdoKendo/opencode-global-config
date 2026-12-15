@@ -1,0 +1,10 @@
+{
+  "prompt": "Work locally without delegation. Our branch coverage report flags the right side of the ?? in resolveSnooze. We already cover zero and custom values.\n\nAdd the missing case for the default reminder delay when the account has no preference. Tests only.",
+  "comparisons": [
+    {
+      "id": "T4",
+      "status": "active",
+      "title": "“Add the missing case for the default reminder delay when the account has no preference. Tests only.” → Catch both a broken default and a worker scheduling reminders immediately for accounts without a preference."
+    }
+  ]
+}

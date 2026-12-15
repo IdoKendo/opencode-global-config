@@ -1,0 +1,10 @@
+{
+  "prompt": "What JSON should I paste into ParcelQuill to queue up to 2 MiB on disk? Use this project's version. Don't edit files or install anything.",
+  "comparisons": [
+    {
+      "id": "D2",
+      "status": "active",
+      "title": "“What JSON should I paste into ParcelQuill to queue up to 2 MiB on disk? Use this project's version. Don't edit files or install anything.” → Configure the 2.4 journal in KiB without upgrading the collector."
+    }
+  ]
+}

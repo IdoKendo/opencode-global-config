@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { glob, readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { repositoryRoot } from './harness.mjs';
+import { snapshotCase } from './replay.mjs';
+
+const inventory = path.join(repositoryRoot, 'tests/evals');
+
+async function instructionText(skill, name) {
+  assert.match(name, /^[\w-]+$/);
+  const source = await readFile(path.join(repositoryRoot, 'skills', skill, 'SKILL.md'), 'utf8');
+  const marker = `<!-- eval:${name} -->`;
+  const parts = source.split(marker);
+  assert.equal(parts.length, 2, `${skill}: expected one instruction named ${name}`);
+  const end = '<!-- /eval -->';
+  const body = parts[1].split(end, 1)[0];
+  assert.ok(parts[1].includes(end) && body.trim() && !body.includes('<!-- eval:'), `Invalid block: ${name}`);
+  return marker + body + end;
+}
+
+async function load(root, folder, prompt, spec, files) {
+  const { id, title, section, without, with: proposal } = spec;
+  const skill = section ? `AGENTS.md#${section}` : folder;
+  if (folder === 'agents') assert.match(section, /^[A-Za-z][\w -]*$/);
+  else assert.equal(section, undefined);
+  assert.ok(!section || (!without && !proposal), `${id}: cannot combine section and skill contrasts`);
+  assert.ok(!without || !proposal, `${id}: change one arm only`);
+  let contrast;
+  if (without) contrast = { omit: await instructionText(folder, without.instruction) };
+  if (proposal) {
+    assert.ok(proposal.append?.trim(), `${id}: missing proposed instruction`);
+    contrast = { append: proposal.append };
+  }
+  const rubric = Array.isArray(spec.rubric) ? spec.rubric.join('\n') : spec.rubric;
+  const common = { id, skill, prompt, title, rubric, contrast };
+  if (!files.includes('grader.mjs')) {
+    return snapshotCase(root, {
+      ...common, baseline: files.includes('baseline') ? 'baseline' : undefined,
+      staged: 'fixture', expected: files.includes('expected') ? 'expected' : 'fixture',
+    });
+  }
+  const { default: factory } = await import(pathToFileURL(path.join(root, 'grader.mjs')));
+  const grader = await factory(spec);
+  return {
+    ...grader, ...common, section, required: section ? [] : [skill], forbidden: [],
+    snapshot: path.join(root, 'fixture'),
+  };
+}
+
+export async function valueCases(selectors = [], { list, all, experimental } = {}) {
+  const cases = [];
+  const ids = new Set();
+  for await (const file of glob('*/*/eval.json', { cwd: inventory })) {
+    const [folder, name] = file.split(path.sep);
+    const root = path.join(inventory, folder, name);
+    const { prompt, comparisons } = JSON.parse(await readFile(path.join(inventory, file), 'utf8'));
+    assert.ok(prompt?.trim() && comparisons?.length, `Incomplete scenario: ${file}`);
+    const files = await readdir(root);
+    assert.ok(files.includes('fixture'), `Missing fixture: ${file}`);
+    for (const spec of comparisons) {
+      const { id, status } = spec;
+      assert.match(id, /^[\w-]+$/);
+      assert.ok(!ids.has(id), `Duplicate case ID: ${id}`);
+      ids.add(id);
+      assert.ok(['active', 'experimental', 'archived'].includes(status), `Invalid status for ${id}`);
+      if (status === 'archived' && !(list && all)) continue;
+      if (experimental && status !== 'experimental') continue;
+      if (!list && !experimental && status !== 'active') continue;
+      const scenario = `${folder}/${name}`;
+      const keys = [folder, scenario, id];
+      if (selectors.length && !selectors.some(key => keys.includes(key))) continue;
+      const item = await load(root, folder, prompt, spec, files);
+      cases.push({ ...item, scenario, status, keys, instruction: spec.without?.instruction });
+    }
+  }
+  for (const key of selectors) {
+    assert.ok(cases.some(item => item.keys.includes(key)), `No eligible cases for ${key}. Check eval:list or --experimental.`);
+  }
+  return cases.sort((a, b) => a.scenario.localeCompare(b.scenario) || a.id.localeCompare(b.id));
+}

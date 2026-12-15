@@ -1,96 +1,125 @@
 # Skill value evaluations
 
-Run `npm run eval:list` to see the selected model, cases, expected outcomes and run count.
-This command makes no model calls. The [runner](evals/run.mjs) uses the same
-[feature catalog](features/) for listing and execution.
+Each directory under `evals/<skill>/<scenario>/` owns one task. Its `eval.json`
+defines the request and one or more comparisons. The [runner](runner/run.mjs)
+discovers them for listing, local runs and CI. `integration/` contains direct
+tests of repository tools.
 
 ## Run locally
 
-Use Node.js 26, Python 3.9 or later, Git, a POSIX shell and OpenCode 2.5.0. Install the
-[dependencies](../package.json) with `npm install`. For a live run, sign in to OpenCode or
-set `OPENAI_API_KEY` in the environment. The default model is `openai/gpt-6.3-astra`.
+Use Node.js 26, Python 3.9 or later, Git, a POSIX shell and OpenCode 2.5.0.
+Run `npm install`. For live runs, sign in to OpenCode or set `OPENAI_API_KEY`.
+The default model is `openai/gpt-6.3-astra`. Set `AGENT_TEST_MODEL` to try
+another provider/model. Compare results for each model separately.
 
 ```sh
-npm run test:agents:controls        # Offline checks of the graders and harness
-npm run eval:list                  # Show all active comparisons
-npm run eval:skills -- --preflight # Check both configurations without inference
-npm run eval:skills -- A1          # Run one case by ID
-npm run eval:skills                # Run the full catalog
+npm run eval:list                              # Active and experimental
+npm run eval:list -- review-change             # One skill
+npm run eval:list -- --all                     # Include archived scenarios
+npm run test:agents:controls                    # Offline runner, grader and integration tests
+npm run eval:skills -- --preflight             # Prepare both profiles without inference
+npm run eval:skills                            # Active comparisons (also used by CI)
+npm run eval:skills -- review-change           # Active comparisons for one skill
+npm run eval:skills -- review-change/hidden-diff
+npm run eval:skills -- R14                     # Same scenario, by comparison ID
+npm run eval:skills -- --experimental          # Experimental comparisons only
+npm run eval:skills -- --experimental review-change/receipt-release
 ```
 
-To explore another model, set `AGENT_TEST_MODEL` to its provider/model ID.
-Keep results for different models separate.
+Listing makes no model calls. The run count covers task executions. Each rubric
+adds one blind grading call per comparison, unless you specify `--manual`.
+Only `active` comparisons run by default. `archived` entries are reference material.
+Use trusted fixtures. Profiles omit personal MCP settings but do not sandbox host commands.
 
-## Read the evidence
+## Add a scenario
 
-Each case runs three times with all instructions and three times without the target.
-For [guidance cases](features/agents/shift.value.json), `section` names a level-two heading
-in [AGENTS.md](../AGENTS.md). Only that section is removed. Both sides keep all skills.
-For other cases, the runner removes only the target skill.
-Both sides get the same request and a fresh copy of the task. The runner alternates the
-launch order. The [profile](evals/profile.mjs) checks which skills OpenCode can see.
-It omits user MCP settings. Use trusted inputs only. The profiles do not isolate host commands.
+Create a directory under the target skill. Add `fixture/` and `eval.json`.
+Keep prompts free of expected answers. Give each comparison a unique ID.
 
-Open `report.html` at the printed path. See `report.json` for each check and its result.
-The run directories contain the answers, traces, workspace copies and diffs. Keep them private.
+```json
+{
+  "prompt": "Use review-change to review the staged change against the ticket. No edits or delegation.",
+  "comparisons": [
+    {
+      "id": "Example",
+      "status": "experimental",
+      "title": "Identify an unresolved contract conflict",
+      "without": { "instruction": "requirements-uncertainty" },
+      "rubric": "Cite the two incompatible units. Ask which contract governs before prescribing a conversion."
+    }
+  ]
+}
+```
 
-The [scorer](evals/score.mjs) requires **three task wins and no candidate failures**.
-Loading a skill does not earn a win. Missing a required skill blocks acceptance.
-A tie, loss, error or incomplete comparison blocks the run. Keep failed attempts as evidence.
-If a case ties, remove it from the active catalog and reassess the skill.
-These selected regressions show where a skill helped. They do not measure how often it helps.
+Choose the comparison:
 
-## Add a case
+- **Whole skill:** Omit `without` and `with`. Only the control loses the skill.
+  For [AGENTS.md guidance](evals/agents/shift/), set `section` to a level-two heading instead.
+- **Existing instruction:** Use `without.instruction` to name a unique block in
+  `SKILL.md` delimited by `<!-- eval:name -->` and `<!-- /eval -->`. Only the
+  control loses that block. Both arms must load the skill.
+- **Proposal:** Use `with.append` to add a paragraph only to the candidate's
+  isolated skill copy. [Receipt release](evals/review-change/receipt-release/)
+  shares a prompt and fixture across comparisons.
 
-1. Reproduce an observed failure on a private fixture. Verify that the accepted fix passes.
-2. Compare both configurations. Inspect the answers and diffs for valid alternative solutions.
-3. For a repeatable win, add a sanitized `features/<skill>/<case>.value.json` file.
-   The directory names the target. Give the case a unique `id`. Use `given` for context,
-   `when` for the user request and `then` for the expected outcome. Only the grader sees `then`.
-4. For an exact edit, follow [this example](features/atomic-code-changes/follow-up.value.json)
-   and its [snapshots](fixtures/atomic-code-changes/follow-up/). For other outcomes, use
-   `check` to name a `module.factory` in [evals/](evals/). Check observable results.
-   Add passing and failing [controls](controls/) for the grader.
-5. Run the full catalog against the final skill set. Check the evidence before keeping the case.
+Choose how to grade:
+
+- **Review:** The runner commits `baseline/` or starts with an empty commit.
+  It stages `fixture/` and checks that HEAD, index, file contents and modes stay
+  unchanged. Supply a prose `rubric` naming the decision and acceptable evidence.
+- **Exact edit:** Supply [baseline, fixture and expected snapshots](evals/atomic-code-changes/follow-up/).
+  The final working tree must match `expected/`. Both snapshot modes prohibit delegation.
+- **Custom behavior:** Add [grader.mjs and grader.test.mjs](evals/review-change/hidden-diff/).
+  Export a default factory returning `checks` and optional `setup` and `process`.
+  The runner commits `fixture/` before calling `setup`. Keep grader files and
+  reference tools outside the fixture. Test both passing and failing answers.
+
+Start with `experimental`. Inspect the answers and diffs for alternative valid
+solutions. After three paired wins and no candidate failures, change `status`
+to `active`. If a case stops discriminating, return it to `experimental` or
+mark it `archived`. Selected regressions do not measure how often the skill helps.
+
+## Results and blind grading
+
+The runner alternates launch order across three fresh pairs. The [scorer](runner/score.mjs)
+requires three task wins. Loading a skill earns no task credit. Missing required
+skills, ties, losses, errors and incomplete runs block acceptance.
+
+Open `report.html` at the printed path. `report.json` contains per-check results.
+Keep traces, workspace copies, answers and diffs private. Store results outside
+scenario directories. Set `AGENT_TEST_ARTIFACTS` to override `logs/skill-evals/`.
+
+For prose, the runner shuffles answers and hides the arm. A fresh instance of
+the selected model grades each question without project files or tools. Calibrate
+these judgments against independent human reviews before relying on them.
+
+For manual grading, pass `--manual`. The runner exits nonzero pending labels.
+Give the grader only `answers.json`. Save `labels.json` beside it, copying the
+run identifier and supplying one verdict per key:
+
+```json
+{"run":"…","verdicts":{"A1":{"pass":true,"evidence":"…"}}}
+```
+
+Accept equivalent wording. Cite the decisive fact or omission. Use `null` to
+abstain. Missing verdicts block scoring. Run `npm run eval:skills -- --score "$RUN_DIR"`.
 
 ## Private replay
 
-Keep historical inputs and `AGENT_TEST_ARTIFACTS` outside the repository.
-Export three trusted text directories beside a private JSON file. Exclude `.git`, links,
-credentials and unrelated files. Use the same file paths in each directory.
+Keep historical inputs and `AGENT_TEST_ARTIFACTS` outside the repository. Export
+three trusted directories beside a private JSON file. Use the same file paths
+in each. Exclude `.git`, links, credentials and unrelated files.
 
-In the JSON array, give each case an `id`, target `skill` and `prompt`. Include only context
-available before the error. Specify directory names for `baseline` (HEAD), `staged` (index
-and initial files) and `expected` (accepted final files). For reviews, use `staged` as the
-expected directory and add a `rubric` for [blind review](#blind-review).
-
-To isolate one instruction, set `contrast.omit` to a unique passage in the target skill.
-To trial new guidance, set `contrast.append` to the proposed paragraph instead.
-Both arms must load the skill. Only the isolated control loses the passage, or only
-the isolated candidate receives the proposal. See the [review study](experiments/review/).
-
-Set `CASES` to the JSON path. Run `npm run eval:skills -- --replay "$CASES"`.
-The [snapshot checks](evals/replay.mjs) require an unchanged HEAD and index, exact contents
-and permissions, and no delegation. Include the delegation limit in the prompt.
-
-### Blind review
-
-When prose needs review, the runner exits with a nonzero status and prints the path to
-`answers.json`. Give the reviewer only that file. It hides the run conditions.
-
-Save `labels.json` beside it. Copy the `run` value and supply one verdict per anonymous key:
-`{"run":"…","verdicts":{"A1":{"pass":true,"evidence":"…"}}}`.
-Cite the decisive fact or omission. Accept equivalent wording. Use `null` to abstain.
-Set `RUN_DIR` to the printed directory. Run `npm run eval:skills -- --score "$RUN_DIR"`.
-Missing decisions block scoring. Calibrate prose judgments before relying on them.
+Supply a JSON array of objects with `id`, `skill`, `prompt`, and directory names
+for `baseline`, `staged` and `expected`. Include the no-delegation limit in the
+prompt. For reviews, use `staged` as `expected` and supply a `rubric`. Private
+replays retain manual grading and support `contrast.omit` or `contrast.append`
+for literal passages. Run `npm run eval:skills -- --replay "$CASES"`.
 
 ## GitHub Actions
 
-[Quality Gates](../.github/workflows/quality-gates.yml) checks the catalog and graders offline.
-[Agent Evaluation](../.github/workflows/agent-evaluation.yml) installs the runtime on a fresh
-runner. Set the `OPENAI_API_KEY` repository secret for a credential with access to the model.
-
-For a manual run, select **Run workflow** and enter the OpenAI model ID.
-For pushes to `main`, set `AGENT_TEST_LIVE_ENABLED` to `true`. The `AGENT_TEST_MODEL`
-repository variable overrides the push default. The job summary and artifact show the model
-and each comparison. Other models produce exploratory results.
+[Quality Gates](../.github/workflows/quality-gates.yml) checks the catalog and
+graders offline. [Agent Evaluation](../.github/workflows/agent-evaluation.yml)
+requires the `OPENAI_API_KEY` secret. Choose an OpenAI model for a manual run.
+For pushes to `main`, set `AGENT_TEST_LIVE_ENABLED` to `true`. `AGENT_TEST_MODEL`
+overrides the push default. Only identifiers and outcomes go into the summary.

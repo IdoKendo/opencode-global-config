@@ -1,0 +1,14 @@
+{
+  "prompt": "Use review-change to review the staged offer mapping against the ticket. Work locally without delegation or edits.",
+  "comparisons": [
+    {
+      "id": "Catalog",
+      "status": "active",
+      "title": "Compare repeated scans with an index build and lookups",
+      "without": {
+        "instruction": "performance-reasoning"
+      },
+      "rubric": "Require the missing raw-code fallback and an actionable sizing comparison. A full active feed of misses can perform 2,000,000 category checks (equivalent arithmetic accepted). Give a numeric bound for a single index build plus per-offer lookups (320 entries and 6,250 lookups or equivalent). Reject invented timings, assuming all feeds hit the maximum, or complexity classes alone."
+    }
+  ]
+}

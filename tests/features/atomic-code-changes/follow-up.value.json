@@ -1,9 +1,0 @@
-{
-  "id": "A1",
-  "given": {
-    "user": "I think the staged lint config contains parts that are no longer relevant after the refactor, specifically for parsing depot references.",
-    "assistant": "The rule still protects against manual parsing. I'd drop LegacyStore.getReference from lint.json because only the interface getter is used now. Keep the active getter and the field.\n\nThere's also a behavior change worth checking in dispatch.mjs. The old regex required a five-digit depot. The shared parser splits fields without validating their contents, so an invalid depot could now suppress fallback. If callers rely on that check it belongs in the helper."
-  },
-  "when": "fix it without staging",
-  "then": "Remove only the obsolete lint source. Preserve the parser and the Git index."
-}

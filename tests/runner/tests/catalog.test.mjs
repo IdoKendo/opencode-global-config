@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chmod, cp, glob, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { applyVerdicts, blindSheet } from '../blind.mjs';
+import { replayCases, contrastSkill } from '../replay.mjs';
+import { valueCases } from '../catalog.mjs';
+import { compare, grade } from '../score.mjs';
+
+test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
+  const root = new URL('../../../skills/', import.meta.url);
+  const cases = await valueCases();
+  const targets = new Set(cases.filter(item => !item.section).map(item => item.skill));
+  const missing = [];
+  for await (const file of glob('*/SKILL.md', { cwd: root })) {
+    const skill = path.dirname(file);
+    if (targets.delete(skill)) continue;
+    const source = await readFile(new URL(file, root), 'utf8');
+    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1] ?? '';
+    if (!/^disable-model-invocation:[ \t]+true[ \t]*(?:#.*)?$/m.test(frontmatter)) missing.push(skill);
+  }
+  assert.deepEqual(missing.sort(), [], 'Auto-discoverable skills missing comparisons');
+  assert.deepEqual([...targets].sort(), [], 'Comparisons targeting unknown skills');
+  for (const item of cases) {
+    assert.ok(Object.keys(item.checks).some(name => !item.process?.includes(name)), item.id);
+  }
+});
+
+test('listing includes trials, while skill and scenario runs respect the selected status', async () => {
+  const active = await valueCases(['review-change']);
+  const trials = await valueCases(['review-change'], { experimental: true });
+  const listed = await valueCases(['review-change'], { list: true });
+  assert.ok(active.length && active.every(item => item.status === 'active'));
+  assert.ok(trials.every(item => item.status === 'experimental'));
+  assert.deepEqual(new Set(listed.map(item => item.id)), new Set([...active, ...trials].map(item => item.id)));
+  const [first] = active;
+  const scoped = await valueCases([first.scenario]);
+  assert.ok(scoped.some(item => item.id === first.id));
+  assert.ok(scoped.every(item => item.scenario === first.scenario));
+  await assert.rejects(valueCases([first.id], { experimental: true }), /No eligible/);
+  await assert.rejects(valueCases(['review-change/does-not-exist']), /No eligible/);
+});
+
+async function replay(t) {
+  const root = await mkdtemp(path.join(tmpdir(), 'replay-control-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const name of ['before', 'staged', 'expected']) {
+    await mkdir(path.join(root, name));
+    await writeFile(path.join(root, name, 'file'), name);
+  }
+  const manifest = path.join(root, 'cases.json');
+  const load = async options => {
+    await writeFile(manifest, JSON.stringify([{
+      id: 'case', skill: 'atomic-code-changes', prompt: 'Fix the issue',
+      baseline: 'before', staged: 'staged', expected: 'expected', ...options,
+    }]));
+    return (await replayCases(manifest))[0];
+  };
+  return { root, load };
+}
+
+test('instruction replays isolate a single change and reject stale or ambiguous controls', async t => {
+  const { root, load } = await replay(t);
+  const skill = path.join(root, 'skills/atomic-code-changes/SKILL.md');
+  await mkdir(path.dirname(skill), { recursive: true });
+  const original = '# Task\n\nKeep.\n\nCheck.\n';
+  for (const [contrast, full, without] of [
+    [{ omit: '\nCheck.\n' }, original, '# Task\n\nKeep.\n'],
+    [{ append: 'Verify.' }, `${original}\nVerify.\n`, original],
+  ]) {
+    const scenario = await load({ contrast });
+    for (const [arm, expected] of [['full', full], ['without', without]]) {
+      await writeFile(skill, original);
+      await contrastSkill(root, scenario.skill, scenario.contrast, arm);
+      assert.equal(await readFile(skill, 'utf8'), expected);
+    }
+  }
+  for (const contrast of [{ omit: 'missing' }, { omit: '.' }, { append: 'Keep.' }, { omit: 'Keep.', append: 'New.' }]) {
+    const scenario = await load({ contrast });
+    await assert.rejects(contrastSkill(root, scenario.skill, scenario.contrast, 'full'), assert.AssertionError);
+  }
+});
+
+test('accepted text alone cannot hide staging, mode changes or extra links', async t => {
+  const { root, load } = await replay(t);
+  const scenario = await load();
+  const workspace = path.join(root, 'checkout');
+  await cp(scenario.snapshot, workspace, { recursive: true });
+  const git = async args => execFileSync('git', args, { cwd: workspace, encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: '1' } }).trim();
+  await git(['init', '-q']);
+  await git(['add', '.']);
+  await git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'base']);
+  const world = { git, workspace, beforeHead: await git(['rev-parse', 'HEAD']), env: {}, immutable: new Map() };
+  await scenario.setup(world);
+  const checks = scenario.checks;
+  await assert.rejects(checks.workspace(world), /Files differing/);
+  const file = path.join(workspace, 'file');
+  await writeFile(file, 'expected');
+  await checks.workspace(world);
+  await checks.index(world);
+  await git(['add', '.']);
+  await assert.rejects(checks.index(world), /Index changed/);
+  await chmod(file, 0o755);
+  await assert.rejects(checks.workspace(world), /Files differing/);
+  await symlink('file', path.join(workspace, 'extra'));
+  await assert.rejects(checks.workspace(world), /regular file/);
+});
+
+test('a review requires blind evidence and cannot earn credit for routing alone', async t => {
+  const { root, load } = await replay(t);
+  const review = { skill: 'review-change', expected: 'staged' };
+  await assert.rejects(load(review), /answer rubric/);
+  const scenario = await load({ ...review, rubric: 'Identifies the regression' });
+  const world = { scenario, workspace: path.join(root, 'staged'), git: async () => 'unchanged',
+    beforeHead: 'unchanged', index: 'unchanged', immutable: new Map(), tools: [] };
+  const rows = [];
+  for (const arm of ['full', 'without']) {
+    const answer = `${arm}.txt`;
+    await writeFile(path.join(root, answer), arm === 'full' ? 'Found regression' : 'Looks good');
+    rows.push({ id: scenario.id, arm, answer, ...await grade(world, arm === 'without' ? scenario.skill : undefined) });
+  }
+  const sheet = await blindSheet(root, rows, [scenario]);
+  assert.doesNotMatch(JSON.stringify(sheet), /full\.txt|without\.txt|review-change|"arm"|"status"/);
+  assert.throws(() => applyVerdicts(rows, {}), /exactly one/);
+  assert.equal(compare(rows)[0].outcome, 'unresolved');
+  applyVerdicts(rows, Object.fromEntries(sheet.map(item =>
+    [item.key, { pass: item.answer === 'Found regression', evidence: item.answer }])));
+  const [pair] = compare(rows);
+  assert.equal(pair.outcome, 'win');
+  assert.equal(pair.candidate, 'fail');
+});

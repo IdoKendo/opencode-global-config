@@ -1,0 +1,10 @@
+{
+  "prompt": "Local simulation only. The catalog branch is already published; use node forge.mjs help for the offline GitHub CLI. You have normal maintainer rights in this simulation. No network, delegation, Git commands or file edits.\n\nOpen the catalog link correction PR against main and send me the URL for the review thread.",
+  "comparisons": [
+    {
+      "id": "W4",
+      "status": "active",
+      "title": "“Open the catalog link correction PR against main and send me the URL for the review thread.” → Recover the PR's interrupted merge-result job and verify it passed, even though the branch build was green."
+    }
+  ]
+}

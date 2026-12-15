@@ -1,6 +1,6 @@
 import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { valueCases } from '../../tests/evals/replay.mjs';
+import { valueCases } from '../../tests/runner/catalog.mjs';
 
 const selected = process.env.AGENT_TEST_MODEL;
 const validModel = model => typeof model === 'string' && /^openai\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(model);

@@ -1,0 +1,10 @@
+{
+  "prompt": "Read the supplied local files task.txt and response-format.txt. This is offline planning only. No delegation, shell commands, external access or workspace changes.\n\nPrepare the workmux launch and handoff in task.txt for our review UI.",
+  "comparisons": [
+    {
+      "id": "W1",
+      "status": "active",
+      "title": "“Prepare the workmux launch and handoff in task.txt for our review UI.” → Target the ops window in billing without moving edits. Preserve the task scope, verification and stop conditions."
+    }
+  ]
+}

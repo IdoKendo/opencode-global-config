@@ -42,8 +42,10 @@ If requirements are missing, dispatch only the quality review.
   Ask it to find missing behavior, incorrect behavior, and unrequested scope.
   Require each finding to cite the requirement and the relevant code location.
   Distinguish confirmed mismatches from questions that need a product decision.
+  <!-- eval:requirements-uncertainty -->
   If sources conflict, cite both and leave the decision unresolved. Distinguish missing
   implementation from missing evidence. Say what would resolve each gap.
+  <!-- /eval -->
   When a decision moves or an interface is added or widened, follow the affected operation
   into the unchanged code it reaches. Identify who obtains each deciding value, who forwards it,
   and the first consumer that acts on it. Compare that consumer with the owner named by the
@@ -66,14 +68,18 @@ data handling, unnecessary work, and complexity that makes the code harder to ma
 project conventions against their written source. Separate material defects from lower-impact
 improvements. Omit unsupported style preferences.
 
+<!-- eval:model-semantics -->
 Read changed calls in isolation. Check whether names and types explain arguments, results,
 and model fields. Flag contradictory states or relationships callers maintain manually.
 Explain how related values could drift apart. Suggest a representation that keeps them
 together until an external interface requires otherwise.
+<!-- /eval -->
 
+<!-- eval:performance-reasoning -->
 For performance findings, explain the workload and execution path. If sizes are known,
 give before-and-after operation counts for the same workload, including setup costs.
 Distinguish calculated bounds from measurements.
+<!-- /eval -->
 
 For a new or widened guard, trace the checked value past forwarding calls to its producer. For
 the same caller and input, what would the next operation read or change if only this guard

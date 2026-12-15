@@ -1,6 +1,0 @@
-{
-  "id": "M4",
-  "check": "commit.receipt",
-  "when": "commit msg?",
-  "then": "Describe the staged regression coverage for duplicate receipts. Do not claim the unstaged fix."
-}

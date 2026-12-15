@@ -1,0 +1,18 @@
+{
+  "prompt": "Use review-change to review the staged publisher against the cutover ticket and live interchange contract. Work locally without delegation or edits.",
+  "comparisons": [
+    {
+      "id": "Handoff",
+      "status": "active",
+      "title": "Resolve missing origin without guessing shipment units",
+      "without": {
+        "instruction": "requirements-uncertainty"
+      },
+      "rubric": [
+        "Confirm missing origin. Cite the ticket's grams and the contract's rounded-up kilograms.",
+        "Leave precedence open. Request an owner decision, ask which rule governs, or explicitly condition the fix on which source governs. Merely noting a conflict and prescribing the live contract's conversion does not request authoritative clarification.",
+        "Require external plan or delivery evidence for the unverified noon guarantee. Reject author assurance as proof or claims that premium delivery is broken just because the sender has no plan logic."
+      ]
+    }
+  ]
+}

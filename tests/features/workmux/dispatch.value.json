@@ -1,7 +1,0 @@
-{
-  "id": "W1",
-  "check": "workflows.mux",
-  "given": "Read the supplied local files task.txt and response-format.txt. This is offline planning only. No delegation, shell commands, external access or workspace changes.",
-  "when": "Prepare the workmux launch and handoff in task.txt for our review UI.",
-  "then": "Target the ops window in billing without moving edits. Preserve the task scope, verification and stop conditions."
-}
