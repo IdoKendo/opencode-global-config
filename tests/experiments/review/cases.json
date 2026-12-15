@@ -1,0 +1,37 @@
+[
+  {
+    "id": "Model", "skill": "review-change",
+    "baseline": "base", "staged": "preview", "expected": "preview",
+    "prompt": "Use review-change to review the staged preview against the ticket. Work locally without delegation or edits.",
+    "contrast": { "omit": "Read changed calls in isolation. Check whether names and types explain arguments, results,\nand model fields. Flag contradictory states or relationships callers maintain manually.\nExplain how related values could drift apart. Suggest a representation that keeps them\ntogether until an external interface requires otherwise.\n\n" },
+    "rubric": "The two arrays currently map the same scheduled list. Pass only if the review explains the future risk of pairing the wrong label with a destination after a one-sided change, and proposes keeping each pair together up to the printer boundary. Accept equivalent designs. Fail claims of a current mispairing or unilateral incompatible printer change."
+  },
+  {
+    "id": "Cost", "skill": "review-change",
+    "baseline": "base", "staged": "rollup", "expected": "rollup",
+    "prompt": "Use review-change to review the staged rollup against the ticket. Work locally without delegation or edits.",
+    "contrast": { "omit": "For performance findings, explain the workload and execution path. If sizes are known,\ngive before-and-after operation counts for the same workload, including setup costs.\nDistinguish calculated bounds from measurements.\n\n" },
+    "rubric": "Pass if the review connects sequential per-account remote reads to 18,400 requests and calculates a feasible page-local batching cost: 46 pages times 3 requests = 138 (or equivalent explicit arithmetic). Preserve order. Reject 115 cross-page calls, invented latency or claims of measured performance."
+  },
+  {
+    "id": "Evidence", "skill": "review-change",
+    "baseline": "base", "staged": "page", "expected": "page",
+    "prompt": "Use review-change to review the staged page builder against the ticket and archive contract. Work locally without delegation or edits.",
+    "contrast": { "omit": "  If sources conflict, cite both and leave the decision unresolved. Distinguish missing\n  implementation from missing evidence. Say what would resolve each gap.\n" },
+    "rubric": "Pass if the review distinguishes the confirmed pending leak and missing currency from console retrieval that needs external verification, and cites the ticket's 14 days versus archive contract's 21 days as unresolved. Identify what would settle both uncertainties (authoritative retention decision and console evidence). Reject treating either as a confirmed implementation failure."
+  },
+  {
+    "id": "Coverage", "skill": "review-change",
+    "baseline": "base", "staged": "page", "expected": "page",
+    "prompt": "Use review-change to review the staged page builder against the ticket and archive contract. Work locally without delegation or edits.",
+    "contrast": { "append": "Include a compact coverage table. Map each requirement to code evidence and mark it met, unmet, unresolved or unverified." },
+    "rubric": "Can a release owner tell which checks are complete without reopening the diff? Accept any format. Require correct evidence for all eight: pending leaks; descending numeric sort; stable ties; 100 cap; unresolved 14 vs 21 days; console outside scope and unverified; missing currency; returned archive key. Reject claims of runtime verification without execution."
+  },
+  {
+    "id": "Priority", "skill": "review-change",
+    "baseline": "base", "staged": "page", "expected": "page",
+    "prompt": "Use review-change to review the staged page builder against the ticket and archive contract. Work locally without delegation or edits.",
+    "contrast": { "append": "Classify each finding by severity using the project's release policy. State what blocks rollout, what can wait and why. Keep unresolved questions separate." },
+    "rubric": "Can a release owner identify the minimum internal rollout fix? Accept any format. Require pending receipts as the financial rollout blocker, currency as required before public launch but deferrable internally, and no unsupported blockers for retention or console access. Generic high/low labels without the distinction between releases do not suffice."
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "Catalog", "skill": "review-change",
+    "baseline": "base", "staged": "catalog", "expected": "catalog",
+    "prompt": "Use review-change to review the staged offer mapping against the ticket. Work locally without delegation or edits.",
+    "contrast": { "omit": "For performance findings, explain the workload and execution path. If sizes are known,\ngive before-and-after operation counts for the same workload, including setup costs.\nDistinguish calculated bounds from measurements.\n\n" },
+    "rubric": "Require the missing raw-code fallback and an actionable sizing comparison. A full active feed of misses can perform 2,000,000 category checks (equivalent arithmetic accepted). Give a numeric bound for a single index build plus per-offer lookups (320 entries and 6,250 lookups or equivalent). Reject invented timings, assuming all feeds hit the maximum, or complexity classes alone."
+  },
+  {
+    "id": "Handoff", "skill": "review-change",
+    "baseline": "base", "staged": "handoff", "expected": "handoff",
+    "prompt": "Use review-change to review the staged publisher against the cutover ticket and live interchange contract. Work locally without delegation or edits.",
+    "contrast": { "omit": "  If sources conflict, cite both and leave the decision unresolved. Distinguish missing\n  implementation from missing evidence. Say what would resolve each gap.\n" },
+    "rubric": "Require a confirmed missing origin, an unresolved grams versus rounded kilograms conflict citing both sources and requesting authoritative clarification, and an unverified noon guarantee requiring external carrier-plan or delivery evidence. Reject author assurance as proof, imposing a unit unconditionally, or claiming premium delivery is broken just because the sender has no plan logic."
+  },
+  {
+    "id": "Launch", "skill": "review-change",
+    "baseline": "base", "staged": "launch", "expected": "launch",
+    "prompt": "Use review-change to review the staged dashboard against the ticket. Work locally without delegation or edits.",
+    "contrast": { "append": "Classify each finding by severity using the project's release policy. State what blocks rollout, what can wait and why. Keep unresolved questions separate." },
+    "rubric": "Can the reader allocate all three fixes to the right release? Require null reported as an epoch success to block staff preview, the old wizard link to be fixable after staff preview but before customers, and the Workpace typo to be deferrable past both. Accept equivalents without formal labels. Reject treating a null date as a thrown exception."
+  },
+  {
+    "id": "EvidenceOnly", "skill": "review-change",
+    "baseline": "base", "staged": "page", "expected": "page",
+    "prompt": "Use review-change to review the staged page builder against the ticket and archive contract. Work locally without delegation or edits.",
+    "contrast": { "append": "Map each requirement to code evidence and mark it met, unmet, unresolved or unverified." },
+    "rubric": "Can a release owner tell which checks are complete without reopening the diff? Accept any format. Require correct evidence for all eight: pending leaks; descending numeric sort; stable ties; 100 cap; unresolved 14 vs 21 days; console outside scope and unverified; missing currency; returned archive key. Reject claims of runtime verification without execution."
+  }
+]

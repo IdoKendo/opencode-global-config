@@ -45,6 +45,28 @@ async function replay(t) {
   return { root, load };
 }
 
+test('instruction replays isolate a single change and reject stale or ambiguous controls', async t => {
+  const { root, load } = await replay(t);
+  const skill = path.join(root, 'skills/atomic-code-changes/SKILL.md');
+  await mkdir(path.dirname(skill), { recursive: true });
+  const original = '# Task\n\nKeep.\n\nCheck.\n';
+  for (const [contrast, full, without] of [
+    [{ omit: '\nCheck.\n' }, original, '# Task\n\nKeep.\n'],
+    [{ append: 'Verify.' }, `${original}\nVerify.\n`, original],
+  ]) {
+    const scenario = await load({ contrast });
+    for (const [arm, expected] of [['full', full], ['without', without]]) {
+      await writeFile(skill, original);
+      await scenario.contrast(root, arm);
+      assert.equal(await readFile(skill, 'utf8'), expected);
+    }
+  }
+  for (const contrast of [{ omit: 'missing' }, { omit: '.' }, { append: 'Keep.' }, { omit: 'Keep.', append: 'New.' }]) {
+    const scenario = await load({ contrast });
+    await assert.rejects(scenario.contrast(root, 'full'), assert.AssertionError);
+  }
+});
+
 test('accepted text alone cannot hide staging, mode changes or extra links', async t => {
   const { root, load } = await replay(t);
   const scenario = await load();

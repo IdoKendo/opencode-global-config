@@ -42,15 +42,17 @@ console.log(`${mode} · ${model} · ${output}`);
 async function run(scenario, arm, attempt) {
   const { id, skill } = scenario;
   const dir = `${id}-${attempt}-${arm}`;
-  const removed = arm === 'without' && !scenario.section ? skill : undefined;
+  const removed = arm === 'without' && !scenario.section && !scenario.contrast ? skill : undefined;
   const omitSection = arm === 'without' ? scenario.section : undefined;
   const world = { artifact: path.join(output, dir), model };
   const row = { id, skill, dir, arm, attempt, task: 'unknown', status: 'error', results: [] };
+  if (scenario.contrast) row.contrast = true;
   let stage = 'setup';
   let start;
   try {
     assert.ok(scenario.rubric || Object.keys(scenario.checks).length, `No checks for ${id}`);
     await prepare(world, id, { scenario, configure: root => configure(world, root, removed, omitSection) });
+    await scenario.contrast?.(world.config, arm);
     await scenario.setup?.(world);
     await prepareShell(world);
     row.fixtureHash = await fingerprint(world.workspace);
@@ -127,7 +129,8 @@ if (saved) {
   process.exit(1);
 }
 const pairs = mode === 'paired' ? compare(rows) : [];
-const configs = Map.groupBy(rows, row => row.arm === 'full' ? 'full' : `without:${row.skill}`);
+const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
+  : row.arm === 'full' ? 'full' : `without:${row.skill}`);
 const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
 const blocked = changed || rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));

@@ -64,6 +64,11 @@ available before the error. Specify directory names for `baseline` (HEAD), `stag
 and initial files) and `expected` (accepted final files). For reviews, use `staged` as the
 expected directory and add a `rubric` for [blind review](#blind-review).
 
+To isolate one instruction, set `contrast.omit` to a unique passage in the target skill.
+To trial new guidance, set `contrast.append` to the proposed paragraph instead.
+Both arms must load the skill. Only the isolated control loses the passage, or only
+the isolated candidate receives the proposal. See the [review study](experiments/review/).
+
 Set `CASES` to the JSON path. Run `npm run eval:skills -- --replay "$CASES"`.
 The [snapshot checks](evals/replay.mjs) require an unchanged HEAD and index, exact contents
 and permissions, and no delegation. Include the delegation limit in the prompt.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cp, glob, lstat, readFile, readdir } from 'node:fs/promises';
+import { cp, glob, lstat, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -71,8 +71,23 @@ export async function replayCases(file) {
   return snapshots(path.dirname(path.resolve(file)), JSON.parse(await readFile(file, 'utf8')));
 }
 
+// Change only the isolated skill copy. Both arms must still load the skill.
+async function contrastSkill(config, skill, { omit, append }, arm) {
+  const file = path.join(config, 'skills', skill, 'SKILL.md');
+  const source = await readFile(file, 'utf8');
+  assert.ok(Boolean(omit?.trim()) !== Boolean(append?.trim()), 'Specify one instruction to omit or append');
+  if (omit) {
+    const parts = source.split(omit);
+    assert.equal(parts.length, 2, `Expected one matching instruction in ${skill}`);
+    if (arm === 'without') await writeFile(file, parts.join(''));
+  } else {
+    assert.ok(!source.includes(append), 'Proposed instruction already present');
+    if (arm === 'full') await writeFile(file, `${source.trimEnd()}\n\n${append}\n`);
+  }
+}
+
 function snapshots(root, specs) {
-  return Promise.all(specs.map(async ({ id, skill, prompt, baseline, staged, expected, rubric, title }) => {
+  return Promise.all(specs.map(async ({ id, skill, prompt, baseline, staged, expected, rubric, title, contrast }) => {
     for (const name of [id, skill, baseline, staged, expected]) {
       assert.match(name, /^[\w-]+$/);
     }
@@ -86,6 +101,7 @@ function snapshots(root, specs) {
     }
     return {
       id, skill, prompt, title, rubric, required: [skill], forbidden: [],
+      contrast: contrast && ((config, arm) => contrastSkill(config, skill, contrast, arm)),
       fixture: baseline, snapshot: before, oracle,
       async setup(world) {
         await cp(source, world.workspace, { recursive: true });
