@@ -33,6 +33,19 @@
                 "disabled": true,
                 "type": "remote",
                 "url": "https://api.eu2.coralogix.com/mgmt/api/v1/mcp"
+            },
+            "serena": {
+                "type": "local",
+                "codemode": false,
+                "command": [
+                    "{env:HOME}/.local/share/mise/shims/serena",
+                    "start-mcp-server",
+                    "--context",
+                    "ide",
+                    "--project-from-cwd",
+                    "--open-web-dashboard",
+                    "false"
+                ]
             }
         }
     }
