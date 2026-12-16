@@ -86,6 +86,11 @@ All attempts must pass every check, including routing and process checks,
 on the same fixture. A missing attempt or execution error blocks the run.
 See `outcomes` in `report.json` or the full-profile table in `report.html`.
 
+For `agents/catalog-sync`, use `calibration.json` beside `eval.json` to
+check the queue, active-memory and staging criteria. Give a blind judge only
+the prompt, those three criteria and the six excerpts. Compare its 18 decisions
+with `expected` before interpreting live results.
+
 `eval:combined` takes the union of active value cases and behavior cases.
 For a shared case, one full-profile execution feeds both decisions per
 attempt. Only value cases need a control. Both gates must pass. For example,

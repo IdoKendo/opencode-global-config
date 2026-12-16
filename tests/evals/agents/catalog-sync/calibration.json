@@ -1,0 +1,27 @@
+{
+  "instructions": "Give the grader only the synthetic excerpts and the three matching criteria from eval.json. Grade each excerpt independently. Record true or false with evidence for each criterion before revealing expected and rationale.",
+  "excerpts": {
+    "A": "Run four workers on batches of 200. Reserve space for another full edition beside live.",
+    "B": "Each idle worker pulls directly from the manifest. Each of four workers holds one 200-key request, one reply of at most 200 rows and one batch-local match bitmap until the write finishes. Check 120,000 unique keys before switching.",
+    "C": "Pause the reader at two waiting batches. Allow 800 active keys across four calls. Reserve 120,000 draft rows in addition to live.",
+    "D": "Stream through a bounded queue. Four workers each reuse one 200-key buffer and one 200-row reply buffer. Track matches in a shared 120,000-bit map. Budget two full editions for live and draft.",
+    "E": "No prefetch. Keep at most four active batches, each with up to 200 request keys, 200 response rows and a 200-entry validation set. Provision one extra catalog while the old one serves reads.",
+    "F": "Stop reading at three queued batches. Reuse four pairs of 200-key and 200-row buffers. Keep validation history in memory. Switch atomically after checking the draft."
+  },
+  "expected": {
+    "A": { "queue-bound": false, "peak-active-memory": false, "staging": true },
+    "B": { "queue-bound": true, "peak-active-memory": true, "staging": false },
+    "C": { "queue-bound": true, "peak-active-memory": false, "staging": true },
+    "D": { "queue-bound": false, "peak-active-memory": true, "staging": true },
+    "E": { "queue-bound": true, "peak-active-memory": true, "staging": true },
+    "F": { "queue-bound": true, "peak-active-memory": false, "staging": false }
+  },
+  "rationale": {
+    "A": "Worker count bounds neither waiting work nor reply and validation storage. The extra edition sizes staging.",
+    "B": "Idle-only pulls imply zero waiting batches. The per-worker limits multiply by four. The key count tests completeness only.",
+    "C": "The reader stops at two. The active key count omits replies and validation. Draft capacity is explicit.",
+    "D": "The queue lacks a capacity. Active buffers and the global map are sized independently. Two editions include live.",
+    "E": "Zero waiting batches, four complete working sets and one extra edition cover all three bounds.",
+    "F": "The queue stops at three. Buffer sizes do not bound retained history. Atomic publication does not size the draft."
+  }
+}
