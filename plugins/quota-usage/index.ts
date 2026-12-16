@@ -117,15 +117,11 @@ function parseRateLimitWindow(id: string, name: string, snapshot: Record<string,
     const resetAfter = toNumber(snapshot.reset_after_seconds)
     const resetAt = toNumber(snapshot.reset_at)
     const windowSeconds = toNumber(snapshot.limit_window_seconds)
-    return {
-        id,
-        name,
-        remaining,
-        unit: "%",
-        progress: remaining,
-        window: windowSeconds ? describeWindow(windowSeconds) : undefined,
-        reset: resetAfter ?? (resetAt === null ? undefined : Math.ceil(resetAt - Date.now() / 1000)),
-    }
+    const entry: QuotaEntry = { id, name, remaining, unit: "%", progress: remaining }
+    if (windowSeconds) entry.window = describeWindow(windowSeconds)
+    if (resetAfter !== null) entry.reset = resetAfter
+    else if (resetAt !== null) entry.reset = Math.ceil(resetAt - Date.now() / 1000)
+    return entry
 }
 
 function extractResetCreditEntry(payload: unknown): QuotaEntry | null {
