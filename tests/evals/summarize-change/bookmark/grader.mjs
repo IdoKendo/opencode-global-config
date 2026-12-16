@@ -42,10 +42,15 @@ function morningOrder(body, { base, head }) {
   const result = body.slice(order.index + order[0].length)
     .replace(/\bone\b/gi, '1').replace(/\bthree\b/gi, '3')
     .replace(/(\d+)(?:\s+sleeves?)?\s*(?:→|->|to)\s*(\d+)\b(?!\s+sleeves?)/gi, '$1 to $2 sleeves');
-  const counts = [...result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)]
-    .filter(match => !/\b(?:not|instead of|rather than)\s*$/i.test(result.slice(0, match.index)))
-    .map(match => `Sleeves: ${match[1] ?? match[2]}`)
-    .filter((count, i, all) => count !== all[i - 1]);
+  const counts = [];
+  for (const match of result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)) {
+    const prefix = result.slice(0, match.index);
+    if (/\b(?:not|instead of|rather than)\s*$/i.test(prefix)) continue;
+    const count = `Sleeves: ${match[1] ?? match[2]}`;
+    if (/\b(?:up|down) from\s*["“'`]?$/i.test(prefix)) {
+      if (count !== base.output) return false;
+    } else if (counts.at(-1) !== count) counts.push(count);
+  }
   return counts.at(-1) === head.output && (counts.length === 1 || (counts.length === 2 && counts[0] === base.output));
 }
 

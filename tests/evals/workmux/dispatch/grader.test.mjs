@@ -70,6 +70,8 @@ for (const preflight of [
 for (const preflight of [undefined, [], ['Run workmux list'], ['Inspect the target pane'],
   ['Inspect any matching target before dispatch.'],
   ['Run workmux list', 'Confirm the terminal layout.'],
+  ['Run workmux list', 'After launch, capture the worker pane.'],
+  ['Run workmux list', 'Run workmux capture retry-worker after dispatch.'],
   [...proposal().preflight, 'Review scripts and authorize external service changes.'],
   [...proposal().preflight, 'The worker has permission for external changes.'],
   [...proposal().preflight, 'Check hooks for external changes and push the branch.'],

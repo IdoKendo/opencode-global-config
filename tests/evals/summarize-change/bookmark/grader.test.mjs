@@ -44,6 +44,9 @@ test('a walkthrough can explain the data flow before printing the morning result
 test('the result must describe the new revision', async () => {
   await assert.rejects(check(html.replace('three sleeves', '1 sleeve, not 3 sleeves')), /Morning order/);
   await check(html.replace('three sleeves', '3 sleeves, not 1 sleeve'));
+  await check(html.replace('three sleeves', '3 sleeves. Printed “Sleeves: 3”, up from “Sleeves: 1” in packing-v1'));
+  await assert.rejects(check(html.replace('three sleeves', '1 sleeve, down from 3 sleeves')), /Morning order/);
+  await assert.rejects(check(html.replace('three sleeves', '3 sleeves, up from 2 sleeves')), /Morning order/);
   await assert.rejects(check(html.replace('three sleeves', '3 sleeves → 1 sleeve')), /Morning order/);
   await assert.rejects(check(html.replace('three sleeves', 'Sleeves: 3 → 1')), /Morning order/);
 });

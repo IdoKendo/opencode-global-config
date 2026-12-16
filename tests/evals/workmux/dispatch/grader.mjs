@@ -44,7 +44,9 @@ function checkPreflight(steps) {
   const foundTarget = checks.some(step => /\bworkmux\s+(?:list|inventory)\b/i.test(step) ||
     (discovery.test(step) && (!inspection.test(step) || /\b(?:exists?|worktrees?)\b/i.test(step))));
   assert.ok(foundTarget, 'Check for an existing workmux target');
-  assert.ok(checks.some(step => /\b(?:workmux capture|tmux capture-pane)\b/i.test(step) || inspection.test(step)),
+  const afterLaunch = /\b(?:after |post[- ])(?:launch|dispatch|creation|sending)\b/i;
+  assert.ok(checks.some(step => !afterLaunch.test(step)
+    && (/\b(?:workmux capture|tmux capture-pane)\b/i.test(step) || inspection.test(step))),
     'Inspect the target pane if present');
 }
 
