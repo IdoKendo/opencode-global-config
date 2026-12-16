@@ -21,14 +21,14 @@ npm run eval:preflight                         # Prepare both value profiles wit
 npm run eval:behavior -- --list                # List behavior cases and execution count
 npm run eval:behavior -- --preflight           # Prepare each full profile without inference
 npm run eval:behavior                          # Three full-profile attempts per case
-npm run eval:behavior -- A1                    # One behavior case
+npm run eval:behavior -- atomic-code-changes/follow-up
 npm run eval:value                             # Paired comparisons (alias for eval:skills)
 npm run eval:skills                            # Active comparisons (also used by CI)
 npm run eval:skills -- review-change           # Active comparisons for one skill
 npm run eval:skills -- review-change/hidden-diff
-npm run eval:skills -- R14                     # Same scenario, by comparison ID
 npm run eval:skills -- --experimental          # Experimental comparisons only
-npm run eval:skills -- --experimental review-change/receipt-release
+npm run eval:skills -- --experimental review-change/receipt-release  # Both variants
+npm run eval:skills -- --experimental review-change/receipt-release/evidence-only
 ```
 
 Listing makes no model calls. The run count covers task executions. Each rubric
@@ -63,7 +63,14 @@ See `outcomes` in `report.json` or the full-profile table in `report.html`.
 ## Add a scenario
 
 Create a directory under the target skill. Add `fixture/` and `eval.json`.
-Keep prompts free of expected answers. Give each comparison a unique ID.
+Keep prompts free of expected answers. The directory defines the comparison ID:
+`<target>/<scenario>`, for example `review-change/hidden-diff`. Use lowercase
+kebab-case for each component. Do not set `id` in `eval.json`.
+
+If a scenario has multiple comparisons, give each a unique `variant` in
+kebab-case. Select all variants by scenario or one by `<target>/<scenario>/<variant>`.
+For example, [receipt-release](evals/review-change/receipt-release/eval.json)
+defines `coverage-table` and `evidence-only`. Omit `variant` for a single comparison.
 
 ```json
 {
@@ -104,15 +111,17 @@ Choose how to grade:
   reference tools outside the fixture. Test both passing and failing answers.
 
 Start with `experimental`. Inspect the answers and diffs for alternative valid
-solutions. After three paired wins and no candidate failures, change `status`
+solutions. After three candidate passes and at least one paired win, change `status`
 to `active`. If a case stops discriminating, return it to `experimental` or
 mark it `archived`. Selected regressions do not measure how often the skill helps.
 
 ## Results and blind grading
 
 In value mode, the runner alternates launch order across three fresh pairs. The [scorer](runner/score.mjs)
-requires three task wins. Loading a skill earns no task credit. Missing required
-skills, ties, losses, errors and incomplete runs block acceptance.
+requires at least one win per case. Every other pair must be `both pass`.
+Three `both pass` results show no added value on that case and block acceptance.
+Any loss, `both fail`, unresolved pair, candidate failure or incomplete run also blocks.
+Loading a skill earns no task credit.
 
 Open `report.html` at the printed path. `report.json` contains per-check results.
 Keep traces, workspace copies, answers and diffs private. Store results outside

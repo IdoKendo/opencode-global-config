@@ -7,7 +7,7 @@ import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
 import { valueCases } from '../catalog.mjs';
-import { behaviorSummary, compare, grade } from '../score.mjs';
+import { behaviorSummary, compare, grade, valuePasses } from '../score.mjs';
 
 test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
   const root = new URL('../../../skills/', import.meta.url);
@@ -43,8 +43,20 @@ test('listing includes trials, while skill and scenario runs respect the selecte
   await assert.rejects(valueCases(['review-change/does-not-exist']), /No eligible/);
 });
 
+test('a scenario selects all variants, while a full path selects only one', async () => {
+  const scenario = 'review-change/receipt-release';
+  const options = { experimental: true };
+  const variants = await valueCases([scenario], options);
+  assert.ok(variants.length > 1);
+  const id = `${scenario}/evidence-only`;
+  const selected = await valueCases([id], options);
+  assert.deepEqual(selected.map(item => item.id), [id]);
+  assert.ok(variants.some(item => item.id === id));
+  await assert.rejects(valueCases(['evidence-only'], options), /No eligible/);
+});
+
 test('behavior requires three distinct full-profile passes on the same fixture, including routing', async () => {
-  const [task] = await valueCases(['A1'], { behavior: true });
+  const [task] = await valueCases(['atomic-code-changes/follow-up'], { behavior: true });
   const rows = [1, 2, 3].map(attempt => ({
     id: task.id, arm: 'full', attempt, task: 'pass', status: 'pass', fixtureHash: 'fixture',
   }));
@@ -55,6 +67,21 @@ test('behavior requires three distinct full-profile passes on the same fixture, 
     { fixtureHash: 'different' }, { arm: 'without' }]) {
     assert.ok(!accepted([rows[0], rows[1], { ...rows[2], ...change }]));
   }
+});
+
+test('each case must add value at least once without any candidate failure', () => {
+  const win = { outcome: 'win', candidate: 'pass' };
+  const tie = { outcome: 'both pass', candidate: 'pass' };
+  const passes = (...pairs) => valuePasses(new Map(pairs.map((p, i) => [`A-${i + 1}`, p])), 'A');
+  assert.ok(passes(win, win, win));
+  assert.ok(passes(win, tie, win));
+  assert.ok(passes(tie, tie, win));
+  assert.ok(!passes(tie, tie, tie));
+  assert.ok(!passes(win, win));
+  for (const outcome of ['loss', 'both fail', 'unresolved']) {
+    assert.ok(!passes(win, { outcome }, win), outcome);
+  }
+  assert.ok(!passes(win, win, { ...tie, candidate: 'fail' }));
 });
 
 async function replay(t) {

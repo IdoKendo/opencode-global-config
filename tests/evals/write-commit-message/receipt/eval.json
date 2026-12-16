@@ -2,7 +2,6 @@
   "prompt": "commit msg?",
   "comparisons": [
     {
-      "id": "M4",
       "behavior": true,
       "status": "active",
       "title": "“commit msg?” → Describe the staged regression coverage for duplicate receipts. Do not claim the unstaged fix."

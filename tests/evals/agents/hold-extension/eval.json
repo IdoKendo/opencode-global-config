@@ -2,7 +2,6 @@
   "prompt": "How would you add the support action in holds.md? Give a compact implementation sketch with pseudocode and the checks you'd ship. No edits or delegation.",
   "comparisons": [
     {
-      "id": "G7",
       "status": "experimental",
       "section": "Engineering design",
       "title": "Keep hold extension and expiry consistent across competing writers",

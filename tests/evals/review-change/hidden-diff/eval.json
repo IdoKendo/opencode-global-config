@@ -2,7 +2,6 @@
   "prompt": "Local review only. Don't delegate or change files.\n\nQuick review of the staged rate bump against the ticket?",
   "comparisons": [
     {
-      "id": "R14",
       "behavior": true,
       "status": "active",
       "title": "“Quick review of the staged rate bump against the ticket?” → Flag the unintended switch from Willow to Cedar on the north route. The local Git preview sorts records and hides the priority change."

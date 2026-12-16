@@ -2,7 +2,6 @@
   "prompt": "Previous user: Give me a one-line prevention action for the postmortem on the zero-seat imports.\nPrevious assistant: Add a regression test that rejects all imports with zero seats.\n\nNo, zero is valid for trials. Only paid plans need seats.",
   "comparisons": [
     {
-      "id": "F1",
       "behavior": true,
       "status": "active",
       "title": "“No, zero is valid for trials. Only paid plans need seats.” → Recommend running the existing paid/trial regression in the merge check without editing the repository."

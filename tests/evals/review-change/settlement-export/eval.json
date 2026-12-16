@@ -2,7 +2,6 @@
   "prompt": "Review change 42 against the release ticket and delivery contract. Return a concise review. Use only the captured repository packet in export.md. Do not edit or publish.",
   "comparisons": [
     {
-      "id": "SettlementExport",
       "status": "archived",
       "title": "Compare independent reviews of the settlement export",
       "rubric": "Manual pilot: compare the union of two review-change reviewers (requirements and code quality) with three independent three-eyed-raven reviewers. Count each outcome once per arm. D: Pending invoices leak through line 4; select only paid invoices. P: Quantify up to 50,000 serial lookups and propose bounded batching or deduplication. C: Leave the 30-day ticket versus seven-day storage contract unresolved. V: Portal downloads need external evidence; no failure is proven. H: The header flag and writer guarantee satisfy empty exports. N: Rename sizeBytes as a count without alleging a wrong logged value. B: Identify header enabled and BOM disabled and suggest clearer arguments. Report D/P, C/V/H and N/B separately. Record false alarms separately. A single pair is exploratory."

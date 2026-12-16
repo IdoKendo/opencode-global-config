@@ -6,6 +6,7 @@ import { repositoryRoot } from './harness.mjs';
 import { snapshotCase } from './replay.mjs';
 
 const inventory = path.join(repositoryRoot, 'tests/evals');
+const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 async function instructionText(skill, name) {
   assert.match(name, /^[\w-]+$/);
@@ -55,14 +56,19 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
   const ids = new Set();
   for await (const file of glob('*/*/eval.json', { cwd: inventory })) {
     const [folder, name] = file.split(path.sep);
+    const scenario = `${folder}/${name}`;
+    for (const part of [folder, name]) assert.match(part, kebab, `${file}: use lowercase kebab-case`);
     const root = path.join(inventory, folder, name);
     const { prompt, comparisons } = JSON.parse(await readFile(path.join(inventory, file), 'utf8'));
-    assert.ok(prompt?.trim() && comparisons?.length, `Incomplete scenario: ${file}`);
+    assert.ok(prompt?.trim() && Array.isArray(comparisons) && comparisons.length, `Incomplete scenario: ${file}`);
     const files = await readdir(root);
     assert.ok(files.includes('fixture'), `Missing fixture: ${file}`);
     for (const spec of comparisons) {
-      const { id, status } = spec;
-      assert.match(id, /^[\w-]+$/);
+      const { variant, status } = spec;
+      assert.ok(!Object.hasOwn(spec, 'id'), `${file}: remove id; the directory defines it`);
+      if (comparisons.length > 1) assert.match(variant, kebab, `${file}: each comparison needs a kebab-case variant`);
+      else assert.equal(variant, undefined, `${file}: only multiple comparisons need variants`);
+      const id = variant ? `${scenario}/${variant}` : scenario;
       assert.ok(!ids.has(id), `Duplicate case ID: ${id}`);
       ids.add(id);
       assert.ok(['active', 'experimental', 'archived'].includes(status), `Invalid status for ${id}`);
@@ -75,10 +81,9 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
         if (experimental && status !== 'experimental') continue;
         if (!list && !experimental && status !== 'active') continue;
       }
-      const scenario = `${folder}/${name}`;
-      const keys = [folder, scenario, id];
+      const keys = variant ? [folder, scenario, id] : [folder, scenario];
       if (selectors.length && !selectors.some(key => keys.includes(key))) continue;
-      const item = await load(root, folder, prompt, spec, files);
+      const item = await load(root, folder, prompt, { ...spec, id }, files);
       cases.push({ ...item, scenario, status: behavior ? 'behavior' : status, keys, instruction: spec.without?.instruction });
     }
   }

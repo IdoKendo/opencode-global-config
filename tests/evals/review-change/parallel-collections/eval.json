@@ -2,7 +2,6 @@
   "prompt": "Use review-change to review the staged preview against the ticket. Work locally without delegation or edits.",
   "comparisons": [
     {
-      "id": "Model",
       "status": "experimental",
       "title": "Keep labels paired with destinations",
       "without": {

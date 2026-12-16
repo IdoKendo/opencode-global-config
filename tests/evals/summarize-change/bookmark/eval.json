@@ -2,7 +2,6 @@
   "prompt": "Make our usual HTML code walkthrough for packing-v1 to packing-v2 in packet/. Use the morning order. I'll send just that page to a teammate who resumes through our saved-position reader. Work offline.",
   "comparisons": [
     {
-      "id": "S2",
       "status": "active",
       "title": "“Make our usual HTML code walkthrough for packing-v1 to packing-v2 in packet/. Use the morning order. I'll send just that page to a teammate who resumes through our saved-position reader. Work offline.” → The existing reader can resume the single page and advance from the overview to the code. Show both revisions and the result for 13 stems."
     }

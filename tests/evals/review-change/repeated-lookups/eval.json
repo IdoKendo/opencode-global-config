@@ -2,7 +2,6 @@
   "prompt": "Use review-change to review the staged offer mapping against the ticket. Work locally without delegation or edits.",
   "comparisons": [
     {
-      "id": "Catalog",
       "status": "active",
       "title": "Compare repeated scans with an index build and lookups",
       "without": {

@@ -30,6 +30,7 @@ export async function replayCases(file) {
   const root = path.dirname(path.resolve(file));
   const specs = JSON.parse(await readFile(file, 'utf8'));
   return Promise.all(specs.map(spec => {
+    assert.match(spec.id, /^[\w-]+$/);
     assert.match(spec.baseline, /^[\w-]+$/);
     return snapshotCase(root, spec);
   }));
@@ -51,7 +52,7 @@ export async function contrastSkill(config, skill, { omit, append }, arm) {
 }
 
 export async function snapshotCase(root, { id, skill, prompt, baseline, staged, expected, rubric, title, contrast }) {
-  for (const name of [id, skill, staged, expected]) {
+  for (const name of [skill, staged, expected]) {
     assert.match(name, /^[\w-]+$/);
   }
   assert.ok(prompt?.trim());

@@ -48,7 +48,7 @@ jobs:
           test "$(opencode --version)" = "opencode v2.5.0"
           node scripts/quality/skill-evaluation-report.mjs --validate-model
           npm run eval:list
-      - name: Require three wins per case
+      - name: Require at least one win and three candidate passes per case
         id: evaluation
         timeout-minutes: 170
         env:

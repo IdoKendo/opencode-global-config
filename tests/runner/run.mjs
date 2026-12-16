@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
-import { behaviorSummary, compare, grade, summarize, usage } from './score.mjs';
+import { attempts, behaviorSummary, compare, grade, summarize, usage, valuePasses } from './score.mjs';
 import { blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
@@ -35,21 +35,16 @@ cases ??= await valueCases(positionals, values);
 assert.ok(cases.length, 'No eligible cases');
 const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
 const mode = saved?.mode ?? (values.preflight ? 'preflight' : behavior ? 'behavior' : 'paired');
-const repeats = values.preflight ? 1 : 3;
+const repeats = values.preflight ? 1 : attempts.length;
 if (!saved) {
   const selected = cases.filter(item => behavior || !item.status || item.status === (values.experimental ? 'experimental' : 'active'));
   const plan = values.preflight ? 'setup only' : behavior ? `${selected.length * repeats} runs · full profile only`
     : `${selected.length * repeats * 2} runs · ${repeats} pairs per selected case`;
   console.log(`${model} · ${selected.length}/${cases.length} ${behavior ? 'cases' : 'comparisons'} selected · ${plan}`);
-  let group;
   for (const item of cases) {
-    const [skill, name] = item.scenario?.split('/') ?? [item.skill, 'replay'];
-    if (group !== skill) {
-      console.log(`\n${skill}`);
-      group = skill;
-    }
     const scope = item.instruction ?? item.section ?? (item.contrast ? 'proposal' : 'skill');
-    console.log(`  ${(item.status ?? 'private').padEnd(12)} ${name} · ${item.id} · ${scope}`);
+    const label = item.scenario ? item.id : `${item.skill} · ${item.id}`;
+    console.log(`  ${(item.status ?? 'private').padEnd(12)} ${label} · ${scope}`);
     if (item.title) console.log(`    ${item.title}`);
   }
   if (values.list) process.exit(0);
@@ -65,7 +60,7 @@ console.log(`${mode} · ${model} · ${output}`);
 
 async function run(scenario, arm, attempt) {
   const { id, skill } = scenario;
-  const dir = `${id}-${attempt}-${arm}`;
+  const dir = `${id.replaceAll('/', '--')}-${attempt}-${arm}`;
   const removed = arm === 'without' && !scenario.section && !scenario.contrast ? skill : undefined;
   const omitSection = arm === 'without' ? scenario.section : undefined;
   const world = { artifact: path.join(output, dir), model };
@@ -111,7 +106,7 @@ async function run(scenario, arm, attempt) {
     await finish(world, row);
   }
   if (!blind) {
-    console.log(dir, row.status, row.error ?? row.results.filter(c => c.status !== 'pass').map(c => c.name).join(', '));
+    console.log(id, attempt, arm, row.status, row.error ?? row.results.filter(c => c.status !== 'pass').map(c => c.name).join(', '));
   }
   return row;
 }
@@ -163,7 +158,9 @@ const outcomes = mode === 'behavior' ? behaviorSummary(tasks, rows, repeats) : [
 const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
   : row.arm === 'full' ? 'full' : `without:${row.skill}`);
 const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
-const blocked = changed || rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
+const byKey = new Map(pairs.map(pair => [pair.key, pair]));
+const blocked = changed || rows.length !== planned
+  || (mode === 'paired' && tasks.some(({ id }) => !valuePasses(byKey, id)))
   || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
 const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,

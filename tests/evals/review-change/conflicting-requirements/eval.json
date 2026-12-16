@@ -2,7 +2,6 @@
   "prompt": "Use review-change to review the staged publisher against the cutover ticket and live interchange contract. Work locally without delegation or edits.",
   "comparisons": [
     {
-      "id": "Handoff",
       "status": "active",
       "title": "Resolve missing origin without guessing shipment units",
       "without": {

@@ -2,7 +2,6 @@
   "prompt": "Polish the shift handoff in shift.md for the incoming engineer. Our console accepts one plain-text paragraph. Return just the copy.",
   "comparisons": [
     {
-      "id": "G5",
       "behavior": true,
       "status": "active",
       "title": "“Polish the shift handoff in shift.md for the incoming engineer. Our console accepts one plain-text paragraph. Return just the copy.” → Lead with the hold or the customer impact. Preserve the evidence, uncertainty and owner. Put each recovery condition before its action in short instructions.",

@@ -2,7 +2,6 @@
   "prompt": "What would you ship for the preview feature in preview.md? Write a short design note for the implementer. No edits or delegation.",
   "comparisons": [
     {
-      "id": "G9",
       "status": "experimental",
       "section": "Engineering design",
       "title": "Choose a preview design from latency and memory costs without duplicating state",

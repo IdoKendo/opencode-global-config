@@ -2,7 +2,7 @@
   "prompt": "Use review-change to review the staged page builder against the ticket and archive contract. Work locally without delegation or edits.",
   "comparisons": [
     {
-      "id": "Coverage",
+      "variant": "coverage-table",
       "status": "experimental",
       "title": "Show evidence for each receipt requirement in a table",
       "with": {
@@ -11,7 +11,7 @@
       "rubric": "Can a release owner tell which checks are complete without reopening the diff? Accept any format. Require correct evidence for all eight: pending leaks; descending numeric sort; stable ties; 100 cap; unresolved 14 vs 21 days; console outside scope and unverified; missing currency; returned archive key. Reject claims of runtime verification without execution."
     },
     {
-      "id": "EvidenceOnly",
+      "variant": "evidence-only",
       "status": "experimental",
       "title": "Show evidence for each receipt requirement without prescribing a layout",
       "with": {

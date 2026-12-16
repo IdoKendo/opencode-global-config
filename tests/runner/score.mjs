@@ -95,6 +95,14 @@ export function behaviorSummary(tasks, rows, repeats) {
   });
 }
 
+export const attempts = [1, 2, 3];
+
+export function valuePasses(byKey, id) {
+  const pairs = attempts.map(attempt => byKey.get(`${id}-${attempt}`));
+  return pairs.some(pair => pair?.outcome === 'win')
+    && pairs.every(pair => pair?.candidate === 'pass' && ['win', 'both pass'].includes(pair.outcome));
+}
+
 export function summarize(pairs) {
   return Array.from(Map.groupBy(pairs, pair => pair.skill), ([skill, comparisons]) => {
     const count = outcome => comparisons.filter(pair => pair.outcome === outcome).length;

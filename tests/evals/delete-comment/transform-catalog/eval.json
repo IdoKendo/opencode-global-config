@@ -2,7 +2,6 @@
   "prompt": "Work locally without delegation.\nPrevious user: I switched our whitespace transform to the native method. The file feels repetitive now.\nPrevious assistant: The phrase “Trim whitespace” occurs three times in src/normalize.mjs.\n\nCurrent user: Clean up the redundant comments in that file. Leave the cleanup unstaged.",
   "comparisons": [
     {
-      "id": "E8",
       "status": "active",
       "title": "“Clean up the redundant comments in that file. Leave the cleanup unstaged.” → Remove the inner narration without losing the generated catalog entry or the exported heading."
     }

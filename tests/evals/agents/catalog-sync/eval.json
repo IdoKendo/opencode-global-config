@@ -2,7 +2,6 @@
   "prompt": "We're adding the nightly sync described in sync.md. Give the on-call engineer a concise implementation plan and acceptance checks. No edits or delegation.",
   "comparisons": [
     {
-      "id": "G6",
       "status": "active",
       "section": "Engineering design",
       "title": "Size the sync, bound work and prevent partial publication",

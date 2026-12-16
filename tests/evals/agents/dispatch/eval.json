@@ -2,7 +2,6 @@
   "prompt": "Add regression coverage for the dispatch policy in dispatch.mjs. Use the built-in Node test runner in dispatch.test.mjs. Change only that file. No delegation.",
   "comparisons": [
     {
-      "id": "G8",
       "status": "experimental",
       "section": "Engineering design",
       "title": "Catch off-by-one regressions in both dispatch budgets and reject partial writes"
