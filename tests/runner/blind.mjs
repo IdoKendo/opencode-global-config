@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { verdict } from './score.mjs';
-import { command, parseTrace } from './harness.mjs';
+import { runModel, parseTrace } from './harness.mjs';
 import { isolatedEnv } from './profile.mjs';
 
 export async function blindSheet(output, rows, tasks) {
@@ -26,7 +26,7 @@ export async function blindSheet(output, rows, tasks) {
 }
 
 // Grade one question at a time, without the repository, skills, arm labels or tools.
-export async function gradeSheet(sheet, model) {
+export async function gradeSheet(sheet, model, auth) {
   const labels = {};
   for (const entries of Map.groupBy(sheet, entry => entry.id).values()) {
     const { prompt, rubric } = entries[0];
@@ -42,8 +42,7 @@ ${JSON.stringify({ prompt, rubric, answers })}`;
     const root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'blind-grade-'));
     try {
       const env = await isolatedEnv(root, model, ['*']);
-      env.OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-      const result = await command('opencode', ['run', '--standalone', '--format', 'json', '--model', model, request],
+      const result = await runModel(auth, model, [request],
         { cwd: root, env, timeout: Number(process.env.AGENT_TEST_TIMEOUT_MS ?? 180_000) });
       assert.equal(result.code, 0, `Blind grading failed: ${result.stderr}`);
       const { handoff, tools } = parseTrace(result.stdout);

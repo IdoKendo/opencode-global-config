@@ -3,7 +3,7 @@ import { chmod, lstat, mkdtemp, readFile, realpath, rm, symlink, writeFile } fro
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { assertImplementationUnchanged, command, files, parseTrace, runAgent } from '../harness.mjs';
+import { assertImplementationUnchanged, command, files, parseTrace, runAgent, runModel } from '../harness.mjs';
 import { configure, isolatedEnv } from '../profile.mjs';
 
 async function temporary(t) {
@@ -21,7 +21,7 @@ test('commands receive EOF and execute in their isolated working directory', asy
   assert.equal(result.stdout.trim(), await realpath(cwd));
 });
 
-test('agent and judge cannot inherit logins or share session storage', async t => {
+test('base profiles isolate agent and judge storage before inference', async t => {
   const world = {};
   const root = await temporary(t);
   const config = await configure(world, root);
@@ -69,16 +69,47 @@ test('commands fail on timeout and preserve diagnostic output', async () => {
   });
 });
 
+test('subscription inference ignores API keys and rejects missing or mixed logins before running', async t => {
+  const root = await temporary(t);
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { ...original, OPENAI_API_KEY: 'unused', XDG_DATA_HOME: root, CI: '', GITHUB_ACTIONS: '' };
+  const executable = path.join(root, 'opencode');
+  await writeFile(executable, `#!/bin/sh
+test -z "$OPENAI_API_KEY" || exit 1
+if [ "$1" = auth ]; then
+  /bin/cat "$XDG_DATA_HOME/logins"
+else
+  echo "$XDG_DATA_HOME" >> "$HOME/calls"
+fi
+`, { mode: 0o755 });
+  const env = { HOME: root, PATH: root, XDG_DATA_HOME: root + '/isolated' };
+  const run = () => runModel('subscription', 'openai/test', ['test'], { cwd: root, env });
+  for (const methods of [[], ['oauth', 'api'], ['oauth']]) {
+    const connections = methods.map(method => ({ type: 'credential', method }));
+    await writeFile(path.join(root, 'logins'), JSON.stringify([{ id: 'openai', connections }]));
+    if (methods.length === 1) assert.equal((await run()).code, 0);
+    else await assert.rejects(run(), /OAuth logins/);
+  }
+  process.env.CI = 'true';
+  await assert.rejects(run(), /CI requires/);
+  assert.equal(await readFile(path.join(root, 'calls'), 'utf8'), `${root}\n`);
+  assert.equal(env.XDG_DATA_HOME, root + '/isolated');
+});
+
 test('agent failures expose stdout diagnostics and preserve evidence', async (t) => {
   const root = await temporary(t);
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { ...original, OPENAI_API_KEY: 'test-only' };
   const stdout = JSON.stringify({ type: 'error', error: {
     type: 'provider.quota', message: 'credit_balance_exhausted: You have no credits remaining.',
   } }) + '\n';
   const executable = path.join(root, 'opencode');
-  await writeFile(executable, `#!/bin/sh\nprintf '%s\\n' '${stdout.trim()}'\nexit 1\n`);
+  await writeFile(executable, `#!/bin/sh\ntest "$OPENAI_API_KEY" = test-only || exit 2\nprintf '%s\\n' '${stdout.trim()}'\nexit 1\n`);
   await chmod(executable, 0o755);
   await assert.rejects(runAgent({
-    root, workspace: root, artifact: root, env: { PATH: root },
+    root, workspace: root, artifact: root, env: { PATH: root }, auth: 'api-key',
     model: 'openai/test', scenario: { prompt: 'Test failure reporting' }, timeout: 3_000,
   }), /OpenCode exited 1: [\s\S]*credit_balance_exhausted/);
   assert.equal(await readFile(path.join(root, 'trace.jsonl'), 'utf8'), stdout);

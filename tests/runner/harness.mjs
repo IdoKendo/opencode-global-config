@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -137,14 +137,35 @@ export async function assertImplementationUnchanged(world) {
   }
 }
 
+export async function runModel(auth, model, args, { cwd, env, timeout }) {
+  const live = { ...env };
+  if (auth === 'api-key') {
+    assert.ok(process.env.OPENAI_API_KEY?.trim(), 'Set OPENAI_API_KEY for --auth api-key');
+    live.OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+  } else {
+    assert.equal(auth, 'subscription');
+    assert.match(model, /^openai\/[\w.-]+(?:#[\w.-]+)?$/, 'Subscription mode requires an OpenAI model');
+    assert.ok(!process.env.CI && !process.env.GITHUB_ACTIONS, 'CI requires --auth api-key');
+    delete live.OPENAI_API_KEY;
+    // Only inference uses the local OpenCode login store. Check it before each invocation.
+    live.XDG_DATA_HOME = process.env.XDG_DATA_HOME || path.join(homedir(), '.local/share');
+    const accounts = await command('opencode', ['auth', 'list', '--standalone', '--format', 'json'],
+      { cwd, env: live });
+    assert.equal(accounts.code, 0, 'Could not verify OpenCode subscription auth');
+    const connections = JSON.parse(accounts.stdout).find(item => item.id === 'openai')?.connections;
+    assert.ok(connections?.length && connections.every(c => c.type === 'credential' && c.method === 'oauth'),
+      'Subscription mode requires only ChatGPT OAuth logins for OpenAI. Check `opencode auth list`.');
+  }
+  return command('opencode', ['run', '--standalone', '--archived', '--format', 'json', '--model', model, ...args],
+    { cwd, env: live, timeout });
+}
+
 export async function runAgent(world) {
   let result;
   const receipts = path.join(world.root, 'executions.jsonl');
   try {
-    result = await command('opencode', ['run', '--standalone', '--auto', '--format', 'json',
-      '--model', world.model, world.scenario.prompt], {
-      cwd: world.workspace, env: { ...world.env, AGENT_TEST_RECEIPTS: receipts,
-        OPENAI_API_KEY: process.env.OPENAI_API_KEY },
+    result = await runModel(world.auth, world.model, ['--auto', world.scenario.prompt], {
+      cwd: world.workspace, env: { ...world.env, AGENT_TEST_RECEIPTS: receipts },
       timeout: world.timeout,
     });
   } catch (error) {

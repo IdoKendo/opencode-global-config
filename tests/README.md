@@ -8,7 +8,7 @@ tests of repository tools.
 ## Run locally
 
 Use a Git checkout, Node.js 26, Python 3.9 or later, Bash and OpenCode 2.5.0.
-Run `npm ci`. Only live inference requires `OPENAI_API_KEY`. The default model
+Run `npm ci`. The default model
 is `openai/gpt-6.3-astra`. Set `AGENT_TEST_MODEL` to try another OpenAI model.
 Compare results for each model separately.
 
@@ -23,7 +23,7 @@ npm run eval:behavior -- --preflight           # Prepare each full profile witho
 npm run eval:behavior                          # Three full-profile attempts per case
 npm run eval:behavior -- atomic-code-changes/follow-up
 npm run eval:value                             # Paired comparisons (alias for eval:skills)
-npm run eval:skills                            # Active comparisons (also used by CI)
+npm run eval:skills                            # Active comparisons
 npm run eval:skills -- review-change           # Active comparisons for one skill
 npm run eval:skills -- review-change/hidden-diff
 npm run eval:skills -- --experimental          # Experimental comparisons only
@@ -35,10 +35,30 @@ Listing makes no model calls. The run count covers task executions. Each rubric
 adds one blind grading call per comparison, unless you specify `--manual`.
 Only `active` comparisons run by default in value mode.
 
+## Authentication
+
+Local live runs default to `--auth subscription`. Connect OpenAI in OpenCode
+with **Sign in with ChatGPT**. This uses your plan allowance. The runner
+ignores `OPENAI_API_KEY` and checks for OAuth-only OpenAI connections before
+each agent and judge call. Missing or mixed logins stop the run. There is no
+fallback to API billing.
+
+```sh
+npm run eval:value -- test-audit/preference
+npm run eval:behavior -- --auth subscription agents/shift
+# Billed API usage; set OPENAI_API_KEY in the environment first.
+npm run eval:value -- --auth api-key test-audit/preference
+```
+
+CI requires `--auth api-key`. The manual workflow supplies it explicitly.
+Listing, preflight, offline controls and rescoring do not require credentials.
+
 ## Portable profile
 
-Every attempt and judge gets a fresh home, configuration, data, cache and state
-directory. Runs consume no prior sessions, saved logins or previous reports.
+Every attempt and judge gets a fresh home, configuration, cache and state
+directory. API-key runs also use isolated data directories. Subscription
+inference uses the local OpenCode data directory for saved logins and stores
+archived sessions there. Each call starts a new session.
 The agent uses the working copies of `AGENTS.md` and Git-tracked files under
 `skills/`, `agents/` and `commands/`. The runner keeps portable permissions from
 `opencode.json`, replacing web and external-directory access with denials.

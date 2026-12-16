@@ -10,7 +10,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:1em}
 .pass{color:#146441}.fail,.error,.unknown{color:#a21b12}a{color:#1659a0}
 </style>
 <h1>Skill evaluations: {{status}}</h1>
-<p>{{model}} · {{mode}} · {{rows.length}} of {{planned}} runs.</p>
+<p>{{model}} · {{mode}} · {{#if auth}}{{auth}} · {{/if}}{{rows.length}} of {{planned}} runs.</p>
 {{#each notes}}<p>{{this}}</p>{{/each}}
 {{#if outcomes.length}}
 <h2>Full-profile behavior</h2>

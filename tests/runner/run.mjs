@@ -11,7 +11,7 @@ import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
 
 const { values, positionals } = parseArgs({
-  options: { paired: { type: 'boolean' }, behavior: { type: 'boolean' }, preflight: { type: 'boolean' },
+  options: { auth: { type: 'string' }, paired: { type: 'boolean' }, behavior: { type: 'boolean' }, preflight: { type: 'boolean' },
     experimental: { type: 'boolean' }, all: { type: 'boolean' }, manual: { type: 'boolean' },
     list: { type: 'boolean' }, score: { type: 'string' }, replay: { type: 'string' } },
   allowPositionals: true,
@@ -20,6 +20,8 @@ const behavior = values.behavior;
 if (behavior) assert.ok(!values.paired && !values.replay && !values.experimental && !values.all && !values.manual,
   'Use --behavior only with case selectors, --list or --preflight');
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
+if (values.auth !== undefined) assert.ok(['subscription', 'api-key'].includes(values.auth), 'Use --auth subscription or --auth api-key');
+const auth = saved ? saved.auth : values.preflight ? undefined : values.auth ?? 'subscription';
 if (saved) assert.ok(Object.keys(values).length === 1 && !positionals.length,
   'Use --score with the run directory only');
 if (values.all) assert.ok(values.list && !values.experimental, 'Use --all with --list only');
@@ -48,7 +50,7 @@ if (!saved) {
     if (item.title) console.log(`    ${item.title}`);
   }
   if (values.list) process.exit(0);
-  if (!values.preflight) assert.ok(process.env.OPENAI_API_KEY, 'Set OPENAI_API_KEY for isolated live evaluations');
+  if (auth === 'api-key') assert.ok(process.env.OPENAI_API_KEY?.trim(), 'Set OPENAI_API_KEY for --auth api-key');
   if (values.replay) assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set a private AGENT_TEST_ARTIFACTS directory');
 }
 const root = path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/skill-evals');
@@ -56,14 +58,14 @@ await mkdir(root, { recursive: true });
 const blind = cases.some(item => item.rubric);
 const output = values.score ?? await mkdtemp(path.join(root, `replay-${mode}-`));
 const render = Handlebars.compile(await readFile(new URL('report.hbs', import.meta.url), 'utf8'));
-console.log(`${mode} · ${model} · ${output}`);
+console.log(`${mode} · ${model} · ${auth ?? 'offline'} · ${output}`);
 
 async function run(scenario, arm, attempt) {
   const { id, skill } = scenario;
   const dir = `${id.replaceAll('/', '--')}-${attempt}-${arm}`;
   const removed = arm === 'without' && !scenario.section && !scenario.contrast ? skill : undefined;
   const omitSection = arm === 'without' ? scenario.section : undefined;
-  const world = { artifact: path.join(output, dir), model };
+  const world = { artifact: path.join(output, dir), model, auth };
   const row = { id, skill, dir, arm, attempt, task: 'unknown', status: 'error', results: [] };
   if (scenario.contrast) row.contrast = true;
   let stage = 'setup';
@@ -143,13 +145,13 @@ if (saved) {
 } else if (blind && rows.some(row => row.status === 'pending')) {
   const sheet = await blindSheet(output, rows, tasks);
   const run = path.basename(output);
-  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, planned, tasks, rows }));
+  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, auth, planned, tasks, rows }));
   await writeFile(path.join(output, 'answers.json'), JSON.stringify({ run, sheet }, null, 2));
   if (values.manual || values.replay) {
     console.log(`Pending blind review: ${output}/answers.json`);
     process.exit(1);
   }
-  const verdicts = await gradeSheet(sheet, model);
+  const verdicts = await gradeSheet(sheet, model, auth);
   applyVerdicts(rows, verdicts);
   await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts }, null, 2));
 }
@@ -163,7 +165,7 @@ const blocked = changed || rows.length !== planned
   || (mode === 'paired' && tasks.some(({ id }) => !valuePasses(byKey, id)))
   || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
-const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
+const report = { mode, model, auth, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
   status: blocked ? 'blocked' : 'complete', notes: [] };
 if (changed) {
   report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');
