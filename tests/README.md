@@ -116,7 +116,7 @@ defines `coverage-table` and `evidence-only`. Omit `variant` for a single compar
     {
       "status": "experimental",
       "title": "Identify an unresolved contract conflict",
-      "without": { "instruction": "requirements-uncertainty" },
+      "without": { "instruction": "requirements-uncertainty", "startsWith": "If sources conflict," },
       "rubric": "Cite the two incompatible units. Ask which contract governs before prescribing a conversion."
     }
   ]
@@ -127,8 +127,8 @@ Choose the comparison:
 
 - **Whole skill:** Omit `without` and `with`. Only the control loses the skill.
   For [AGENTS.md guidance](evals/agents/shift/), set `section` to a level-two heading instead.
-- **Existing instruction:** Use `without.instruction` to name a unique block in
-  `SKILL.md` delimited by `<!-- eval:name -->` and `<!-- /eval -->`. Only the
+- **Existing instruction:** Use `without.instruction` as the report label and
+  `without.startsWith` to select exactly one paragraph in `SKILL.md`. Only the
   control loses that block. Both arms must load the skill.
 - **Proposal:** Use `with.append` to add a paragraph only to the candidate's
   isolated skill copy. [Receipt release](evals/review-change/receipt-release/)

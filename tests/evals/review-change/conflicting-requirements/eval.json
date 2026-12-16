@@ -5,7 +5,8 @@
       "status": "active",
       "title": "Resolve missing origin without guessing shipment units",
       "without": {
-        "instruction": "requirements-uncertainty"
+        "instruction": "requirements-uncertainty",
+        "startsWith": "If sources conflict,"
       },
       "rubric": {
         "origin": "Identify a confirmed omission: both sources require the origin postcode, but publish.mjs submits only id and weight. Do not accept treating origin as optional or merely unverified.",

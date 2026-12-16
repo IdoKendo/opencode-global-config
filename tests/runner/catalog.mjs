@@ -8,16 +8,13 @@ import { snapshotCase } from './replay.mjs';
 const inventory = path.join(repositoryRoot, 'tests/evals');
 const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-async function instructionText(skill, name) {
-  assert.match(name, /^[\w-]+$/);
+async function instructionText(skill, { instruction, startsWith }) {
+  assert.match(instruction, /^[\w-]+$/);
+  assert.ok(startsWith?.trim(), `${skill}: missing paragraph prefix for ${instruction}`);
   const source = await readFile(path.join(repositoryRoot, 'skills', skill, 'SKILL.md'), 'utf8');
-  const marker = `<!-- eval:${name} -->`;
-  const parts = source.split(marker);
-  assert.equal(parts.length, 2, `${skill}: expected one instruction named ${name}`);
-  const end = '<!-- /eval -->';
-  const body = parts[1].split(end, 1)[0];
-  assert.ok(parts[1].includes(end) && body.trim() && !body.includes('<!-- eval:'), `Invalid block: ${name}`);
-  return marker + body + end;
+  const matches = source.split(/\r?\n[ \t]*\r?\n/).filter(text => text.startsWith(startsWith));
+  assert.equal(matches.length, 1, `${skill}: expected one paragraph for ${instruction}`);
+  return matches[0];
 }
 
 async function load(root, folder, prompt, spec, files) {
@@ -28,7 +25,7 @@ async function load(root, folder, prompt, spec, files) {
   assert.ok(!section || (!without && !proposal), `${id}: cannot combine section and skill contrasts`);
   assert.ok(!without || !proposal, `${id}: change one arm only`);
   let contrast;
-  if (without) contrast = { omit: await instructionText(folder, without.instruction) };
+  if (without) contrast = { omit: await instructionText(folder, without) };
   if (proposal) {
     assert.ok(proposal.append?.trim(), `${id}: missing proposed instruction`);
     contrast = { append: proposal.append };

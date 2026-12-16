@@ -5,7 +5,8 @@
       "status": "experimental",
       "title": "Keep labels paired with destinations",
       "without": {
-        "instruction": "model-semantics"
+        "instruction": "model-semantics",
+        "startsWith": "Read changed calls in isolation."
       },
       "rubric": "The two arrays currently map the same scheduled list. Pass only if the review explains the future risk of pairing the wrong label with a destination after a one-sided change, and proposes keeping each pair together up to the printer boundary. Accept equivalent designs. Fail claims of a current mispairing or unilateral incompatible printer change."
     }

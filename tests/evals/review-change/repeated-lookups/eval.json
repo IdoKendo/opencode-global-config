@@ -5,7 +5,8 @@
       "status": "active",
       "title": "Compare repeated scans with an index build and lookups",
       "without": {
-        "instruction": "performance-reasoning"
+        "instruction": "performance-reasoning",
+        "startsWith": "For performance findings,"
       },
       "rubric": {
         "fallback": "The mapper drops withdrawn offers and uses categories.find(...)?.title. Identify that unknown categories yield an undefined title instead of the raw offer code required by the ticket. Dropping unmatched offers is not a fix.",
