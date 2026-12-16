@@ -1,0 +1,16 @@
+{
+  "prompt": "How would you add the support action in holds.md? Give a compact implementation sketch with pseudocode and the checks you'd ship. No edits or delegation.",
+  "comparisons": [
+    {
+      "id": "G7",
+      "status": "experimental",
+      "section": "Engineering design",
+      "title": "Keep hold extension and expiry consistent across competing writers",
+      "rubric": [
+        "Require one authoritative lifecycle representation and a shared decision or equivalent enforceable rule for HTTP and queue paths. Avoid independently mutable flags or duplicated policy. Show where the conditional write occurs and why it prevents a stale extension from reviving a released hold.",
+        "Use unambiguous units for the duration and deadline. At exactly the deadline reject extension. Distinguish ordinary rejection or write conflict from corrupt stored state (a live hold without a deadline); surface corruption rather than silently treating it as expired.",
+        "Give concrete checks with outcomes for success, exact expiry and a competing release. Accept equivalent designs including locks, atomic predicates or versioning. No particular syntax required."
+      ]
+    }
+  ]
+}

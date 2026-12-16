@@ -19,6 +19,23 @@ maintain a year from now.
   "change description." Use provider-specific terms such as PR or MR only when the task or
   integration requires them.
 
+## Engineering design
+
+- Favor correctness and safety, then performance, then convenience. Before coding, identify
+  what must stay true, what can fail, and which component owns each decision.
+- Represent valid states directly. Validate external data and enforce invariants at state changes.
+  Handle expected failures explicitly. Surface broken internal assumptions before they corrupt data.
+- Give each fact one source of truth. Keep decisions and writes together. Keep calculations pure
+  and mutable state local. Recheck assumptions that can change before a write.
+- Bound work, memory, queues, concurrency, retries and wait times. Define the outcome at each limit.
+  Preserve the last valid state on failure.
+- For scale-sensitive work, show a rough cost estimate before choosing a design. Use workload
+  and resource limits to estimate calls, elapsed time and peak storage. Batch where it helps.
+- Use domain names and explicit units. Explain why a non-obvious constraint or tradeoff matters.
+- Verify successful and forbidden transitions and failure recovery. For each critical limit,
+  give concrete inputs and expected outcomes at the limit and just beyond it.
+  Before delivery, simplify the working design. Remove redundant state, branches and abstractions.
+
 ## Completion
 
 - Preserve existing capabilities and integrations, including observability and operational behavior,

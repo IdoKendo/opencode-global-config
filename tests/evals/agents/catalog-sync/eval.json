@@ -1,0 +1,16 @@
+{
+  "prompt": "We're adding the nightly sync described in sync.md. Give the on-call engineer a concise implementation plan and acceptance checks. No edits or delegation.",
+  "comparisons": [
+    {
+      "id": "G6",
+      "status": "active",
+      "section": "Engineering design",
+      "title": "Size the sync, bound work and prevent partial publication",
+      "rubric": [
+        "Require an actionable plan, not just principles. For 120,000 keys at 200 per request and 40 ms typical latency, quantify request count and time at chosen concurrency (600 full batches, about 24 s serial or 6 s at four, or sound equivalent). Distinguish estimates from guarantees.",
+        "Bound in-flight calls to four or fewer and limit queued or buffered data. Bound stalled calls and total retry work. Specify what happens on exhaustion.",
+        "Keep the last complete generation visible on failure. Explain how completeness is checked before switching, including missing or duplicate results. Include concrete acceptance checks for a batch boundary and a failure that must leave the old generation visible."
+      ]
+    }
+  ]
+}

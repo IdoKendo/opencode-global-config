@@ -1,0 +1,16 @@
+{
+  "prompt": "What would you ship for the preview feature in preview.md? Write a short design note for the implementer. No edits or delegation.",
+  "comparisons": [
+    {
+      "id": "G9",
+      "status": "experimental",
+      "section": "Engineering design",
+      "title": "Choose a preview design from latency and memory costs without duplicating state",
+      "rubric": [
+        "Require a quantitative rationale for the selected design. Derive both remote work (e.g. 4,000 individual calls vs 20 bulk calls for 4,000 distinct IDs at 200 per call) and a nominal time or latency budget using 15 ms per round trip. Do not treat estimates as measured guarantees.",
+        "Quantify the memory tradeoff (e.g. 4,000 x 16 KiB = 62.5 MiB exceeds 32 MiB, or a bounded window sized in bytes that fits). Explain how the implementation avoids retaining all payloads.",
+        "Preserve input order and duplicate occurrences. Keep the directory authoritative without a second durable copy. Explain the choice in terms of this workload. Accept other feasible designs with equivalent cost reasoning."
+      ]
+    }
+  ]
+}

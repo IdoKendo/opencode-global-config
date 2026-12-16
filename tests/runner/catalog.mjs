@@ -34,17 +34,19 @@ async function load(root, folder, prompt, spec, files) {
   }
   const rubric = Array.isArray(spec.rubric) ? spec.rubric.join('\n') : spec.rubric;
   const common = { id, skill, prompt, title, rubric, contrast };
-  if (!files.includes('grader.mjs')) {
-    return snapshotCase(root, {
-      ...common, baseline: files.includes('baseline') ? 'baseline' : undefined,
+  let grader;
+  if (files.includes('grader.mjs')) {
+    const { default: factory } = await import(pathToFileURL(path.join(root, 'grader.mjs')));
+    grader = await factory(spec);
+    grader.snapshot = path.join(root, 'fixture');
+  } else {
+    grader = await snapshotCase(root, {
+      ...common, skill: folder, baseline: files.includes('baseline') ? 'baseline' : undefined,
       staged: 'fixture', expected: files.includes('expected') ? 'expected' : 'fixture',
     });
   }
-  const { default: factory } = await import(pathToFileURL(path.join(root, 'grader.mjs')));
-  const grader = await factory(spec);
   return {
     ...grader, ...common, section, required: section ? [] : [skill], forbidden: [],
-    snapshot: path.join(root, 'fixture'),
   };
 }
 
