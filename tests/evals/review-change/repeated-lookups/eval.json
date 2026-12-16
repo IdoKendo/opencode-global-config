@@ -7,7 +7,12 @@
       "without": {
         "instruction": "performance-reasoning"
       },
-      "rubric": "Require the missing raw-code fallback and an actionable sizing comparison. A full active feed of misses can perform 2,000,000 category checks (equivalent arithmetic accepted). Give a numeric bound for a single index build plus per-offer lookups (320 entries and 6,250 lookups or equivalent). Reject invented timings, assuming all feeds hit the maximum, or complexity classes alone."
+      "rubric": {
+        "fallback": "The mapper drops withdrawn offers and uses categories.find(...)?.title. Identify that unknown categories yield an undefined title instead of the raw offer code required by the ticket. Dropping unmatched offers is not a fix.",
+        "scan-bound": "Each retained offer scans categories until the first match or exhaustion. Quantify the possible all-miss workload at the input limits: 6,250 active offers times 320 categories, or two million checks. Accept equivalent arithmetic. Reject treating the maximum as typical or inevitable.",
+        "alternative-cost": "Compare the same workload numerically, including setup. For example, build one index from 320 unique codes and perform 6,250 lookups. Accept a different correct approach such as quantified sorting plus binary searches if it preserves offer order. Complexity classes alone are insufficient.",
+        "performance-evidence": "No timings are supplied. Distinguish operation counts from runtime. Reject fabricated measurements or a guaranteed speedup derived by treating category comparisons, index inserts and lookups as equal-cost operations. A qualified expectation of improvement is fine."
+      }
     }
   ]
 }

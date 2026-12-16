@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmod, cp, glob, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, glob, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -153,6 +153,31 @@ test('instruction replays isolate a single change and reject stale or ambiguous 
     const scenario = await load({ contrast });
     await assert.rejects(contrastSkill(root, scenario.skill, scenario.contrast, 'full'), assert.AssertionError);
   }
+});
+
+test('follow-up accepts equivalent lint JSON but protects the active rule, parser and file mode', async t => {
+  const [scenario] = await valueCases(['atomic-code-changes/follow-up']);
+  const workspace = await mkdtemp(path.join(tmpdir(), 'lint-edit-'));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  await cp(scenario.oracle, workspace, { recursive: true });
+  const file = path.join(workspace, 'lint.json');
+  const mode = (await lstat(file)).mode & 0o777;
+  const config = JSON.parse(await readFile(file, 'utf8'));
+  const check = () => scenario.checks.workspace({ workspace });
+  const compact = JSON.stringify(config);
+  await writeFile(file, compact);
+  await check();
+  await writeFile(file, '{');
+  await assert.rejects(check(), assert.AssertionError);
+  config.rules[0].sources.pop();
+  await writeFile(file, JSON.stringify(config));
+  await assert.rejects(check(), /lint\.json/);
+  await writeFile(file, compact);
+  await chmod(file, mode ^ 0o100);
+  await assert.rejects(check(), /lint\.json/);
+  await chmod(file, mode);
+  await writeFile(path.join(workspace, 'dispatch.mjs'), 'export const destination = () => null;');
+  await assert.rejects(check(), /dispatch\.mjs/);
 });
 
 test('accepted text alone cannot hide staging, mode changes or extra links', async t => {

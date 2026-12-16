@@ -44,12 +44,13 @@ async function load(root, folder, prompt, spec, files) {
   const common = { id, skill, prompt, title, rubric, contrast };
   let grader;
   if (files.includes('grader.mjs')) {
+    assert.equal(spec.compareJson, undefined, `${id}: compareJson requires a snapshot grader`);
     const { default: factory } = await import(pathToFileURL(path.join(root, 'grader.mjs')));
     grader = await factory(spec);
     grader.snapshot = path.join(root, 'fixture');
   } else {
     grader = await snapshotCase(root, {
-      ...common, skill: folder, baseline: files.includes('baseline') ? 'baseline' : undefined,
+      ...common, skill: folder, compareJson: spec.compareJson, baseline: files.includes('baseline') ? 'baseline' : undefined,
       staged: 'fixture', expected: files.includes('expected') ? 'expected' : 'fixture',
     });
   }

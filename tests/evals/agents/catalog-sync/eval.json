@@ -7,12 +7,14 @@
       "title": "Size the sync, bound work and prevent partial publication",
       "rubric": {
         "workload-estimate": "Quantify requests and estimated time at chosen concurrency for 120,000 keys, 200 per request and 40 ms typical latency (600 batches, about 24 s serial or 6 s at four, or sound equivalent). Do not treat estimates as guarantees.",
-        "concurrency": "Limit in-flight calls to four or fewer.",
-        "buffering": "Explain how queued or buffered data stays bounded.",
-        "retry-budget": "Bound stalled calls and total retry work. Specify what happens on exhaustion.",
-        "completeness": "Explain how to check completeness before switching, accounting for missing and duplicate results.",
-        "publication": "Give an actionable publication plan that keeps the last complete generation visible on failure.",
-        "batch-boundary": "Include a concrete acceptance check at a batch boundary with the expected outcome.",
+        "concurrency": "Limit total in-flight supplier calls to four or fewer, including any retries.",
+        "buffering": "Explain how to limit queued and buffered work as the manifest streams. A worker limit alone need not bound the queue.",
+        "peak-storage": "Estimate peak storage for staging and in-memory work. Accept bounds in records, keys or batches: a complete draft needs 120,000 records alongside the live edition. No record size is supplied; do not require bytes.",
+        "retry-budget": "Bound stalls and total retry work and specify the outcome on exhaustion. Accept no retries or a shared deadline instead of a separate per-call timeout.",
+        "deadline": "The scheduler kills the job after 90 seconds. Account for this limit across attempts, backoff, validation and switching. Accept a safe abort with the old edition live, including relying on the scheduler if termination is safe. Reject plans that depend on running past 90 seconds or guarantee completion from typical latency.",
+        "completeness": "The immutable manifest has 120,000 distinct keys. Replies can be truncated or out of order. Explain how to verify the expected keys before switching; duplicate results must not mask omissions.",
+        "publication": "The store supports keyed draft writes and an atomic switch. Publish only a complete edition and preserve the last complete edition on failure. Accept other equally safe designs.",
+        "batch-boundary": "The supplier accepts 1–200 keys per call. Require concrete checks for 200 and 201 keys with expected outcomes. For batches of 200 this is one call versus two (200 + 1). Accept equivalent safe splits for a smaller chosen batch size.",
         "failure-recovery": "Include a concrete failure check verifying the old generation remains visible."
       }
     }

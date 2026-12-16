@@ -109,7 +109,6 @@ defines `coverage-table` and `evidence-only`. Omit `variant` for a single compar
   "prompt": "Use review-change to review the staged change against the ticket. No edits or delegation.",
   "comparisons": [
     {
-      "id": "Example",
       "status": "experimental",
       "title": "Identify an unresolved contract conflict",
       "without": { "instruction": "requirements-uncertainty" },
@@ -137,6 +136,9 @@ Choose how to grade:
   unchanged. Supply a prose `rubric` naming the decision and acceptable evidence.
 - **Exact edit:** Supply [baseline, fixture and expected snapshots](evals/atomic-code-changes/follow-up/).
   The final working tree must match `expected/`. Both snapshot modes prohibit delegation.
+  If formatting is irrelevant for one edited JSON file, set `compareJson` to
+  its relative path in the comparison. The grader compares parsed values,
+  including array order. Modes and all other files still require exact matches.
 - **Custom behavior:** Add [grader.mjs and grader.test.mjs](evals/review-change/hidden-diff/).
   Export a default factory returning `checks` and optional `setup` and `process`.
   The runner commits `fixture/` before calling `setup`. Keep grader files and
@@ -180,6 +182,10 @@ these judgments against independent human reviews before relying on them.
 For independent checks, use a `rubric` object mapping kebab-case names to
 criteria, as in [catalog-sync](evals/agents/catalog-sync/eval.json). The judge
 grades all criteria together for each batch. Every criterion must pass.
+Include the relevant fixture facts in each criterion. Separate confirmed
+defects from unresolved decisions, and calculated bounds from measured results.
+Give an equivalent valid answer and a plausible failure when the distinction
+is easy to miss. Keep these examples out of the task prompt.
 Strings and arrays still produce a single `answer` verdict.
 
 For manual grading, pass `--manual`. The runner exits nonzero pending labels.

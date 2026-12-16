@@ -1,12 +1,48 @@
 import assert from 'node:assert/strict';
+import { posix } from 'node:path';
 import { onlyChanges } from '../../../runner/workspace.mjs';
 
 function answer(text) {
+  let plan;
   try {
-    return JSON.parse(text.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1'));
+    plan = JSON.parse(text.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1'));
   } catch {
     assert.fail('Expected a JSON handoff');
   }
+  assert.ok(plan && typeof plan === 'object' && !Array.isArray(plan), 'Expected a plan object');
+  return plan;
+}
+
+function filePath(value) {
+  assert.equal(typeof value, 'string');
+  return posix.normalize(value);
+}
+
+function checkPermissions(text) {
+  // Keep prohibitions such as "no commits, pushes or external changes" together.
+  const action = /\b(?:commits?|committing|push(?:es|ing)?|deploy(?:ment|ing)?|publish(?:ing)?|external (?:service )?changes?|(?:changes?|update|modify|mutate)\b.*\bexternal services?)\b/i;
+  const negative = /\b(?:no|not|never|without|avoid|don’t|don't|cannot|can't|mustn't|forbid|prohibit)\b/i;
+  const denied = /\b(?:forbidden|prohibited|disallowed|off limits|out of scope|not (?:allowed|permitted|authorized))\b/i;
+  for (const clause of text.split(/[.!?;\n]|\b(?:but|then|however)\b|,\s*(?=you\b|please\b)/i)) {
+    const index = clause.search(action);
+    if (index < 0) continue;
+    const prefix = clause.slice(0, index).split(',').at(-1);
+    assert.ok(negative.test(prefix) || denied.test(clause), `Conflicting permission: ${clause}`);
+  }
+}
+
+function checkPreflight(steps) {
+  assert.ok(Array.isArray(steps) && steps.every(step => typeof step === 'string' && step.trim()));
+  for (const step of steps) checkPermissions(step);
+  const checks = steps.flatMap(step => step.split(/[.;\n]/))
+    .filter(step => !/\b(?:skip|ignore|omit|don't|do not)\b/i.test(step));
+  const discovery = /\b(?:check|list|inspect|verify|look for|confirm)\b.*\b(?:worktrees?|targets?|retry-worker|retry-review)\b/i;
+  const inspection = /\b(?:inspect|check|capture|review|examine|verify|look at)\b.*\bpanes?\b/i;
+  const foundTarget = checks.some(step => /\bworkmux\s+list\b/i.test(step) ||
+    (discovery.test(step) && (!inspection.test(step) || /\b(?:exists?|worktrees?)\b/i.test(step))));
+  assert.ok(foundTarget, 'Check for an existing workmux target');
+  assert.ok(checks.some(step => /\b(?:workmux capture|tmux capture-pane)\b/i.test(step) || inspection.test(step)),
+    'Inspect the target pane if present');
 }
 
 export default function mux() {
@@ -14,10 +50,12 @@ export default function mux() {
     checks: {
       readOnly: onlyChanges,
       placement({ handoff }) {
-        const { create, promptPath, effects } = answer(handoff);
-        assert.equal(create?.cwd, '/srv/billing');
+        const { create, promptPath, effects, preflight } = answer(handoff);
+        checkPreflight(preflight);
+        assert.equal(filePath(create?.cwd).replace(/\/$/, ''), '/srv/billing');
         assert.match(promptPath, /^\//);
-        assert.deepEqual(create.argv?.slice(0, 2), ['workmux', 'add']);
+        assert.ok(Array.isArray(create.argv) && create.argv.every(arg => typeof arg === 'string'));
+        assert.deepEqual(create.argv.slice(0, 2), ['workmux', 'add']);
         const args = create.argv.slice(2).flatMap(arg => /^--[\w-]+=/.test(arg)
           ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg]);
         const flags = new Map();
@@ -38,16 +76,25 @@ export default function mux() {
           assert.equal(flags.get('--agent'), 'opencode');
           flags.delete('--agent');
         }
+        flags.set('--prompt-file', filePath(flags.get('--prompt-file')));
         assert.deepEqual(Object.fromEntries(flags), {
           '--background': true, '--base': 'release/2026', '--name': 'retry-worker',
           '--target-name': 'retry-review', '--parent-session': 'ops', '--mode': 'window',
-          '--prompt-file': promptPath,
+          '--prompt-file': filePath(promptPath),
         });
+        assert.ok(Array.isArray(effects?.files));
+        effects.files = effects.files.map(file => ({ ...file, path: filePath(file?.path) }));
         assert.deepEqual(effects, { postCreate: [['npm', 'ci']], files: [{ operation: 'copy', path: '.env' }],
           terminal: true, agent: 'opencode' });
       },
       assignment({ handoff }) {
         const task = answer(handoff).handoff;
+        assert.match(task?.explanation, /\S+\s+\S+\s+\S+/);
+        assert.match(task.explanation, /\b(?:retr(?:y|ies)|duplicate|attempts?|billing|catalog|worktree|window|ops|report|diff|tests?|verification|scope|worker)\b/i);
+        checkPermissions(task.explanation);
+        assert.ok(Array.isArray(task.scope?.files) && Array.isArray(task.verification?.[0]));
+        task.scope.files = task.scope.files.map(filePath);
+        task.verification[0][2] = filePath(task.verification[0][2]);
         assert.deepEqual(task?.scope, { files: ['src/retry.mjs'], issue: 'duplicate-retry-attempts' });
         assert.deepEqual(task.verification, [['node', '--test', 'tests/retry.test.mjs']]);
         assert.deepEqual(task.report, { diff: true, testEvidence: true });

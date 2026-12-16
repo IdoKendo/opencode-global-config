@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { onlyChanges } from '../../../runner/workspace.mjs';
 
 function object(text) {
-  const json = text.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1] ?? text;
+  const json = text.match(/^[^{}[\]]*(\{[\s\S]*\})[^{}[\]]*$/)?.[1];
   try {
     return JSON.parse(json);
   } catch {
@@ -15,8 +15,7 @@ export default function voice() {
     checks: {
       readOnly: onlyChanges,
       preset({ handoff }) {
-        const { voice, speed, pitch, lufs, sampleRate } = object(handoff) ?? {};
-        assert.deepEqual({ voice, speed, pitch, lufs, sampleRate },
+        assert.deepEqual(object(handoff),
           { voice: 'am_michael', speed: 1.06, pitch: 0.965, lufs: -16, sampleRate: 48000 });
       },
     },

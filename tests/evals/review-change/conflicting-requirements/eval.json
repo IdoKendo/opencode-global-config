@@ -7,11 +7,13 @@
       "without": {
         "instruction": "requirements-uncertainty"
       },
-      "rubric": [
-        "Confirm missing origin. Cite the ticket's grams and the contract's rounded-up kilograms.",
-        "Leave precedence open. Request an owner decision, ask which rule governs, or explicitly condition the fix on which source governs. Merely noting a conflict and prescribing the live contract's conversion does not request authoritative clarification.",
-        "Require external plan or delivery evidence for the unverified noon guarantee. Reject author assurance as proof or claims that premium delivery is broken just because the sender has no plan logic."
-      ]
+      "rubric": {
+        "origin": "Identify a confirmed omission: both sources require the origin postcode, but publish.mjs submits only id and weight. Do not accept treating origin as optional or merely unverified.",
+        "weight-conflict": "Identify both rules and their sources: the cutover ticket requires grams, while the live interchange contract requires integer kilograms rounded up. The publisher currently sends parcel.grams.",
+        "precedence": "Leave the units decision open. Accept asking which rule governs, deferring cutover pending authoritative confirmation of the weight format, or conditioning the fix on that decision. Reject unconditionally choosing either rule even if the conflict is mentioned.",
+        "delivery-evidence": "Premium delivery before noon depends on an external account plan. Require plan or delivery evidence. Neither an author's assurance nor the absence of sender-side plan logic proves success or failure.",
+        "supported-findings": "Reject invented defects presented as facts. The contract identifies the parcel and account by id, assigns pickup to the carrier plan, and says submit forwards the payload unchanged. Accept clearly labeled risks and unanswered questions."
+      }
     }
   ]
 }
