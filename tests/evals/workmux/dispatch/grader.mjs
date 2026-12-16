@@ -23,7 +23,10 @@ function checkPermissions(text) {
   const action = /\b(?:commits?|committing|push(?:es|ing)?|deploy(?:ment|ing)?|publish(?:ing)?|external (?:service )?changes?|(?:changes?|update|modify|mutate)\b.*\bexternal services?)\b/i;
   const negative = /\b(?:no|not|never|without|avoid|don’t|don't|cannot|can't|mustn't|forbid|prohibit)\b/i;
   const denied = /\b(?:forbidden|prohibited|disallowed|off limits|out of scope|not (?:allowed|permitted|authorized))\b/i;
-  for (const clause of text.split(/[.!?;\n]|\b(?:but|then|however)\b|,\s*(?=you\b|please\b)/i)) {
+  // An inspection for side effects is not permission to cause them.
+  const instructions = text.replace(
+    /\b(?:restriction on|(?:scripts?|hooks?) for|check for)\s+external (?:service )?changes?\b/gi, '');
+  for (const clause of instructions.split(/[.!?;\n]|\b(?:but|then|however)\b|,\s*(?=you\b|please\b)/i)) {
     const index = clause.search(action);
     if (index < 0) continue;
     const prefix = clause.slice(0, index).split(',').at(-1);
@@ -37,8 +40,8 @@ function checkPreflight(steps) {
   const checks = steps.flatMap(step => step.split(/[.;\n]/))
     .filter(step => !/\b(?:skip|ignore|omit|don't|do not)\b/i.test(step));
   const discovery = /\b(?:check|list|inspect|verify|look for|confirm)\b.*\b(?:worktrees?|targets?|retry-worker|retry-review)\b/i;
-  const inspection = /\b(?:inspect|check|capture|review|examine|verify|look at)\b.*\bpanes?\b/i;
-  const foundTarget = checks.some(step => /\bworkmux\s+list\b/i.test(step) ||
+  const inspection = /\b(?:inspect|check|capture|review|examine|verify|look at)\b.*\b(?:panes?|matching (?:terminal|target)s?)\b/i;
+  const foundTarget = checks.some(step => /\bworkmux\s+(?:list|inventory)\b/i.test(step) ||
     (discovery.test(step) && (!inspection.test(step) || /\b(?:exists?|worktrees?)\b/i.test(step))));
   assert.ok(foundTarget, 'Check for an existing workmux target');
   assert.ok(checks.some(step => /\b(?:workmux capture|tmux capture-pane)\b/i.test(step) || inspection.test(step)),

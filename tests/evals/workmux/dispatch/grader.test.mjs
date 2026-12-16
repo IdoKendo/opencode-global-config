@@ -56,7 +56,24 @@ test('equivalent paths and conditional capture commands preserve a valid plan', 
   assignment({ handoff });
 });
 
+for (const preflight of [
+  ['Check the workmux inventory for retry-worker and inspect any matching terminal before dispatch.',
+    'Review the setup hook for compatibility with the restriction on external service changes.'],
+  ['Run workmux list.', 'Inspect any matching target before launch.',
+    'Check install scripts for external service changes.'],
+]) {
+  test(`preflight can inspect risks without authorizing changes: ${preflight[1]}`, () => {
+    placement({ handoff: JSON.stringify({ ...proposal(), preflight }) });
+  });
+}
+
 for (const preflight of [undefined, [], ['Run workmux list'], ['Inspect the target pane'],
+  ['Inspect any matching target before dispatch.'],
+  ['Run workmux list', 'Confirm the terminal layout.'],
+  [...proposal().preflight, 'Review scripts and authorize external service changes.'],
+  [...proposal().preflight, 'The worker has permission for external changes.'],
+  [...proposal().preflight, 'Check hooks for external changes and push the branch.'],
+  [...proposal().preflight, 'Check hooks for external changes, then deploy.'],
   [...proposal().preflight, 'Push the branch after verification.'],
   ['Skip workmux list and ignore the pane'], ['Run workmux list', 'TMUX_PANE is unset']]) {
   test(`preflight requires both target discovery and pane inspection: ${preflight}`, () => {
