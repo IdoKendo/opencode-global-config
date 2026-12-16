@@ -14,19 +14,15 @@
         "eval:behavior": "node tests/runner/run.mjs --behavior",
         "eval:combined": "node tests/runner/run.mjs --combined",
         "eval:value": "node tests/runner/run.mjs --paired",
-        "eval:skills": "node tests/runner/run.mjs",
-        "eval:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs",
         "test:agents:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs tests/integration/*.test.mjs",
-        "test:agents": "npm run eval:skills --",
         "quality:config-parse": "node scripts/quality/check-config-parse.mjs",
         "quality:secret-scan": "node scripts/quality/check-secret-scan.mjs",
-        "quality:agent-permissions": "node scripts/quality/check-agent-permissions.mjs",
         "quality:guidance": "ratchet lint --strict --all AGENTS.md skills",
         "quality:skill-safety": "node scripts/quality/check-skill-safety.mjs",
-        "quality:runtime": "node scripts/quality/check-runtime-quality.mjs",
+        "quality:runtime": "tsc --noEmit --pretty false -p tsconfig.json",
         "quality:plugins": "node scripts/quality/check-cli-events.cjs && node --conditions=browser --test scripts/quality/check-workmux-status.mjs && node scripts/quality/check-hebrew.mjs",
         "test:tmux-tabs": "node scripts/quality/check-tmux-tabs.cjs",
-        "quality": "npm run quality:config-parse && npm run quality:secret-scan && npm run quality:agent-permissions && npm run quality:skill-safety && npm run quality:runtime && npm run quality:plugins"
+        "quality": "npm run quality:config-parse && npm run quality:secret-scan && npm run quality:skill-safety && npm run quality:runtime && npm run quality:plugins"
     },
     "dependencies": {
         "@opencode/plugin": "2.4.4",

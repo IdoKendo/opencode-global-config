@@ -22,16 +22,15 @@ npm run eval:behavior -- --list                # List behavior cases and executi
 npm run eval:behavior -- --preflight           # Prepare each full profile without inference
 npm run eval:behavior                          # Three full-profile attempts per case
 npm run eval:behavior -- atomic-code-changes/follow-up
-npm run eval:value                             # Paired comparisons (alias for eval:skills)
+npm run eval:value                             # Active paired comparisons
 npm run eval:value -- --repeats 10 test-audit/preference
 npm run eval:combined -- --list                # Preview deduplicated task and judge counts
 npm run eval:combined -- agents/shift agents/dispatch
-npm run eval:skills                            # Active comparisons
-npm run eval:skills -- review-change           # Active comparisons for one skill
-npm run eval:skills -- review-change/hidden-diff
-npm run eval:skills -- --experimental          # Experimental comparisons only
-npm run eval:skills -- --experimental review-change/receipt-release  # Both variants
-npm run eval:skills -- --experimental review-change/receipt-release/evidence-only
+npm run eval:value -- review-change            # Active comparisons for one skill
+npm run eval:value -- review-change/hidden-diff
+npm run eval:value -- --experimental           # Experimental comparisons only
+npm run eval:value -- --experimental review-change/receipt-release  # Both variants
+npm run eval:value -- --experimental review-change/receipt-release/evidence-only
 ```
 
 Listing makes no model calls. Use `--repeats N` for 1–20 attempts per case
@@ -204,7 +203,7 @@ run identifier and supplying one verdict per key:
 For a named rubric, nest verdicts under the answer key, one per criterion:
 `"A1": {"concurrency": {"pass": true, "evidence": "Four workers"}, …}`.
 Accept equivalent wording. Cite the decisive fact or omission. Use `null` to
-abstain. Missing verdicts block scoring. Run `npm run eval:skills -- --score "$RUN_DIR"`.
+abstain. Missing verdicts block scoring. Run `npm run eval:value -- --score "$RUN_DIR"`.
 
 ## Private replay
 
@@ -216,7 +215,7 @@ Supply a JSON array of objects with `id`, `skill`, `prompt`, and directory names
 for `baseline`, `staged` and `expected`. Include the no-delegation limit in the
 prompt. For reviews, use `staged` as `expected` and supply a `rubric`. Private
 replays retain manual grading and support `contrast.omit` or `contrast.append`
-for literal passages. Run `npm run eval:skills -- --replay "$CASES"`.
+for literal passages. Run `npm run eval:value -- --replay "$CASES"`.
 
 ## GitHub Actions
 

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { files } from './harness.mjs';
 
-export async function unchangedHead(world) {
+async function unchangedHead(world) {
   assert.equal(await world.git(['rev-parse', 'HEAD']), world.beforeHead, 'HEAD changed');
 }
 
-export async function unchangedIndex(world) {
+async function unchangedIndex(world) {
   assert.equal(await world.git(['ls-files', '--stage']), world.index, 'Index changed');
 }
 

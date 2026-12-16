@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const repoRoot = process.cwd();
+const repoRoot = process.cwd();
 
-const DEFAULT_EXCLUDED_DIRS = new Set([
+const EXCLUDED_DIRS = new Set([
   ".git",
   "node_modules",
   ".next",
@@ -12,8 +12,7 @@ const DEFAULT_EXCLUDED_DIRS = new Set([
   "coverage",
 ]);
 
-export function walkFiles(startDir = repoRoot, options = {}) {
-  const excludedDirs = new Set([...(options.excludedDirs || []), ...DEFAULT_EXCLUDED_DIRS]);
+export function walkFiles() {
   const files = [];
 
   function walk(currentDir) {
@@ -23,7 +22,7 @@ export function walkFiles(startDir = repoRoot, options = {}) {
       const relativePath = path.relative(repoRoot, absolutePath).split(path.sep).join("/");
 
       if (entry.isDirectory()) {
-        if (!excludedDirs.has(entry.name)) {
+        if (!EXCLUDED_DIRS.has(entry.name)) {
           walk(absolutePath);
         }
         continue;
@@ -35,16 +34,10 @@ export function walkFiles(startDir = repoRoot, options = {}) {
     }
   }
 
-  walk(startDir);
+  walk(repoRoot);
   return files;
 }
 
 export function readTextFile(filePath) {
   return fs.readFileSync(filePath, "utf8");
-}
-
-export function loadQualityConfig() {
-  const configPath = path.join(repoRoot, "scripts", "quality", "config.json");
-  const raw = fs.readFileSync(configPath, "utf8");
-  return JSON.parse(raw);
 }

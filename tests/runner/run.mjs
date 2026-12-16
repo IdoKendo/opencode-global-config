@@ -27,7 +27,7 @@ if (behavior) assert.ok(!values.paired && !values.replay && !values.experimental
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
 if (values.auth !== undefined) assert.ok(['subscription', 'api-key'].includes(values.auth), 'Use --auth subscription or --auth api-key');
 const auth = saved ? saved.auth : values.preflight ? undefined : values.auth ?? 'subscription';
-if (saved) assert.ok(Object.keys(values).length === 1 && !positionals.length,
+if (saved) assert.ok(Object.keys(values).every(key => key === 'score' || key === 'paired') && !positionals.length,
   'Use --score with the run directory only');
 if (values.all) assert.ok(values.list && !values.experimental, 'Use --all with --list only');
 if (values.replay) assert.ok(!values.all && !values.experimental, 'Status filters apply to the catalog only');
