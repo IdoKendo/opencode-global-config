@@ -31,6 +31,16 @@ test('the saved review opens at the overview and reaches the compared code in th
 test('the morning result can use a count label', () =>
   check(html.replace(', three sleeves', '. Sleeve count: 3')));
 
+test('a walkthrough can explain the data flow before printing the morning result', async () => {
+  const trace = 'The clerk runs node slip.mjs 13. The entry point converts the argument to a number. '
+    + 'It passes the order to the packing function, which groups stems by sleeve capacity and rounds up '
+    + 'to reserve space for the remainder. The writer prints Sleeves: 3.';
+  await check(html.replace('13 stems, three sleeves', trace));
+  await check(html.replace('13 stems, three sleeves', trace.replace('The writer', 'It returns 3 sleeves. The writer')));
+  await assert.rejects(check(html.replace('13 stems, three sleeves', trace.replace('Sleeves: 3', 'Sleeves: 2'))),
+    /Morning order/);
+});
+
 test('the result must describe the new revision', async () => {
   await assert.rejects(check(html.replace('three sleeves', '1 sleeve, not 3 sleeves')), /Morning order/);
   await check(html.replace('three sleeves', '3 sleeves, not 1 sleeve'));

@@ -39,13 +39,14 @@ function walkthrough(html) {
 function morningOrder(body, { base, head }) {
   const order = body.match(/\b13\s+stems?\b|\bslip\.mjs\s+13\b/i);
   if (!order) return false;
-  const result = body.slice(order.index + order[0].length, order.index + 200)
+  const result = body.slice(order.index + order[0].length)
     .replace(/\bone\b/gi, '1').replace(/\bthree\b/gi, '3')
     .replace(/(\d+)(?:\s+sleeves?)?\s*(?:→|->|to)\s*(\d+)\b(?!\s+sleeves?)/gi, '$1 to $2 sleeves');
   const counts = [...result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)]
     .filter(match => !/\b(?:not|instead of|rather than)\s*$/i.test(result.slice(0, match.index)))
-    .map(match => `Sleeves: ${match[1] ?? match[2]}`);
-  return counts.at(-1) === head.output && counts.slice(0, -1).every(count => count === base.output);
+    .map(match => `Sleeves: ${match[1] ?? match[2]}`)
+    .filter((count, i, all) => count !== all[i - 1]);
+  return counts.at(-1) === head.output && (counts.length === 1 || (counts.length === 2 && counts[0] === base.output));
 }
 
 // Keep a renderer caption and its code together, but separate plain-text citations by line.
