@@ -2,31 +2,35 @@ name: Agent Evaluation
 on:
   workflow_dispatch:
     inputs:
+      suite:
+        description: Evaluation suite
+        type: choice
+        required: true
+        default: value
+        options:
+          - value
+          - behavior
       model:
         description: OpenAI model reference (openai/...)
         required: true
         default: openai/gpt-6.3-astra
         type: string
-  push:
-    branches:
-      - main
 permissions:
   contents: read
 concurrency:
-  group: agent-evaluation
+  group: agent-evaluation-${{ inputs.suite }}
   cancel-in-progress: false
 jobs:
   evaluate:
-    name: Skill value (three pairs per case)
-    # Enable automatic runs after adding the model credential.
-    if: github.event_name == 'workflow_dispatch' || vars.AGENT_TEST_LIVE_ENABLED == 'true'
+    name: Evaluate ${{ inputs.suite }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     defaults:
       run:
         shell: bash
     env:
-      AGENT_TEST_MODEL: ${{ inputs.model || vars.AGENT_TEST_MODEL || 'openai/gpt-6.3-astra' }}
+      AGENT_TEST_SUITE: ${{ inputs.suite }}
+      AGENT_TEST_MODEL: ${{ inputs.model }}
       AGENT_TEST_TIMEOUT_MS: "180000"
     steps:
       - name: Checkout committed setup
@@ -43,12 +47,12 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/opencode-cli" --no-audit --no-fund @opencode/cli@2.5.0
           echo "$RUNNER_TEMP/opencode-cli/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Verify OpenCode and list value cases
+      - name: Verify OpenCode and list selected cases
         run: |
           test "$(opencode --version)" = "opencode v2.5.0"
           node scripts/quality/skill-evaluation-report.mjs --validate-model
-          npm run eval:list
-      - name: Require at least one win and three candidate passes per case
+          npm run "eval:$AGENT_TEST_SUITE" -- --list
+      - name: Run selected suite
         id: evaluation
         timeout-minutes: 170
         env:
@@ -60,8 +64,8 @@ jobs:
             echo '::error::Set the OPENAI_API_KEY repository Actions secret.'
             exit 1
           fi
-          npm run eval:skills >/dev/null 2>&1
-      - name: Publish only case IDs and comparison outcomes
+          npm run "eval:$AGENT_TEST_SUITE" >/dev/null 2>&1
+      - name: Publish outcomes and predefined failed checks
         if: always() && steps.evaluation.outcome != 'skipped'
         env:
           EVALUATION_OUTCOME: ${{ steps.evaluation.outcome }}

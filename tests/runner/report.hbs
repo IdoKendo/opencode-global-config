@@ -38,7 +38,7 @@ A completed run does not qualify a skill.</p>
 <h2>What each case tests</h2>
 {{#each tasks}}
 <details><summary>{{id}} · {{skill}}{{#if title}} · {{title}}{{/if}}</summary><pre>{{prompt}}</pre>
-{{#if rubric}}<p>Answer criterion: {{rubric}}</p>{{/if}}</details>
+{{#if rubric}}{{#each rubric}}<p><b>{{@key}}</b>: {{this}}</p>{{else}}<p>Answer criterion: {{rubric}}</p>{{/each}}{{/if}}</details>
 {{/each}}
 {{/if}}
 <h2>Runs</h2>

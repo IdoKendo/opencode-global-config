@@ -27,8 +27,14 @@ export async function grade(world, removed) {
   for (const [name, evaluate] of Object.entries(checks)) {
     await check(world.scenario.process?.includes(name) ? 'process' : 'task', name, evaluate);
   }
-  if (world.scenario.rubric) results.push({ kind: 'task', name: 'answer', status: 'pending' });
+  for (const name of rubricNames(world.scenario.rubric)) {
+    results.push({ kind: 'task', name, status: 'pending' });
+  }
   return verdict(results);
+}
+
+export function rubricNames(rubric) {
+  return typeof rubric === 'string' ? ['answer'] : Object.keys(rubric ?? {});
 }
 
 export function verdict(results) {

@@ -34,6 +34,13 @@ async function load(root, folder, prompt, spec, files) {
     contrast = { append: proposal.append };
   }
   const rubric = Array.isArray(spec.rubric) ? spec.rubric.join('\n') : spec.rubric;
+  if (rubric !== undefined && typeof rubric !== 'string') {
+    assert.ok(rubric && Object.keys(rubric).length, `${id}: empty rubric`);
+    for (const [name, criterion] of Object.entries(rubric)) {
+      assert.match(name, kebab);
+      assert.ok(typeof criterion === 'string' && criterion.trim(), `${id}: invalid criterion ${name}`);
+    }
+  }
   const common = { id, skill, prompt, title, rubric, contrast };
   let grader;
   if (files.includes('grader.mjs')) {
@@ -45,6 +52,11 @@ async function load(root, folder, prompt, spec, files) {
       ...common, skill: folder, baseline: files.includes('baseline') ? 'baseline' : undefined,
       staged: 'fixture', expected: files.includes('expected') ? 'expected' : 'fixture',
     });
+  }
+  if (rubric && typeof rubric === 'object') {
+    for (const name of Object.keys(rubric)) {
+      assert.ok(name !== 'answer' && !Object.hasOwn(grader.checks, name), `${id}: reserved check ${name}`);
+    }
   }
   return {
     ...grader, ...common, section, required: section ? [] : [skill], forbidden: [],

@@ -63,7 +63,8 @@ export async function snapshotCase(root, { id, skill, prompt, baseline, staged, 
   const initial = await snapshot(source);
   const accepted = source === oracle ? initial : await snapshot(oracle);
   if (skill === 'review-change' || isDeepStrictEqual(initial, accepted)) {
-    assert.ok(rubric?.trim(), `${id}: review or unchanged files need an answer rubric`);
+    assert.ok(typeof rubric === 'string' ? rubric.trim() : rubric && Object.keys(rubric).length,
+      `${id}: review or unchanged files need an answer rubric`);
   }
   return {
     id, skill, prompt, title, rubric, required: [skill], forbidden: [],

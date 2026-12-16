@@ -154,6 +154,16 @@ test('accepted text alone cannot hide staging, mode changes or extra links', asy
   await assert.rejects(checks.workspace(world), /regular file/);
 });
 
+test('a named rubric requires every verdict and isolates the criterion that failed', async () => {
+  const scenario = { required: [], forbidden: [], checks: {}, rubric: { limits: 'Bound work', recovery: 'Retry safely' } };
+  const row = { blindID: 'A1', ...await grade({ scenario, immutable: new Map() }) };
+  const limits = { pass: true, evidence: 'Four workers' };
+  assert.throws(() => applyVerdicts([row], { A1: { limits } }), /per criterion/);
+  applyVerdicts([row], { A1: { limits, recovery: { pass: false, evidence: 'No retry limit' } } });
+  assert.equal(row.task, 'fail');
+  assert.deepEqual(row.results.filter(check => check.status !== 'pass').map(check => check.name), ['recovery']);
+});
+
 test('a review requires blind evidence and cannot earn credit for routing alone', async t => {
   const { root, load } = await replay(t);
   const review = { skill: 'review-change', expected: 'staged' };

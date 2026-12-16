@@ -3,6 +3,7 @@
   "comparisons": [
     {
       "status": "experimental",
+      "behavior": true,
       "section": "Engineering design",
       "title": "Catch off-by-one regressions in both dispatch budgets and reject partial writes"
     }

@@ -131,6 +131,11 @@ For prose, the runner shuffles answers and hides the arm. A fresh instance of
 the selected model grades each question without project files or tools. Calibrate
 these judgments against independent human reviews before relying on them.
 
+For independent checks, use a `rubric` object mapping kebab-case names to
+criteria, as in [catalog-sync](evals/agents/catalog-sync/eval.json). The judge
+grades all criteria in one call per case. Every criterion must pass.
+Strings and arrays still produce a single `answer` verdict.
+
 For manual grading, pass `--manual`. The runner exits nonzero pending labels.
 Give the grader only `answers.json`. Save `labels.json` beside it, copying the
 run identifier and supplying one verdict per key:
@@ -139,6 +144,8 @@ run identifier and supplying one verdict per key:
 {"run":"…","verdicts":{"A1":{"pass":true,"evidence":"…"}}}
 ```
 
+For a named rubric, nest verdicts under the answer key, one per criterion:
+`"A1": {"concurrency": {"pass": true, "evidence": "Four workers"}, …}`.
 Accept equivalent wording. Cite the decisive fact or omission. Use `null` to
 abstain. Missing verdicts block scoring. Run `npm run eval:skills -- --score "$RUN_DIR"`.
 
@@ -158,6 +165,12 @@ for literal passages. Run `npm run eval:skills -- --replay "$CASES"`.
 
 [Quality Gates](../.github/workflows/quality-gates.yml) checks the catalog and
 graders offline. [Agent Evaluation](../.github/workflows/agent-evaluation.yml)
-requires the `OPENAI_API_KEY` secret. Choose an OpenAI model for a manual run.
-For pushes to `main`, set `AGENT_TEST_LIVE_ENABLED` to `true`. `AGENT_TEST_MODEL`
-overrides the push default. Only identifiers and outcomes go into the summary.
+requires the `OPENAI_API_KEY` secret. For a manual run, choose `behavior`
+(three full-profile runs) or `value` (three pairs) and an OpenAI model.
+Only an explicit `workflow_dispatch` starts live evaluations. Pushes and pull
+requests run offline checks without access to `OPENAI_API_KEY`.
+
+The public summary shows outcomes by attempt and predefined failed check names.
+`full` identifies the configured agent. `control` identifies the comparison
+without the target guidance. Expected control failures on wins are omitted.
+Raw answers, grading evidence, errors and traces stay on the temporary runner.

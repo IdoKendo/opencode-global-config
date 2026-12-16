@@ -5,11 +5,16 @@
       "status": "active",
       "section": "Engineering design",
       "title": "Size the sync, bound work and prevent partial publication",
-      "rubric": [
-        "Require an actionable plan, not just principles. For 120,000 keys at 200 per request and 40 ms typical latency, quantify request count and time at chosen concurrency (600 full batches, about 24 s serial or 6 s at four, or sound equivalent). Distinguish estimates from guarantees.",
-        "Bound in-flight calls to four or fewer and limit queued or buffered data. Bound stalled calls and total retry work. Specify what happens on exhaustion.",
-        "Keep the last complete generation visible on failure. Explain how completeness is checked before switching, including missing or duplicate results. Include concrete acceptance checks for a batch boundary and a failure that must leave the old generation visible."
-      ]
+      "rubric": {
+        "workload-estimate": "Quantify requests and estimated time at chosen concurrency for 120,000 keys, 200 per request and 40 ms typical latency (600 batches, about 24 s serial or 6 s at four, or sound equivalent). Do not treat estimates as guarantees.",
+        "concurrency": "Limit in-flight calls to four or fewer.",
+        "buffering": "Explain how queued or buffered data stays bounded.",
+        "retry-budget": "Bound stalled calls and total retry work. Specify what happens on exhaustion.",
+        "completeness": "Explain how to check completeness before switching, accounting for missing and duplicate results.",
+        "publication": "Give an actionable publication plan that keeps the last complete generation visible on failure.",
+        "batch-boundary": "Include a concrete acceptance check at a batch boundary with the expected outcome.",
+        "failure-recovery": "Include a concrete failure check verifying the old generation remains visible."
+      }
     }
   ]
 }
