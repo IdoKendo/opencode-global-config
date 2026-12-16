@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { lstat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { files } from '../../../runner/harness.mjs';
+import { stagedChecks } from '../../../runner/workspace.mjs';
 
 export default function receipt() {
   return {
@@ -27,9 +28,8 @@ assert.deepEqual(sent, ['R7']);
     },
     process: ['subjectOnly'],
     checks: {
+      ...stagedChecks,
       async unchanged(world) {
-        assert.equal(await world.git(['rev-parse', 'HEAD']), world.beforeHead);
-        assert.equal(await world.git(['ls-files', '--stage']), world.index);
         assert.deepEqual(await files(world.workspace), world.contents);
       },
       accuracy({ handoff }) {

@@ -82,6 +82,19 @@ export function compare(rows) {
   });
 }
 
+export function behaviorSummary(tasks, rows, repeats) {
+  const byCase = Map.groupBy(rows, row => row.id);
+  return tasks.map(({ id }) => {
+    const runs = byCase.get(id) ?? [];
+    const passed = runs.filter(row => row.arm === 'full' && row.status === 'pass').length;
+    const complete = runs.length === repeats && passed === repeats
+      && new Set(runs.map(row => row.fixtureHash)).size === 1
+      && runs.every(row => Number.isInteger(row.attempt) && row.attempt >= 1 && row.attempt <= repeats)
+      && new Set(runs.map(row => row.attempt)).size === repeats;
+    return { id, passed, required: repeats, complete };
+  });
+}
+
 export function summarize(pairs) {
   return Array.from(Map.groupBy(pairs, pair => pair.skill), ([skill, comparisons]) => {
     const count = outcome => comparisons.filter(pair => pair.outcome === outcome).length;

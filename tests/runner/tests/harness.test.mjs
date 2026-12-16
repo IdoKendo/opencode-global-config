@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { assertImplementationUnchanged, command, files, parseTrace, runAgent } from '../harness.mjs';
-import { configure } from '../profile.mjs';
+import { configure, isolatedEnv } from '../profile.mjs';
 
 async function temporary(t) {
   const root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'agent-test-control-'));
@@ -19,6 +19,23 @@ test('commands receive EOF and execute in their isolated working directory', asy
   { cwd, timeout: 3_000 });
   assert.equal(result.code, 0);
   assert.equal(result.stdout.trim(), await realpath(cwd));
+});
+
+test('agent and judge cannot inherit logins or share session storage', async t => {
+  const world = {};
+  const root = await temporary(t);
+  const config = await configure(world, root);
+  const judge = await temporary(t);
+  for (const [home, env] of [[root, world.env], [judge, await isolatedEnv(judge, 'openai/test', ['*'])]]) {
+    for (const key of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME']) {
+      assert.ok(env[key].startsWith(home + path.sep), key);
+    }
+    assert.equal(env.OPENAI_API_KEY, undefined);
+  }
+  const settings = JSON.parse(await readFile(path.join(config, 'opencode.json'), 'utf8'));
+  assert.equal(settings.mcp, undefined);
+  assert.equal(settings.references, undefined);
+  assert.equal(settings.skills, undefined);
 });
 
 test('removing a skill preserves every other instruction in the isolated profile', async t => {

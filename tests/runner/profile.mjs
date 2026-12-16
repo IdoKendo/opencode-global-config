@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, readdir, realpath, symlink, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { cp, mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { command, files, repositoryRoot } from './harness.mjs';
@@ -17,14 +16,18 @@ export async function fingerprint(directory) {
 
 export async function configure(world, root, removed, omitSection) {
   const config = path.join(root, 'config/opencode');
-  const source = path.join(repositoryRoot, 'skills');
-  const skills = (await readdir(source, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory()).map(entry => entry.name);
+  // Keep local-only commands and private skill resources out of the public benchmark.
+  const tracked = await command('git', ['ls-files', '-z', '--', 'skills', 'agents', 'commands'],
+    { cwd: repositoryRoot });
+  assert.equal(tracked.code, 0, tracked.stderr);
+  const paths = tracked.stdout.split('\0').filter(Boolean);
+  const skills = paths.filter(file => /^skills\/[^/]+\/SKILL\.md$/.test(file)).map(file => file.split('/')[1]);
   if (removed) assert.ok(skills.includes(removed), `Unknown skill: ${removed}`);
   world.catalog = skills.filter(id => id !== removed).sort();
   await mkdir(path.join(config, 'node_modules'), { recursive: true });
-  for (const id of world.catalog) {
-    await cp(path.join(source, id), path.join(config, 'skills', id), { recursive: true });
+  for (const file of paths) {
+    if (removed && file.startsWith(`skills/${removed}/`)) continue;
+    await cp(path.join(repositoryRoot, file), path.join(config, file));
   }
   await symlink(path.join(repositoryRoot, 'node_modules/handlebars'), path.join(config, 'node_modules/handlebars'));
   let instructions = await readFile(path.join(repositoryRoot, 'AGENTS.md'), 'utf8');
@@ -35,26 +38,28 @@ export async function configure(world, root, removed, omitSection) {
     instructions = kept.join('');
   }
   await writeFile(path.join(config, 'AGENTS.md'), instructions);
-  await cp(path.join(repositoryRoot, 'agents'), path.join(config, 'agents'), { recursive: true });
-  world.env = await isolatedEnv(root, world.model, ['webfetch', 'websearch', 'external_directory']);
+  const sourceConfig = JSON.parse(await readFile(path.join(repositoryRoot, 'opencode.json'), 'utf8'));
+  const deny = ['webfetch', 'websearch', 'external_directory'];
+  const portable = sourceConfig.permissions.filter(rule => !deny.includes(rule.action)
+    && !rule.resource?.includes('{env:') && !rule.resource?.startsWith('~/'));
+  world.env = await isolatedEnv(root, world.model, deny, portable);
   return config;
 }
 
-export async function isolatedEnv(root, model, deny) {
+export async function isolatedEnv(root, model, deny, permissions = []) {
   const config = path.join(root, 'config/opencode');
   await mkdir(config, { recursive: true });
   await writeFile(path.join(config, 'opencode.json'), JSON.stringify({
     // The 2.5.0 API-key catalog predates Astra 6.3. Keep the provider model ID unchanged.
-    providers: process.env.OPENAI_API_KEY && model === 'openai/gpt-6.3-astra'
+    providers: model === 'openai/gpt-6.3-astra'
       ? { openai: { models: { 'gpt-6.3-astra': { capabilities: { tools: true } } } } }
       : undefined,
-    permissions: deny.map(action => ({ action, resource: '*', effect: 'deny' })),
+    permissions: [...permissions, ...deny.map(action => ({ action, resource: '*', effect: 'deny' }))],
   }));
-  // Use the stored provider login without inheriting the user's config, MCPs or shell secrets.
   return {
     HOME: root, PATH: process.env.PATH, TMPDIR: root, XDG_CONFIG_HOME: path.dirname(config),
-    XDG_DATA_HOME: process.env.XDG_DATA_HOME ?? path.join(homedir(), '.local/share'),
-    ...(process.env.OPENAI_API_KEY && { OPENAI_API_KEY: process.env.OPENAI_API_KEY }),
+    XDG_DATA_HOME: path.join(root, 'data'), XDG_CACHE_HOME: path.join(root, 'cache'),
+    XDG_STATE_HOME: path.join(root, 'state'),
   };
 }
 
@@ -67,7 +72,7 @@ export async function prepareShell(world) {
     await writeFile(path.join(world.root, name), init);
   }
   world.env.PATH = `${prefix}${path.delimiter}${world.env.PATH}`;
-  const shell = process.env.SHELL ?? '/bin/sh';
+  const shell = '/bin/bash';
   world.env.SHELL = shell;
   const result = await command(shell, ['-lc', 'command -v node'],
     { cwd: world.workspace, env: world.env });

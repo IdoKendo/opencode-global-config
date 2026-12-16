@@ -5,17 +5,20 @@ import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
-import { compare, grade, summarize, usage } from './score.mjs';
+import { behaviorSummary, compare, grade, summarize, usage } from './score.mjs';
 import { blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
 
 const { values, positionals } = parseArgs({
-  options: { paired: { type: 'boolean' }, preflight: { type: 'boolean' },
+  options: { paired: { type: 'boolean' }, behavior: { type: 'boolean' }, preflight: { type: 'boolean' },
     experimental: { type: 'boolean' }, all: { type: 'boolean' }, manual: { type: 'boolean' },
     list: { type: 'boolean' }, score: { type: 'string' }, replay: { type: 'string' } },
   allowPositionals: true,
 });
+const behavior = values.behavior;
+if (behavior) assert.ok(!values.paired && !values.replay && !values.experimental && !values.all && !values.manual,
+  'Use --behavior only with case selectors, --list or --preflight');
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
 if (saved) assert.ok(Object.keys(values).length === 1 && !positionals.length,
   'Use --score with the run directory only');
@@ -31,12 +34,13 @@ if (values.replay) {
 cases ??= await valueCases(positionals, values);
 assert.ok(cases.length, 'No eligible cases');
 const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
-const mode = saved?.mode ?? (values.preflight ? 'preflight' : 'paired');
+const mode = saved?.mode ?? (values.preflight ? 'preflight' : behavior ? 'behavior' : 'paired');
 const repeats = values.preflight ? 1 : 3;
 if (!saved) {
-  const selected = cases.filter(item => !item.status || item.status === (values.experimental ? 'experimental' : 'active'));
-  const plan = values.preflight ? 'setup only' : `${selected.length * repeats * 2} runs · ${repeats} pairs per selected case`;
-  console.log(`${model} · ${selected.length}/${cases.length} comparisons selected · ${plan}`);
+  const selected = cases.filter(item => behavior || !item.status || item.status === (values.experimental ? 'experimental' : 'active'));
+  const plan = values.preflight ? 'setup only' : behavior ? `${selected.length * repeats} runs · full profile only`
+    : `${selected.length * repeats * 2} runs · ${repeats} pairs per selected case`;
+  console.log(`${model} · ${selected.length}/${cases.length} ${behavior ? 'cases' : 'comparisons'} selected · ${plan}`);
   let group;
   for (const item of cases) {
     const [skill, name] = item.scenario?.split('/') ?? [item.skill, 'replay'];
@@ -49,6 +53,7 @@ if (!saved) {
     if (item.title) console.log(`    ${item.title}`);
   }
   if (values.list) process.exit(0);
+  if (!values.preflight) assert.ok(process.env.OPENAI_API_KEY, 'Set OPENAI_API_KEY for isolated live evaluations');
   if (values.replay) assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set a private AGENT_TEST_ARTIFACTS directory');
 }
 const root = path.resolve(process.env.AGENT_TEST_ARTIFACTS ?? 'logs/skill-evals');
@@ -114,7 +119,7 @@ async function run(scenario, arm, attempt) {
 const jobs = [];
 for (let attempt = 1; !saved && attempt <= repeats; attempt++) {
   for (const [index, scenario] of cases.entries()) {
-    const arms = ['full', 'without'];
+    const arms = behavior ? ['full'] : ['full', 'without'];
     if ((index + attempt) % 2 === 0) arms.reverse();
     for (const arm of arms) jobs.push({ scenario, arm, attempt });
   }
@@ -154,12 +159,14 @@ if (saved) {
   await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts }, null, 2));
 }
 const pairs = mode === 'paired' ? compare(rows) : [];
+const outcomes = mode === 'behavior' ? behaviorSummary(tasks, rows, repeats) : [];
 const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
   : row.arm === 'full' ? 'full' : `without:${row.skill}`);
 const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
 const blocked = changed || rows.length !== planned || pairs.some(pair => pair.outcome !== 'win')
+  || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
-const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs),
+const report = { mode, model, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
   status: blocked ? 'blocked' : 'complete', notes: [] };
 if (changed) {
   report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');

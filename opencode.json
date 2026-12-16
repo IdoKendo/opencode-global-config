@@ -35,6 +35,7 @@
                 "url": "https://api.eu2.coralogix.com/mgmt/api/v1/mcp"
             },
             "serena": {
+                "disabled": true,
                 "type": "local",
                 "codemode": false,
                 "command": [

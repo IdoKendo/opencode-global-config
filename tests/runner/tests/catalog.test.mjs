@@ -7,7 +7,7 @@ import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
 import { valueCases } from '../catalog.mjs';
-import { compare, grade } from '../score.mjs';
+import { behaviorSummary, compare, grade } from '../score.mjs';
 
 test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
   const root = new URL('../../../skills/', import.meta.url);
@@ -41,6 +41,20 @@ test('listing includes trials, while skill and scenario runs respect the selecte
   assert.ok(scoped.every(item => item.scenario === first.scenario));
   await assert.rejects(valueCases([first.id], { experimental: true }), /No eligible/);
   await assert.rejects(valueCases(['review-change/does-not-exist']), /No eligible/);
+});
+
+test('behavior requires three distinct full-profile passes on the same fixture, including routing', async () => {
+  const [task] = await valueCases(['A1'], { behavior: true });
+  const rows = [1, 2, 3].map(attempt => ({
+    id: task.id, arm: 'full', attempt, task: 'pass', status: 'pass', fixtureHash: 'fixture',
+  }));
+  const accepted = runs => behaviorSummary([task], runs, 3)[0].complete;
+  assert.ok(accepted(rows));
+  assert.ok(!accepted(rows.slice(1)));
+  for (const change of [{ attempt: 1 }, { status: 'fail' }, { status: 'error' },
+    { fixtureHash: 'different' }, { arm: 'without' }]) {
+    assert.ok(!accepted([rows[0], rows[1], { ...rows[2], ...change }]));
+  }
 });
 
 async function replay(t) {
@@ -101,6 +115,10 @@ test('accepted text alone cannot hide staging, mode changes or extra links', asy
   await writeFile(file, 'expected');
   await checks.workspace(world);
   await checks.index(world);
+  await checks.head(world);
+  await git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'unauthorized']);
+  await checks.index(world);
+  await assert.rejects(checks.head(world), /HEAD changed/);
   await git(['add', '.']);
   await assert.rejects(checks.index(world), /Index changed/);
   await chmod(file, 0o755);

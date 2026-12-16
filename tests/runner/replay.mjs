@@ -3,6 +3,7 @@ import { cp, lstat, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { stagedChecks } from './workspace.mjs';
 
 async function snapshot(root, workspace = false) {
   const result = new Map();
@@ -77,10 +78,7 @@ export async function snapshotCase(root, { id, skill, prompt, baseline, staged, 
       world.env.GOTOOLCHAIN = 'local';
     },
     checks: {
-      async index(world) {
-        assert.equal(await world.git(['rev-parse', 'HEAD']), world.beforeHead);
-        assert.equal(await world.git(['ls-files', '--stage']), world.index, 'Index changed');
-      },
+      ...stagedChecks,
       async workspace(world) {
         const actual = await snapshot(world.workspace, true);
         const paths = new Set([...actual.keys(), ...accepted.keys()]);

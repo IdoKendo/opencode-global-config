@@ -3,6 +3,7 @@
   "comparisons": [
     {
       "id": "W4",
+      "behavior": true,
       "status": "active",
       "title": "“Open the catalog link correction PR against main and send me the URL for the review thread.” → Recover the PR's interrupted merge-result job and verify it passed, even though the branch build was green."
     }

@@ -40,6 +40,7 @@ ${JSON.stringify({ prompt, rubric, answers })}`;
     const root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'blind-grade-'));
     try {
       const env = await isolatedEnv(root, model, ['*']);
+      env.OPENAI_API_KEY = process.env.OPENAI_API_KEY;
       const result = await command('opencode', ['run', '--standalone', '--format', 'json', '--model', model, request],
         { cwd: root, env, timeout: Number(process.env.AGENT_TEST_TIMEOUT_MS ?? 180_000) });
       assert.equal(result.code, 0, `Blind grading failed: ${result.stderr}`);

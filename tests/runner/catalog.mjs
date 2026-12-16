@@ -50,7 +50,7 @@ async function load(root, folder, prompt, spec, files) {
   };
 }
 
-export async function valueCases(selectors = [], { list, all, experimental } = {}) {
+export async function valueCases(selectors = [], { list, all, experimental, behavior } = {}) {
   const cases = [];
   const ids = new Set();
   for await (const file of glob('*/*/eval.json', { cwd: inventory })) {
@@ -66,14 +66,20 @@ export async function valueCases(selectors = [], { list, all, experimental } = {
       assert.ok(!ids.has(id), `Duplicate case ID: ${id}`);
       ids.add(id);
       assert.ok(['active', 'experimental', 'archived'].includes(status), `Invalid status for ${id}`);
-      if (status === 'archived' && !(list && all)) continue;
-      if (experimental && status !== 'experimental') continue;
-      if (!list && !experimental && status !== 'active') continue;
+      if (spec.behavior !== undefined) assert.equal(typeof spec.behavior, 'boolean', `${id}: invalid behavior flag`);
+      if (behavior) {
+        if (!spec.behavior) continue;
+        assert.ok(!spec.with && !spec.rubric, `${id}: behavior requires shipped guidance and deterministic checks`);
+      } else {
+        if (status === 'archived' && !(list && all)) continue;
+        if (experimental && status !== 'experimental') continue;
+        if (!list && !experimental && status !== 'active') continue;
+      }
       const scenario = `${folder}/${name}`;
       const keys = [folder, scenario, id];
       if (selectors.length && !selectors.some(key => keys.includes(key))) continue;
       const item = await load(root, folder, prompt, spec, files);
-      cases.push({ ...item, scenario, status, keys, instruction: spec.without?.instruction });
+      cases.push({ ...item, scenario, status: behavior ? 'behavior' : status, keys, instruction: spec.without?.instruction });
     }
   }
   for (const key of selectors) {

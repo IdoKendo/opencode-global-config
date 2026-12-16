@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: "26"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Install pinned OpenCode
         run: |
           npm install --prefix "$RUNNER_TEMP/opencode-cli" --no-audit --no-fund @opencode/cli@2.5.0
@@ -48,20 +48,12 @@ jobs:
           test "$(opencode --version)" = "opencode v2.5.0"
           node scripts/quality/skill-evaluation-report.mjs --validate-model
           npm run eval:list
-      # Concurrent cold starts can race the first SQLite migration.
-      - name: Initialize the job-local OpenCode database
-        working-directory: ${{ runner.temp }}
-        env:
-          XDG_DATA_HOME: ${{ runner.temp }}/opencode-data
-        run: opencode models --standalone >/dev/null 2>&1
       - name: Require three wins per case
         id: evaluation
         timeout-minutes: 170
         env:
           AGENT_TEST_TMPDIR: ${{ runner.temp }}
           AGENT_TEST_ARTIFACTS: ${{ runner.temp }}/private-evaluation
-          XDG_DATA_HOME: ${{ runner.temp }}/opencode-data
-          SHELL: /bin/bash
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then

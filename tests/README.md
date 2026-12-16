@@ -1,4 +1,4 @@
-# Skill value evaluations
+# Standalone behavior and skill value evaluations
 
 Each directory under `evals/<skill>/<scenario>/` owns one task. Its `eval.json`
 defines the request and one or more comparisons. The [runner](runner/run.mjs)
@@ -7,17 +7,22 @@ tests of repository tools.
 
 ## Run locally
 
-Use Node.js 26, Python 3.9 or later, Git, a POSIX shell and OpenCode 2.5.0.
-Run `npm install`. For live runs, sign in to OpenCode or set `OPENAI_API_KEY`.
-The default model is `openai/gpt-6.3-astra`. Set `AGENT_TEST_MODEL` to try
-another provider/model. Compare results for each model separately.
+Use a Git checkout, Node.js 26, Python 3.9 or later, Bash and OpenCode 2.5.0.
+Run `npm ci`. Only live inference requires `OPENAI_API_KEY`. The default model
+is `openai/gpt-6.3-astra`. Set `AGENT_TEST_MODEL` to try another OpenAI model.
+Compare results for each model separately.
 
 ```sh
 npm run eval:list                              # Active and experimental
 npm run eval:list -- review-change             # One skill
 npm run eval:list -- --all                     # Include archived scenarios
 npm run test:agents:controls                    # Offline runner, grader and integration tests
-npm run eval:skills -- --preflight             # Prepare both profiles without inference
+npm run eval:preflight                         # Prepare both value profiles without inference
+npm run eval:behavior -- --list                # List behavior cases and execution count
+npm run eval:behavior -- --preflight           # Prepare each full profile without inference
+npm run eval:behavior                          # Three full-profile attempts per case
+npm run eval:behavior -- A1                    # One behavior case
+npm run eval:value                             # Paired comparisons (alias for eval:skills)
 npm run eval:skills                            # Active comparisons (also used by CI)
 npm run eval:skills -- review-change           # Active comparisons for one skill
 npm run eval:skills -- review-change/hidden-diff
@@ -28,8 +33,32 @@ npm run eval:skills -- --experimental review-change/receipt-release
 
 Listing makes no model calls. The run count covers task executions. Each rubric
 adds one blind grading call per comparison, unless you specify `--manual`.
-Only `active` comparisons run by default. `archived` entries are reference material.
-Use trusted fixtures. Profiles omit personal MCP settings but do not sandbox host commands.
+Only `active` comparisons run by default in value mode.
+
+## Portable profile
+
+Every attempt and judge gets a fresh home, configuration, data, cache and state
+directory. Runs consume no prior sessions, saved logins or previous reports.
+The agent uses the working copies of `AGENTS.md` and Git-tracked files under
+`skills/`, `agents/` and `commands/`. The runner keeps portable permissions from
+`opencode.json`, replacing web and external-directory access with denials.
+It excludes home and environment-specific rules, provider settings, MCP servers,
+plugins and the external references and skills in `opencode.jsonc`.
+The judge gets no project guidance or tools.
+
+Use synthetic fixtures and local service substitutes. Keep personal transcripts,
+logs and real repositories outside the checkout. Run only trusted cases: these
+profiles isolate application state but do not sandbox host commands or network access.
+
+## Behavior versus value
+
+Set `"behavior": true` on a comparison to reuse its prompt, fixture and
+deterministic grader. This opt-in is independent of value status. A comparison
+can stay in behavior after its value comparison is archived. Proposals and
+prose rubrics are ineligible. Behavior mode uses only the full profile.
+All three attempts must pass every check, including routing and process checks,
+on the same fixture. A missing attempt or execution error blocks the run.
+See `outcomes` in `report.json` or the full-profile table in `report.html`.
 
 ## Add a scenario
 
@@ -81,7 +110,7 @@ mark it `archived`. Selected regressions do not measure how often the skill help
 
 ## Results and blind grading
 
-The runner alternates launch order across three fresh pairs. The [scorer](runner/score.mjs)
+In value mode, the runner alternates launch order across three fresh pairs. The [scorer](runner/score.mjs)
 requires three task wins. Loading a skill earns no task credit. Missing required
 skills, ties, losses, errors and incomplete runs block acceptance.
 

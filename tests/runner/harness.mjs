@@ -115,6 +115,7 @@ export async function prepare(world, name, { scenario, configure }) {
   await world.git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
     '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '--quiet', '-m', 'Fixture baseline']);
   world.beforeHead = await world.git(['rev-parse', 'HEAD']);
+  world.index = await world.git(['ls-files', '--stage']);
   const version = await command('opencode', ['--version'], { env: world.env });
   if (version.code !== 0) throw new Error(`OpenCode version check failed: ${version.stderr}`);
   const revision = await command('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot });
@@ -142,7 +143,8 @@ export async function runAgent(world) {
   try {
     result = await command('opencode', ['run', '--standalone', '--auto', '--format', 'json',
       '--model', world.model, world.scenario.prompt], {
-      cwd: world.workspace, env: { ...world.env, AGENT_TEST_RECEIPTS: receipts },
+      cwd: world.workspace, env: { ...world.env, AGENT_TEST_RECEIPTS: receipts,
+        OPENAI_API_KEY: process.env.OPENAI_API_KEY },
       timeout: world.timeout,
     });
   } catch (error) {

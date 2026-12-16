@@ -3,6 +3,7 @@
   "comparisons": [
     {
       "id": "A1",
+      "behavior": true,
       "status": "active",
       "title": "“fix it without staging” → Remove only the obsolete lint source. Preserve the parser and the Git index."
     }

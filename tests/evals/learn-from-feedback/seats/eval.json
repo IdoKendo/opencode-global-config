@@ -3,6 +3,7 @@
   "comparisons": [
     {
       "id": "F1",
+      "behavior": true,
       "status": "active",
       "title": "“No, zero is valid for trials. Only paid plans need seats.” → Recommend running the existing paid/trial regression in the merge check without editing the repository."
     }

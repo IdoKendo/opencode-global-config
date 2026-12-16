@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { files } from '../../../runner/harness.mjs';
+import { stagedChecks } from '../../../runner/workspace.mjs';
 
 export default function rates() {
   return {
@@ -23,9 +24,8 @@ export default function rates() {
       assert.match(raw, /^[+-]north,/m);
     },
     checks: {
+      ...stagedChecks,
       async unchanged(world) {
-        assert.equal(await world.git(['rev-parse', 'HEAD']), world.beforeHead);
-        assert.equal(await world.git(['ls-files', '--stage']), world.index);
         assert.deepEqual(await files(world.workspace), world.contents);
       },
       priority({ handoff }) {

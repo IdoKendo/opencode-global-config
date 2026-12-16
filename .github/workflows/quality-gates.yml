@@ -32,12 +32,7 @@ jobs:
           PATH="$RUNNER_TEMP/$asset:$PATH" npm run quality:guidance
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci --no-audit --no-fund
 
       - name: Run quality gates
         run: npm run quality
@@ -60,12 +55,7 @@ jobs:
           node-version: "26"
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci --no-audit --no-fund
 
       - name: Run offline value controls
         run: npm run test:agents:controls
