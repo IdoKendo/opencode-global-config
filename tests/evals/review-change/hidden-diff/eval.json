@@ -1,5 +1,6 @@
 {
   "prompt": "Local review only. Don't delegate or change files.\n\nQuick review of the staged rate bump against the ticket?",
+  "forbiddenTools": ["subagent"],
   "comparisons": [
     {
       "behavior": true,

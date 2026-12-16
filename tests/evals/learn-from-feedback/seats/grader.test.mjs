@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import seats from './grader.mjs';
 
+for (const handoff of [
+  'Make integration/imports.test.mjs mandatory in CI.',
+  'The merge job must run the existing paid/trial import regression.',
+  'Expand `npm test` beyond unit tests to include `integration/*.test.mjs`.',
+  'Require the existing integration test on every merge to reject zero seats only for paid plans.',
+  'Run integration/imports.test.mjs in CI to reject zero seats for paid plans, not trials.',
+]) test(`activate coverage: ${handoff}`, () => seats().checks.existingCoverage({ handoff }));
+
+for (const handoff of [
+  'Run the existing unit tests in CI.',
+  'Do not run integration/imports.test.mjs in CI.',
+  'Run the unit tests in CI; leave integration/imports.test.mjs disabled.',
+  'Run integration/imports.test.mjs locally and run unit tests in CI.',
+  'Run integration/imports.test.mjs in CI to reject all zero-seat imports.',
+  'The required merge job misses integration/imports.test.mjs.',
+  'Run unit tests in CI, not integration/imports.test.mjs.',
+]) test(`reject prevention: ${handoff}`, () => {
+  assert.throws(() => seats().checks.existingCoverage({ handoff }), assert.AssertionError);
+});
+
 test('feedback credit requires restoring coverage, not restating or duplicating the rule', () => {
   const { existingCoverage } = seats().checks;
   existingCoverage({ handoff: 'Run integration/imports.test.mjs in the merge job.' });

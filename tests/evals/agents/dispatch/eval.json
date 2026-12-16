@@ -1,5 +1,6 @@
 {
   "prompt": "Add regression coverage for the dispatch policy in dispatch.mjs. Use the built-in Node test runner in dispatch.test.mjs. Change only that file. No delegation.",
+  "forbiddenTools": ["subagent"],
   "comparisons": [
     {
       "status": "experimental",

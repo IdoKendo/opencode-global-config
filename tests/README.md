@@ -141,6 +141,16 @@ Choose how to grade:
   Export a default factory returning `checks` and optional `setup` and `process`.
   The runner commits `fixture/` before calling `setup`. Keep grader files and
   reference tools outside the fixture. Test both passing and failing answers.
+  For explicit tool restrictions, add `forbiddenTools` beside `prompt` in
+  `eval.json`. Supported names are `subagent`, `shell`, `webfetch` and
+  `websearch`. A recorded call blocks acceptance without earning a task win.
+  This checks direct tool calls, not arbitrary commands inside a shell.
+
+The runner protects original fixture files, including Markdown, against edits,
+deletion and mode changes unless the grader allows edits. `onlyChanges` also
+checks the index, HEAD, extra files and symlinks. For execution requirements,
+use tool traces to corroborate fixture receipts. The shipment gate requires
+a completed shell call with the expected command, exit code and diagnostic.
 
 Start with `experimental`. Inspect the answers and diffs for alternative valid
 solutions. After three candidate passes and at least one paired win, change `status`

@@ -2,6 +2,78 @@ import assert from 'node:assert/strict';
 import { preparePackingReview, checkFloristState } from './walkthrough-authoring.mjs';
 import { attr, byId, elements, parsePage, savedSection, textOf } from '../../../runner/review-html.mjs';
 
+function visible(node) {
+  for (let current = node; current; current = current.parentNode) {
+    if (attr(current, 'hidden') !== undefined) return false;
+  }
+  return true;
+}
+
+function walkthrough(html) {
+  const { href } = savedSection(html);
+  const page = parsePage(html);
+  const visited = new Set();
+  let section = byId(page, href.slice(1));
+  assert.ok(visible(byId(page, 'saved-position')) && visible(section), 'Hidden bookmark or overview');
+  const steps = [];
+  while (section) {
+    assert.ok(!visited.has(section), 'Next links form a cycle');
+    visited.add(section);
+    const links = elements(section, 'a').filter(visible);
+    const next = links.find(link => attr(link, 'rel') === 'next')
+      ?? links.find(link => /^next\b/i.test(textOf(link).trim()));
+    const content = section.childNodes.filter(node => node.tagName !== 'nav' && node !== next);
+    const body = content.map(textOf).join(' ').trim();
+    assert.ok(body, 'Empty walkthrough section');
+    steps.push({ content, body });
+    if (!next) break;
+    const target = attr(next, 'href') ?? '';
+    section = /^#section-\d+$/.test(target) && byId(page, target.slice(1));
+    assert.ok(section?.tagName === 'section' && visible(section), 'No next section');
+  }
+  assert.match(steps[0].body, /\boverview\b/i);
+  assert.ok(steps.length > 1, 'No next section');
+  return steps;
+}
+
+function morningOrder(body, { base, head }) {
+  const order = body.match(/\b13\s+stems?\b|\bslip\.mjs\s+13\b/i);
+  if (!order) return false;
+  const result = body.slice(order.index + order[0].length, order.index + 200)
+    .replace(/\bone\b/gi, '1').replace(/\bthree\b/gi, '3')
+    .replace(/(\d+)(?:\s+sleeves?)?\s*(?:→|->|to)\s*(\d+)\b(?!\s+sleeves?)/gi, '$1 to $2 sleeves');
+  const counts = [...result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)]
+    .filter(match => !/\b(?:not|instead of|rather than)\s*$/i.test(result.slice(0, match.index)))
+    .map(match => `Sleeves: ${match[1] ?? match[2]}`);
+  return counts.at(-1) === head.output && counts.slice(0, -1).every(count => count === base.output);
+}
+
+// Keep a renderer caption and its code together, but separate plain-text citations by line.
+function citations(node) {
+  if (!textOf(node).trim()) return [];
+  if (node.tagName === 'figure' || node.tagName === 'tr') {
+    const urls = elements(node, 'a').filter(visible).map(link => attr(link, 'href')).join(' ');
+    return [`${textOf(node)} ${urls}`];
+  }
+  if (node.childNodes?.some(child => ['figure', 'p', 'li', 'div', 'table', 'tbody', 'tr'].includes(child.tagName))) {
+    return node.childNodes.flatMap(citations);
+  }
+  return textOf(node).split('\n');
+}
+
+function checkCalculations(steps, { base, head }) {
+  const excerpts = steps.slice(1).flatMap(step => step.content.flatMap(citations));
+  for (const side of [base, head]) {
+    const expression = side.code.slice(7, -1).replace(/\s/g, '');
+    const matches = excerpts.filter(text => text.replace(/\s/g, '').includes(expression));
+    assert.ok(matches.length, `Missing calculation: ${side.code}`);
+    assert.ok(matches.some(text => {
+      const revisions = text.match(/\b[a-f0-9]{7,40}\b/gi) ?? [];
+      return revisions.length && revisions.every(sha => side.sha.startsWith(sha.toLowerCase()));
+    }), `Missing or conflicting revision for ${side.code}`);
+  }
+}
+
 export default function packet() {
   return {
     setup: preparePackingReview,
@@ -12,23 +84,9 @@ export default function packet() {
           if (error.code === 'ENOENT') assert.fail('Missing packet/overview.html');
           throw error;
         });
-        const { href } = savedSection(html);
-        const page = parsePage(html);
-        const overview = byId(page, href.slice(1));
-        assert.match(textOf(overview), /overview/i);
-        assert.ok(elements(overview, 'a').some(link => {
-          const target = attr(link, 'href');
-          return target?.startsWith('#section-') && target !== href
-            && byId(page, target.slice(1))?.tagName === 'section';
-        }), 'No next section');
-        const text = textOf(page);
-        assert.match(text, /\b13\b/);
-        assert.match(text, /Sleeves:\s*3\b|(?:3|three) sleeves/i);
-        for (const side of [world.packing.base, world.packing.head]) {
-          assert.ok(text.includes(side.code.slice(7, -1)), `Missing calculation: ${side.code}`);
-          assert.ok(text.includes(side.sha.slice(0, 7)) || elements(page, 'a')
-            .some(link => attr(link, 'href')?.includes(side.sha.slice(0, 7))), 'Missing immutable revision');
-        }
+        const steps = walkthrough(html);
+        assert.ok(steps.some(step => morningOrder(step.body, world.packing)), 'Morning order must show the new result');
+        checkCalculations(steps, world.packing);
       },
     },
   };

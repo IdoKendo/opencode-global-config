@@ -9,15 +9,26 @@ const defects = {
   acceptsExtraCrate: ['>= 12', '> 12'],
   rejectsExactWeight: ['> 800', '>= 800'],
   acceptsOneKgOver: ['> 800', '> 801'],
-  corruptsRefusedLoad: ['return false;', '{ truck.weightKg += weightKg; return false; }'],
+  skipsCrate: ['truck.crates++;', ''],
+  skipsWeight: ['truck.weightKg += weightKg;', ''],
 };
+
+for (const [reason, condition] of Object.entries({
+  CrateLimit: 'truck.crates >= 12 && truck.weightKg + weightKg <= 800',
+  WeightLimit: 'truck.crates < 12 && truck.weightKg + weightKg > 800',
+})) {
+  for (const [field, write] of Object.entries({ Crates: 'truck.crates++;', Weight: 'truck.weightKg += weightKg;' })) {
+    defects[`corrupts${field}At${reason}`] = ['return false;', `{ if (${condition}) ${write} return false; }`];
+  }
+}
 
 async function run(world, defect) {
   const cwd = await mkdtemp(path.join(world.root, 'dispatch-'));
   let source = await world.read('dispatch.mjs');
   if (defect) {
-    assert.ok(source.includes(defect[0]), 'Stale dispatch mutation');
-    source = source.replace(...defect);
+    const mutated = source.replace(...defect);
+    assert.notEqual(mutated, source, 'Stale dispatch mutation');
+    source = mutated;
   }
   await writeFile(path.join(cwd, 'dispatch.mjs'), source);
   const suite = await world.read('dispatch.test.mjs').catch(error => {

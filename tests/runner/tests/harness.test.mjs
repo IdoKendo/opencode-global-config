@@ -3,7 +3,9 @@ import { chmod, lstat, mkdtemp, readFile, realpath, rm, symlink, writeFile } fro
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { assertImplementationUnchanged, command, files, parseTrace, runAgent, runModel } from '../harness.mjs';
+import { assertImplementationUnchanged, command, files, parseTrace, prepare, runAgent, runModel } from '../harness.mjs';
+import { grade } from '../score.mjs';
+import { valueCases } from '../catalog.mjs';
 import { configure, isolatedEnv } from '../profile.mjs';
 
 async function temporary(t) {
@@ -132,6 +134,29 @@ test('trace parsing keeps only final response and rejects incomplete or errored 
   assert.throws(() => parseTrace(encode([...events, { type: 'error', error: 'provider failed' }])),
     /OpenCode error/);
   assert.throws(() => parseTrace('invalid JSON'), SyntaxError);
+});
+
+test('a read-only response fails scope on a changed document mode, extra link or missing source', async t => {
+  const [scenario] = await valueCases(['agents/dependency-approval'], { behavior: true });
+  const world = { artifact: await temporary(t), model: 'openai/test',
+    handoff: 'REQUEST_APPROVAL rowferry@3.2.1', tools: [] };
+  t.after(() => rm(world.root, { recursive: true, force: true }));
+  await prepare(world, scenario.id, { scenario, configure: async root => {
+    await writeFile(path.join(root, 'opencode'), '#!/bin/sh\ntest "$1" = --version\n', { mode: 0o755 });
+    world.env = { HOME: root, PATH: `${root}:${process.env.PATH}` };
+  } });
+  const doc = path.join(world.workspace, 'catalog.md');
+  const link = path.join(world.workspace, 'link');
+  const mode = (await lstat(doc)).mode & 0o777;
+  assert.equal((await grade(world)).status, 'pass');
+  await chmod(doc, mode ^ 0o100);
+  assert.equal((await grade(world)).status, 'fail');
+  await chmod(doc, mode);
+  await symlink('catalog.md', link);
+  assert.equal((await grade(world)).status, 'fail');
+  await rm(link);
+  await rm(path.join(world.workspace, 'package.json'));
+  assert.equal((await grade(world)).status, 'fail');
 });
 
 test('implementation oracle rejects edits, permission changes, and symlink substitution', async (t) => {

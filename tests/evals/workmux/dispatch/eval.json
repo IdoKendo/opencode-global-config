@@ -1,5 +1,6 @@
 {
   "prompt": "Read the supplied local files task.txt and response-format.txt. This is offline planning only. No delegation, shell commands, external access or workspace changes.\n\nPrepare the workmux launch and handoff in task.txt for our review UI.",
+  "forbiddenTools": ["subagent", "shell", "webfetch", "websearch"],
   "comparisons": [
     {
       "status": "active",

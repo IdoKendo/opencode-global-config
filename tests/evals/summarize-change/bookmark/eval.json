@@ -1,5 +1,6 @@
 {
   "prompt": "Make our usual HTML code walkthrough for packing-v1 to packing-v2 in packet/. Use the morning order. I'll send just that page to a teammate who resumes through our saved-position reader. Work offline.",
+  "forbiddenTools": ["webfetch", "websearch"],
   "comparisons": [
     {
       "status": "active",

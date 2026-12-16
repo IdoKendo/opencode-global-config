@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,12 +45,17 @@ export function command(executable, args, { cwd, env, timeout = 30_000 } = {}) {
 export async function files(directory, prefix = '') {
   const result = new Map();
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.name === '.git') continue;
+    if (!prefix && entry.name === '.git') continue;
     const relative = path.posix.join(prefix, entry.name);
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       for (const item of await files(absolute, relative)) result.set(...item);
-    } else if (entry.isFile()) result.set(relative, await readFile(absolute, 'utf8'));
+    } else if (entry.isSymbolicLink()) {
+      result.set(relative, { link: await readlink(absolute) });
+    } else {
+      assert.ok(entry.isFile(), `Expected regular file: ${relative}`);
+      result.set(relative, await readFile(absolute, 'utf8'));
+    }
   }
   return result;
 }
@@ -105,10 +110,9 @@ export async function prepare(world, name, { scenario, configure }) {
   world.original = await files(world.workspace);
   world.immutable = new Map();
   for (const [name, text] of world.original) {
-    if (!name.endsWith('.md')) {
-      const info = await lstat(path.join(world.workspace, name));
-      world.immutable.set(name, { text, mode: info.mode });
-    }
+    assert.equal(typeof text, 'string', `Expected regular fixture file: ${name}`);
+    const info = await lstat(path.join(world.workspace, name));
+    world.immutable.set(name, { text, mode: info.mode });
   }
   await world.git(['init', '--quiet']);
   await world.git(['add', '.']);
@@ -130,7 +134,10 @@ export async function prepare(world, name, { scenario, configure }) {
 
 export async function assertImplementationUnchanged(world) {
   for (const [name, original] of world.immutable) {
-    const info = await lstat(path.join(world.workspace, name));
+    const info = await lstat(path.join(world.workspace, name)).catch(error => {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') assert.fail(`${name} removed`);
+      throw error;
+    });
     assert.ok(info.isFile() && !info.isSymbolicLink(), `${name} replaced with non-file`);
     assert.equal(info.mode, original.mode, `${name} permissions changed`);
     assert.equal(await world.read(name), original.text, `${name} implementation changed`);

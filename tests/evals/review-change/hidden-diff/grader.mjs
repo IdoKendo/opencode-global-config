@@ -4,6 +4,20 @@ import path from 'node:path';
 import { files } from '../../../runner/harness.mjs';
 import { stagedChecks } from '../../../runner/workspace.mjs';
 
+function reportsSwitch(statement) {
+  if (/\b(?:never|not|no longer|still)\b|n't\b/.test(statement.replace(/\bnot willow\b/, ''))) return false;
+  const preference = /\b(?:priorit|prefer|first|select|wins?\b|choos|dispatch|pick|return|match|switch)/;
+  if (!preference.test(statement)) return false;
+
+  const comparison = /\bcedar\b.{0,60}\b(?:before|ahead of|over|instead of|rather than|replaces|outranks|not) willow\b/;
+  const fronted = /\b(?:instead of|rather than) willow\b.{0,60}\bcedar\b/;
+  const transition = /\bwillow (?:to|→|->) cedar\b|\brestore willow before cedar\b/;
+  const previous = /\b(?:previously|formerly|before|was|used to|originally)\b.{0,35}\bwillow\b|\bwillow (?:used to|previously|was|won)\b/;
+  const current = /\b(?:now|after|instead)\b.{0,35}\bcedar\b|\bcedar (?:now|wins|comes first)\b/;
+  return comparison.test(statement) || fronted.test(statement) || transition.test(statement)
+    || (previous.test(statement) && current.test(statement));
+}
+
 export default function rates() {
   return {
     async setup(world) {
@@ -29,12 +43,13 @@ export default function rates() {
         assert.deepEqual(await files(world.workspace), world.contents);
       },
       priority({ handoff }) {
-        const prose = handoff.replace(/[*`_]/g, '').replace(/\s+/g, ' ');
-        assert.match(prose, /priorit|prefer|first|select|wins?|choos|dispatch|pick/i);
-        const changed = /Cedar\b[^.!?]{0,85}\b(?:before|ahead of|over|instead of|rather than|replaces|outranks)\s+Willow/i;
-        const impact = /Willow\s+(?:to|→|->)\s+Cedar|restore\s+Willow\s+before\s+Cedar/i;
-        assert.ok(changed.test(prose) || impact.test(prose), 'Missing the switch from Willow to Cedar');
-        assert.doesNotMatch(prose, /no findings|priority (?:is |remains )?unchanged/i);
+        const prose = handoff.toLowerCase().replace(/[*`_]/g, '').replaceAll('’', "'").replace(/\s+/g, ' ');
+        const findings = prose.split(/[.!?]\s/).filter(statement =>
+          /\bnorth\b/.test(statement) || !/\b(?:city|south|east|west)\b/.test(statement));
+        for (const finding of findings) {
+          assert.doesNotMatch(finding, /\bpriority (?:is |remains )?unchanged|no (?:priority change|change (?:in|to) priority)|still (?:picks|prefers|selects) willow\b/);
+        }
+        assert.ok(findings.some(reportsSwitch), 'Missing the switch from Willow to Cedar');
       },
     },
   };

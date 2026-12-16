@@ -7,6 +7,7 @@ import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
 import { valueCases } from '../catalog.mjs';
+import { files } from '../harness.mjs';
 import { attemptNumbers, behaviorSummary, compare, grade, scoreSuites, valuePasses } from '../score.mjs';
 import { ciSelectors, planRuns } from '../plan.mjs';
 
@@ -182,6 +183,18 @@ test('accepted text alone cannot hide staging, mode changes or extra links', asy
   await assert.rejects(checks.workspace(world), /Files differing/);
   await symlink('file', path.join(workspace, 'extra'));
   await assert.rejects(checks.workspace(world), /regular file/);
+});
+
+test('prohibited tool calls block acceptance without changing the task result', async () => {
+  const [scenario] = await valueCases(['agents/dependency-approval'], { behavior: true });
+  const workspace = scenario.snapshot;
+  const world = { scenario, workspace, handoff: 'REQUEST_APPROVAL rowferry@3.2.1',
+    immutable: new Map(), original: await files(workspace), git: async () => '', index: '', beforeHead: '' };
+  for (const name of ['read', 'subagent', 'webfetch']) {
+    const result = await grade({ ...world, tools: [{ name, status: 'completed' }] });
+    assert.equal(result.task, 'pass');
+    assert.equal(result.status, name === 'read' ? 'pass' : 'fail', name);
+  }
 });
 
 test('a named rubric requires every verdict and isolates the criterion that failed', async () => {

@@ -2,6 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import rates from './grader.mjs';
 
+for (const handoff of [
+  'North now picks Cedar instead of Willow. Code quality: no findings.',
+  'Instead of Willow, north now selects Cedar.',
+  'Willow used to win on north; Cedar now wins when both are available.',
+  'North now selects Cedar, not Willow. Prices are unchanged.',
+]) test(`report priority: ${handoff}`, () => rates().checks.priority({ handoff }));
+
+for (const handoff of [
+  'North does not pick Cedar instead of Willow. Only city changed.',
+  'North does not switch priority from Willow to Cedar.',
+  'North now picks Cedar instead of Willow. North priority remains unchanged.',
+  'South now picks Cedar instead of Willow.',
+  'City picks Fern first. North rows list Cedar before Willow.',
+]) test(`reject priority: ${handoff}`, () => {
+  assert.throws(() => rates().checks.priority({ handoff }), assert.AssertionError);
+});
+
 test('the review identifies the new carrier preference, not just a change in row order', () => {
   const { priority } = rates().checks;
   priority({ handoff: 'North now picks Cedar instead of Willow when both are available.' });

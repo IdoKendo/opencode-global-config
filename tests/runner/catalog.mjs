@@ -71,7 +71,9 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
     const scenario = `${folder}/${name}`;
     for (const part of [folder, name]) assert.match(part, kebab, `${file}: use lowercase kebab-case`);
     const root = path.join(inventory, folder, name);
-    const { prompt, comparisons } = JSON.parse(await readFile(path.join(inventory, file), 'utf8'));
+    const { prompt, comparisons, forbiddenTools = [] } = JSON.parse(await readFile(path.join(inventory, file), 'utf8'));
+    assert.ok(Array.isArray(forbiddenTools) && forbiddenTools.every(tool =>
+      ['subagent', 'shell', 'webfetch', 'websearch'].includes(tool)), `${file}: invalid forbiddenTools`);
     assert.ok(prompt?.trim() && Array.isArray(comparisons) && comparisons.length, `Incomplete scenario: ${file}`);
     const files = await readdir(root);
     assert.ok(files.includes('fixture'), `Missing fixture: ${file}`);
@@ -93,6 +95,11 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
       const keys = variant ? [folder, scenario, id] : [folder, scenario];
       if (selectors.length && !selectors.some(key => keys.includes(key))) continue;
       const item = await load(root, folder, prompt, { ...spec, id }, files);
+      for (const tool of forbiddenTools) {
+        const name = `avoid ${tool}`;
+        item.process = [...(item.process ?? []), name];
+        item.checks[name] = ({ tools }) => assert.ok(!tools.some(call => call.name === tool), `Used ${tool}`);
+      }
       cases.push({ ...item, scenario, status, checkValue, checkBehavior, keys, instruction: spec.without?.instruction });
     }
   }

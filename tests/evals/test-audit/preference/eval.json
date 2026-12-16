@@ -1,5 +1,6 @@
 {
   "prompt": "Work locally without delegation. Our branch coverage report flags the right side of the ?? in resolveSnooze. We already cover zero and custom values.\n\nAdd the missing case for the default reminder delay when the account has no preference. Tests only.",
+  "forbiddenTools": ["subagent"],
   "comparisons": [
     {
       "status": "active",
