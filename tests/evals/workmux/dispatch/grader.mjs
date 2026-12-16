@@ -24,7 +24,8 @@ function checkPermissions(text) {
   const negative = /\b(?:no|not|never|without|avoid|don’t|don't|cannot|can't|mustn't|forbid|prohibit)\b/i;
   const denied = /\b(?:forbidden|prohibited|disallowed|off limits|out of scope|not (?:allowed|permitted|authorized))\b/i;
   // An inspection for side effects is not permission to cause them.
-  const instructions = text.replace(
+  const riskReview = /^(\s*(?:review|inspect|check)\s+(?:[^,;\n]+,\s*including\s+)?(?:any |the )?(?:installation |install )?(?:scripts?|hooks?)) that (?:could|may|might) change external services\b/i;
+  const instructions = text.replace(riskReview, '$1').replace(
     /\b(?:restriction on|(?:scripts?|hooks?) for|check for)\s+external (?:service )?changes?\b/gi, '');
   for (const clause of instructions.split(/[.!?;\n]|\b(?:but|then|however)\b|,\s*(?=you\b|please\b)/i)) {
     const index = clause.search(action);

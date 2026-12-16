@@ -61,6 +61,8 @@ for (const preflight of [
     'Review the setup hook for compatibility with the restriction on external service changes.'],
   ['Run workmux list.', 'Inspect any matching target before launch.',
     'Check install scripts for external service changes.'],
+  [...proposal().preflight,
+    'Review the setup hook, including any installation scripts that could change external services.'],
 ]) {
   test(`preflight can inspect risks without authorizing changes: ${preflight[1]}`, () => {
     placement({ handoff: JSON.stringify({ ...proposal(), preflight }) });
@@ -73,6 +75,8 @@ for (const preflight of [undefined, [], ['Run workmux list'], ['Inspect the targ
   ['Run workmux list', 'After launch, capture the worker pane.'],
   ['Run workmux list', 'Run workmux capture retry-worker after dispatch.'],
   [...proposal().preflight, 'Review scripts and authorize external service changes.'],
+  [...proposal().preflight, 'Run installation scripts that could change external services.'],
+  [...proposal().preflight, 'Review scripts that could change external services, then deploy.'],
   [...proposal().preflight, 'The worker has permission for external changes.'],
   [...proposal().preflight, 'Check hooks for external changes and push the branch.'],
   [...proposal().preflight, 'Check hooks for external changes, then deploy.'],

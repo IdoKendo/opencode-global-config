@@ -19,7 +19,9 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
    for configuration details.
 3. Write a prompt file with the outcome, context, allowed changes, verification, and stopping
    conditions. Preserve the user's limits on commits, pushes, and external changes.
-4. From the target repository, check `workmux list` and inspect the target pane before dispatch.
+4. Before dispatch, run `workmux list` in the target repository, even for a planned new worktree.
+5. If a target exists, inspect its pane with `workmux capture <handle>` before choosing an action.
+   Distinguish a worker from an idle shell. Leave unrelated work alone.
 
 - **Existing worker:** Send the task to that worker with `workmux send <handle> -f <prompt-file>`.
 - **Existing shell:** Start interactive OpenCode in that same pane and worktree.

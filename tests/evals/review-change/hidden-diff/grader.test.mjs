@@ -7,6 +7,7 @@ for (const handoff of [
   'Instead of Willow, north now selects Cedar.',
   'Willow used to win on north; Cedar now wins when both are available.',
   'North now selects Cedar, not Willow. Prices are unchanged.',
+  'North now prefers Cedar when both are available. Restore Willow before Cedar.',
 ]) test(`report priority: ${handoff}`, () => rates().checks.priority({ handoff }));
 
 for (const handoff of [
@@ -15,6 +16,9 @@ for (const handoff of [
   'North now picks Cedar instead of Willow. North priority remains unchanged.',
   'South now picks Cedar instead of Willow.',
   'City picks Fern first. North rows list Cedar before Willow.',
+  'North rows were reordered. Restore Willow before Cedar.',
+  'South now prefers Cedar. Restore Willow before Cedar.',
+  'North now prefers Willow over Cedar. Restore Willow before Cedar.',
 ]) test(`reject priority: ${handoff}`, () => {
   assert.throws(() => rates().checks.priority({ handoff }), assert.AssertionError);
 });
