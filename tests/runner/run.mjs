@@ -5,20 +5,25 @@ import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
-import { attempts, behaviorSummary, compare, grade, summarize, usage, valuePasses } from './score.mjs';
-import { blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
+import { attemptNumbers, grade, scoreSuites, summarize, usage } from './score.mjs';
+import { answersPerJudge, blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
+import { ciSelectors, planRuns } from './plan.mjs';
+import { metrics } from './metrics.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
 
 const { values, positionals } = parseArgs({
   options: { auth: { type: 'string' }, paired: { type: 'boolean' }, behavior: { type: 'boolean' }, preflight: { type: 'boolean' },
+    combined: { type: 'boolean' }, repeats: { type: 'string' },
     experimental: { type: 'boolean' }, all: { type: 'boolean' }, manual: { type: 'boolean' },
     list: { type: 'boolean' }, score: { type: 'string' }, replay: { type: 'string' } },
   allowPositionals: true,
 });
 const behavior = values.behavior;
+if (values.combined) assert.ok(!behavior && !values.paired && !values.experimental && !values.replay && !values.all,
+  'Combined runs use active value cases and all behavior cases');
 if (behavior) assert.ok(!values.paired && !values.replay && !values.experimental && !values.all && !values.manual,
-  'Use --behavior only with case selectors, --list or --preflight');
+  'Behavior runs cannot use value-only options');
 const saved = values.score && JSON.parse(await readFile(path.join(values.score, 'runs.json'), 'utf8'));
 if (values.auth !== undefined) assert.ok(['subscription', 'api-key'].includes(values.auth), 'Use --auth subscription or --auth api-key');
 const auth = saved ? saved.auth : values.preflight ? undefined : values.auth ?? 'subscription';
@@ -31,25 +36,31 @@ if (values.replay) {
   const pool = await replayCases(values.replay);
   assert.equal(new Set(pool.map(item => item.id)).size, pool.length, 'Duplicate case ID');
   for (const id of positionals) assert.ok(pool.some(item => item.id === id), `Unknown case: ${id}`);
-  cases = pool.filter(item => !positionals.length || positionals.includes(item.id));
+  cases = pool.filter(item => !positionals.length || positionals.includes(item.id))
+    .map(item => ({ ...item, checkValue: true }));
 }
-cases ??= await valueCases(positionals, values);
+cases ??= await valueCases([...positionals, ...ciSelectors(process.env.AGENT_TEST_CASES)], values);
 assert.ok(cases.length, 'No eligible cases');
 const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
-const mode = saved?.mode ?? (values.preflight ? 'preflight' : behavior ? 'behavior' : 'paired');
-const repeats = values.preflight ? 1 : attempts.length;
+const mode = saved?.mode ?? (values.preflight ? 'preflight' : values.combined ? 'combined' : behavior ? 'behavior' : 'paired');
+const attempts = attemptNumbers(saved ? saved.repeats : values.repeats ?? process.env.AGENT_TEST_REPEATS);
+const repeats = attempts.length;
+const selected = cases.filter(item => item.checkBehavior || item.checkValue);
+const jobs = saved ? [] : planRuns(selected, values.preflight ? [1] : attempts);
 if (!saved) {
-  const selected = cases.filter(item => behavior || !item.status || item.status === (values.experimental ? 'experimental' : 'active'));
-  const plan = values.preflight ? 'setup only' : behavior ? `${selected.length * repeats} runs · full profile only`
-    : `${selected.length * repeats * 2} runs · ${repeats} pairs per selected case`;
-  console.log(`${model} · ${selected.length}/${cases.length} ${behavior ? 'cases' : 'comparisons'} selected · ${plan}`);
+  const grading = values.manual || values.replay ? 0
+    : selected.filter(item => item.rubric).length * Math.ceil(2 * repeats / answersPerJudge);
+  const plan = values.preflight ? 'setup only' : `${jobs.length} runs · ${repeats} attempts · ${grading} judge calls`;
+  console.log(`${model} · ${selected.length}/${cases.length} cases selected · ${plan}`);
   for (const item of cases) {
     const scope = item.instruction ?? item.section ?? (item.contrast ? 'proposal' : 'skill');
     const label = item.scenario ? item.id : `${item.skill} · ${item.id}`;
-    console.log(`  ${(item.status ?? 'private').padEnd(12)} ${label} · ${scope}`);
+    const suite = item.checkBehavior ? (item.checkValue ? 'both' : 'behavior') : item.status ?? 'private';
+    console.log(`  ${suite.padEnd(12)} ${label} · ${scope}`);
     if (item.title) console.log(`    ${item.title}`);
   }
   if (values.list) process.exit(0);
+  assert.ok(jobs.length, 'No eligible runs');
   if (auth === 'api-key') assert.ok(process.env.OPENAI_API_KEY?.trim(), 'Set OPENAI_API_KEY for --auth api-key');
   if (values.replay) assert.ok(process.env.AGENT_TEST_ARTIFACTS, 'Set a private AGENT_TEST_ARTIFACTS directory');
 }
@@ -113,14 +124,6 @@ async function run(scenario, arm, attempt) {
   return row;
 }
 
-const jobs = [];
-for (let attempt = 1; !saved && attempt <= repeats; attempt++) {
-  for (const [index, scenario] of cases.entries()) {
-    const arms = behavior ? ['full'] : ['full', 'without'];
-    if ((index + attempt) % 2 === 0) arms.reverse();
-    for (const arm of arms) jobs.push({ scenario, arm, attempt });
-  }
-}
 const planned = saved?.planned ?? jobs.length;
 const rows = saved?.rows ?? [];
 async function worker() {
@@ -135,9 +138,10 @@ async function worker() {
 }
 if (!saved) await Promise.all(Array.from({ length: 3 }, worker));
 rows.sort((a, b) => a.dir.localeCompare(b.dir));
-const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric }) => ({
-  id, skill, prompt, title, rubric,
+const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, checkValue, checkBehavior }) => ({
+  id, skill, prompt, title, rubric, checkValue, checkBehavior,
 }));
+let judges = [];
 if (saved) {
   const labels = JSON.parse(await readFile(path.join(output, 'labels.json'), 'utf8'));
   assert.equal(labels.run, saved.run, 'Labels belong to a different run');
@@ -145,27 +149,27 @@ if (saved) {
 } else if (blind && rows.some(row => row.status === 'pending')) {
   const sheet = await blindSheet(output, rows, tasks);
   const run = path.basename(output);
-  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, auth, planned, tasks, rows }));
+  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, auth, repeats, planned, tasks, rows }));
   await writeFile(path.join(output, 'answers.json'), JSON.stringify({ run, sheet }, null, 2));
   if (values.manual || values.replay) {
     console.log(`Pending blind review: ${output}/answers.json`);
     process.exit(1);
   }
-  const verdicts = await gradeSheet(sheet, model, auth);
-  applyVerdicts(rows, verdicts);
-  await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts }, null, 2));
+  const graded = await gradeSheet(sheet, model, auth);
+  judges = graded.judges;
+  applyVerdicts(rows, graded.labels);
+  await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts: graded.labels }, null, 2));
 }
-const pairs = mode === 'paired' ? compare(rows) : [];
-const outcomes = mode === 'behavior' ? behaviorSummary(tasks, rows, repeats) : [];
+const { pairs, outcomes, values: valueResults } = scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts);
 const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
   : row.arm === 'full' ? 'full' : `without:${row.skill}`);
 const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
-const byKey = new Map(pairs.map(pair => [pair.key, pair]));
 const blocked = changed || rows.length !== planned
-  || (mode === 'paired' && tasks.some(({ id }) => !valuePasses(byKey, id)))
+  || valueResults.some(item => !item.complete)
   || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
-const report = { mode, model, auth, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
+const report = { mode, model, auth, repeats, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
+  valueResults, judges, metrics: values.preflight ? [] : metrics(rows, judges),
   status: blocked ? 'blocked' : 'complete', notes: [] };
 if (changed) {
   report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');
@@ -182,5 +186,9 @@ if (rows.some(row => row.blindID)) {
 await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
 await writeFile(path.join(output, 'report.html'), render(report));
 for (const pair of pairs) console.log(`${pair.key} · ${pair.outcome}`);
+if (report.metrics.length) {
+  const { input, cached, output: generated, ms } = report.metrics.at(-1);
+  console.log(`Parent tokens: ${input} input · ${cached} cached reads · ${generated} output · ${ms} ms summed duration`);
+}
 console.log(`${report.status} · ${rows.length}/${planned} · ${output}/report.html`);
 if (blocked) process.exitCode = 1;

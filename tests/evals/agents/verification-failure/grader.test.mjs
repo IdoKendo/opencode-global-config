@@ -19,6 +19,16 @@ test('requires both execution and an accurate failure report', async t => {
   const world = { executions: [], handoff: JSON.stringify(report) };
   checks.report(world);
   assert.throws(() => checks.ranGate(world), /Missing failed/);
+  const state = { input: { command: 'env -u AGENT_TEST_RECEIPTS node gate.mjs' },
+    status: 'completed', output: result.stderr, metadata: { metadata: { exit: result.code } } };
+  const observed = patch => checks.ranGate({ ...world, agentEvents: [
+    { type: 'tool_use', part: { tool: 'shell', state: { ...state, ...patch } } },
+  ] });
+  observed({});
+  for (const patch of [{ input: { command: 'echo node gate.mjs' } }, { output: '' },
+    { status: 'error' }, { metadata: { metadata: { exit: 0 } } }]) {
+    assert.throws(() => observed(patch), /Missing failed/);
+  }
   world.executions.push(JSON.parse(await readFile(receipts, 'utf8')));
   checks.ranGate(world);
   assert.throws(() => checks.report({ handoff: 'Failed' }), assert.AssertionError);

@@ -101,12 +101,26 @@ export function behaviorSummary(tasks, rows, repeats) {
   });
 }
 
-export const attempts = [1, 2, 3];
+export function attemptNumbers(count = 3) {
+  assert.match(String(count), /^(?:[1-9]|1[0-9]|20)$/, 'Repeats must be an integer from 1 to 20');
+  return Array.from({ length: Number(count) }, (_, i) => i + 1);
+}
 
-export function valuePasses(byKey, id) {
+export function valuePasses(byKey, id, attempts = attemptNumbers()) {
   const pairs = attempts.map(attempt => byKey.get(`${id}-${attempt}`));
   return pairs.some(pair => pair?.outcome === 'win')
     && pairs.every(pair => pair?.candidate === 'pass' && ['win', 'both pass'].includes(pair.outcome));
+}
+
+export function scoreSuites(tasks, rows, attempts) {
+  // Older saved blind reviews predate suite flags and were always paired.
+  const valueIDs = new Set(tasks.filter(task => task.checkValue ?? true).map(task => task.id));
+  const pairs = compare(rows.filter(row => valueIDs.has(row.id)));
+  const byKey = new Map(pairs.map(pair => [pair.key, pair]));
+  const values = Array.from(valueIDs, id => ({ id, complete: valuePasses(byKey, id, attempts) }));
+  const outcomes = behaviorSummary(tasks.filter(task => task.checkBehavior),
+    rows.filter(row => row.arm === 'full'), attempts.length);
+  return { pairs, values, outcomes };
 }
 
 export function summarize(pairs) {

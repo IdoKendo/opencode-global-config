@@ -1,12 +1,13 @@
 import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { valueCases } from '../../tests/runner/catalog.mjs';
-import { attempts, behaviorSummary, rubricNames, valuePasses } from '../../tests/runner/score.mjs';
+import { attemptNumbers, rubricNames, scoreSuites } from '../../tests/runner/score.mjs';
+import { ciSelectors, planRuns } from '../../tests/runner/plan.mjs';
+import { metrics } from '../../tests/runner/metrics.mjs';
 
 const suite = process.env.AGENT_TEST_SUITE ?? 'value';
-const behavior = suite === 'behavior';
-if (!behavior && suite !== 'value') {
-  console.error('Expected value or behavior.');
+if (!['behavior', 'value', 'combined'].includes(suite)) {
+  console.error('Expected value, behavior or combined.');
   process.exit(1);
 }
 const selected = process.env.AGENT_TEST_MODEL;
@@ -15,7 +16,12 @@ if (!validModel(selected)) {
   console.error('Expected an openai/model-id reference.');
   process.exit(1);
 }
-if (process.argv[2] === '--validate-model') process.exit(0);
+const attempts = attemptNumbers(process.env.AGENT_TEST_REPEATS);
+const cases = await valueCases(ciSelectors(process.env.AGENT_TEST_CASES),
+  { behavior: suite === 'behavior', combined: suite === 'combined' });
+const jobs = planRuns(cases, attempts);
+if (!jobs.length) throw new Error('No eligible cases');
+if (process.argv[2] === '--validate') process.exit(0);
 
 // Report data can contain model output. Only emit labels from the checked-in catalog.
 function failures(task, row) {
@@ -34,47 +40,58 @@ async function publish(root) {
   const exploratory = report.model === 'openai/gpt-6.3-astra' ? '' : ' (exploratory)';
   console.log(`Model: \`${report.model}\`${exploratory}\n`);
   if (report.model !== selected) console.log(`Model mismatch: expected \`${selected}\`.\n`);
-  const cases = await valueCases([], { behavior });
-  const expected = cases.length * attempts.length;
-  const pairs = new Map(report.pairs.map(pair => [pair.key, pair]));
   const rows = new Map(report.rows.map(row => [`${row.id}-${row.attempt}-${row.arm}`, row]));
-  let passed = process.env.EVALUATION_OUTCOME === 'success' && report.status === 'complete'
-    && report.mode === (behavior ? 'behavior' : 'paired') && report.model === selected
-    && expected > 0 && report.planned === expected * (behavior ? 1 : 2)
-    && report.rows.length === report.planned && rows.size === report.planned
-    && report.pairs.length === (behavior ? 0 : expected) && pairs.size === report.pairs.length;
-  const results = behavior && behaviorSummary(cases, report.rows, attempts.length);
+  const expected = jobs.flatMap(({ scenario, arm, attempt }) => {
+    const row = rows.get(`${scenario.id}-${attempt}-${arm}`);
+    return row?.id === scenario.id && row.arm === arm && row.attempt === attempt ? [row] : [];
+  });
+  const { pairs, values, outcomes } = scoreSuites(cases, expected, attempts);
+  const byKey = new Map(pairs.map(pair => [pair.key, pair]));
+  const passed = process.env.EVALUATION_OUTCOME === 'success' && report.status === 'complete'
+    && report.mode === (suite === 'value' ? 'paired' : suite) && report.model === selected
+    && report.planned === jobs.length && report.repeats === attempts.length
+    && report.rows.length === jobs.length && expected.length === jobs.length
+    && report.pairs.length === pairs.length && [...values, ...outcomes].every(item => item.complete);
+  if (values.length) table('Skill value', values, false);
+  if (outcomes.length) table('Agent behavior', outcomes, true);
 
-  const heading = behavior ? 'Run' : 'Pair';
-  console.log(`| Target | Scenario | ${heading} 1 | ${heading} 2 | ${heading} 3 | Result |\n| --- | --- | --- | --- | --- | --- |`);
-  for (const [index, task] of cases.entries()) {
-    const { skill, id } = task;
-    let accepted = behavior ? results[index].complete : valuePasses(pairs, id);
-    const outcomes = attempts.map(attempt => {
-      const key = `${id}-${attempt}`;
-      const full = rows.get(`${key}-full`);
-      if (full?.status !== 'pass') accepted = false;
-      if (behavior) return full?.status === 'pass' ? 'pass' : `blocked: ${failures(task, full)}`;
-      const control = rows.get(`${key}-without`);
-      if (!control) accepted = false;
-      const outcome = pairs.get(key)?.outcome;
-      const label = ['win', 'both pass', 'loss', 'both fail'].includes(outcome) ? outcome : 'unresolved';
-      const details = [label];
-      if (full?.status !== 'pass') details.push(`full: ${failures(task, full)}`);
-      if (control?.status !== 'pass' && (label !== 'win' || !control)) details.push(`control: ${failures(task, control)}`);
-      return details.join('<br>');
-    });
-    if (!accepted) passed = false;
-    const scenario = id.slice(id.indexOf('/') + 1);
-    console.log(`| \`${skill}\` | \`${scenario}\` | ${outcomes.join(' | ')} | ${accepted ? 'Pass' : 'Blocked'} |`);
+  function table(title, results, behavior) {
+    console.log(`### ${title}\n\n| Target | Scenario | Attempts | Result |\n| --- | --- | --- | --- |`);
+    for (const { id, complete } of results) {
+      const task = cases.find(item => item.id === id);
+      const details = attempts.map(attempt => `${attempt}: ${describe(task, attempt, behavior)}`);
+      const scenario = id.slice(id.indexOf('/') + 1);
+      console.log(`| \`${task.skill}\` | \`${scenario}\` | ${details.join('<br>')} | ${complete ? 'Pass' : 'Blocked'} |`);
+    }
+    console.log();
+  }
+
+  function describe(task, attempt, behavior) {
+    const key = `${task.id}-${attempt}`;
+    const full = rows.get(`${key}-full`);
+    if (behavior) return full?.status === 'pass' ? 'pass' : `blocked: ${failures(task, full)}`;
+    const control = rows.get(`${key}-without`);
+    const label = byKey.get(key)?.outcome ?? 'unresolved';
+    const details = [label];
+    if (full?.status !== 'pass') details.push(`full: ${failures(task, full)}`);
+    if (control?.status !== 'pass' && label !== 'win') details.push(`control: ${failures(task, control)}`);
+    return details.join('<br>');
+  }
+
+  const judges = (report.judges ?? []).filter(j => j.arm === 'judge' && cases.some(c => c.id === j.id && c.rubric));
+  console.log('### Usage (parent steps, summed duration)\n');
+  console.log('| Case | Profile | Runs | Input | Cached reads | Output | ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |');
+  for (const { id, arm, runs, input, cached, output, ms } of metrics(expected, judges)) {
+    const counts = [runs, input, cached, output, ms].map(n => Number.isSafeInteger(n) && n >= 0 ? n : '—');
+    console.log(`| \`${id}\` | ${arm} | ${counts.join(' | ')} |`);
   }
   return passed;
 }
 
-console.log(behavior ? '## Agent behavior\n' : '## Skill value\n');
+console.log('## Agent evaluation\n');
 try {
   const passed = await publish(process.argv[2]);
-  const policy = behavior ? 'All three runs must pass per case.' : 'Each case requires at least one win and three candidate passes.';
+  const policy = 'All full-profile runs must pass. Each value case also requires at least one win.';
   console.log(`\n**${passed ? 'Passed' : 'Blocked'}** · ${policy}`);
   if (!passed) process.exitCode = 1;
 } catch {

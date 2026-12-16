@@ -26,11 +26,11 @@ for (const suite of ['behavior', 'value']) {
     }
     async function publish() {
       await writeFile(path.join(root, 'run/report.json'), JSON.stringify({
-        mode: behavior ? 'behavior' : 'paired', model, status: 'complete', planned: rows.length,
+        mode: behavior ? 'behavior' : 'paired', model, repeats: 3, status: 'complete', planned: rows.length,
         rows, pairs: behavior ? [] : compare(rows),
       }));
       return spawnSync(process.execPath, ['scripts/quality/skill-evaluation-report.mjs', root], {
-        encoding: 'utf8', env: { ...process.env, AGENT_TEST_MODEL: model, AGENT_TEST_SUITE: suite, EVALUATION_OUTCOME: 'success' },
+        encoding: 'utf8', env: { PATH: process.env.PATH, AGENT_TEST_MODEL: model, AGENT_TEST_SUITE: suite, EVALUATION_OUTCOME: 'success' },
       });
     }
     const success = await publish();
@@ -50,3 +50,36 @@ for (const suite of ['behavior', 'value']) {
     assert.doesNotMatch(failure.stdout + failure.stderr, /private-/);
   });
 }
+
+test('targeted combined CI scores the same full runs twice but counts their usage once', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'summary-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'run'));
+  const id = 'agents/shift';
+  const model = 'openai/test';
+  const rows = [];
+  for (const attempt of [1, 2]) {
+    for (const arm of ['full', 'without']) {
+      const status = arm === 'full' ? 'pass' : 'fail';
+      rows.push({ id, attempt, arm, status, task: status, input: 100, output: 20, cached: 5, ms: 15,
+        results: [{ kind: 'task', name: 'lead', status }] });
+    }
+  }
+  await writeFile(path.join(root, 'run/report.json'), JSON.stringify({
+    mode: 'combined', model, repeats: 2, planned: 4, status: 'complete', rows, pairs: compare(rows),
+    metrics: [{ id: 'private-text' }],
+  }));
+  function publish(cases, repeats) {
+    return spawnSync(process.execPath, ['scripts/quality/skill-evaluation-report.mjs', root], {
+      encoding: 'utf8', env: { PATH: process.env.PATH, AGENT_TEST_MODEL: model, AGENT_TEST_SUITE: 'combined',
+        AGENT_TEST_CASES: cases, AGENT_TEST_REPEATS: repeats, EVALUATION_OUTCOME: 'success' },
+    });
+  }
+  const result = publish(id, '2');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Skill value[\s\S]+1: win<br>2: win[\s\S]+Agent behavior[\s\S]+1: pass<br>2: pass/);
+  assert.match(result.stdout, /`Total` \| all \| 4 \| 400 \| 20 \| 80 \| 60/);
+  assert.doesNotMatch(result.stdout, /private-text/);
+  assert.equal(publish(`${id} agents/dispatch`, '2').status, 1);
+  assert.equal(publish(id, '3').status, 1);
+});

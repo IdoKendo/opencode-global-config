@@ -23,6 +23,9 @@ npm run eval:behavior -- --preflight           # Prepare each full profile witho
 npm run eval:behavior                          # Three full-profile attempts per case
 npm run eval:behavior -- atomic-code-changes/follow-up
 npm run eval:value                             # Paired comparisons (alias for eval:skills)
+npm run eval:value -- --repeats 10 test-audit/preference
+npm run eval:combined -- --list                # Preview deduplicated task and judge counts
+npm run eval:combined -- agents/shift agents/dispatch
 npm run eval:skills                            # Active comparisons
 npm run eval:skills -- review-change           # Active comparisons for one skill
 npm run eval:skills -- review-change/hidden-diff
@@ -31,8 +34,11 @@ npm run eval:skills -- --experimental review-change/receipt-release  # Both vari
 npm run eval:skills -- --experimental review-change/receipt-release/evidence-only
 ```
 
-Listing makes no model calls. The run count covers task executions. Each rubric
-adds one blind grading call per comparison, unless you specify `--manual`.
+Listing makes no model calls. Use `--repeats N` for 1–20 attempts per case
+(default 3). A value attempt runs both profiles. A behavior attempt runs only
+the full profile. Preflight prepares each distinct profile once per case.
+The run count covers task executions. Automatic grading adds one call per
+batch of up to six answers per rubric. Use `--manual` to grade prose yourself.
 Only `active` comparisons run by default in value mode.
 
 ## Authentication
@@ -76,9 +82,15 @@ Set `"behavior": true` on a comparison to reuse its prompt, fixture and
 deterministic grader. This opt-in is independent of value status. A comparison
 can stay in behavior after its value comparison is archived. Proposals and
 prose rubrics are ineligible. Behavior mode uses only the full profile.
-All three attempts must pass every check, including routing and process checks,
+All attempts must pass every check, including routing and process checks,
 on the same fixture. A missing attempt or execution error blocks the run.
 See `outcomes` in `report.json` or the full-profile table in `report.html`.
+
+`eval:combined` takes the union of active value cases and behavior cases.
+For a shared case, one full-profile execution feeds both decisions per
+attempt. Only value cases need a control. Both gates must pass. For example,
+three ties can pass behavior while blocking value. The JSON report separates
+`outcomes` (behavior) from `valueResults`.
 
 ## Add a scenario
 
@@ -137,15 +149,19 @@ mark it `archived`. Selected regressions do not measure how often the skill help
 
 ## Results and blind grading
 
-In value mode, the runner alternates launch order across three fresh pairs. The [scorer](runner/score.mjs)
+In value mode, the runner alternates launch order across fresh pairs. The [scorer](runner/score.mjs)
 requires at least one win per case. Every other pair must be `both pass`.
-Three `both pass` results show no added value on that case and block acceptance.
+If every pair is `both pass`, the case shows no added value and blocks acceptance.
 Any loss, `both fail`, unresolved pair, candidate failure or incomplete run also blocks.
 Loading a skill earns no task credit.
 
 Open `report.html` at the printed path. `report.json` contains per-check results.
 Keep traces, workspace copies, answers and diffs private. Store results outside
 scenario directories. Set `AGENT_TEST_ARTIFACTS` to override `logs/skill-evals/`.
+The `metrics` table groups reported parent input, cached reads, output and
+duration by case and profile, including automatic judge calls. Each shared
+run counts once. Durations sum concurrent calls and can exceed elapsed time.
+Unknown counts are not zero. Token counts are not a billing statement.
 
 For prose, the runner shuffles answers and hides the arm. A fresh instance of
 the selected model grades each question without project files or tools. Calibrate
@@ -153,7 +169,7 @@ these judgments against independent human reviews before relying on them.
 
 For independent checks, use a `rubric` object mapping kebab-case names to
 criteria, as in [catalog-sync](evals/agents/catalog-sync/eval.json). The judge
-grades all criteria in one call per case. Every criterion must pass.
+grades all criteria together for each batch. Every criterion must pass.
 Strings and arrays still produce a single `answer` verdict.
 
 For manual grading, pass `--manual`. The runner exits nonzero pending labels.
@@ -185,8 +201,11 @@ for literal passages. Run `npm run eval:skills -- --replay "$CASES"`.
 
 [Quality Gates](../.github/workflows/quality-gates.yml) checks the catalog and
 graders offline. [Agent Evaluation](../.github/workflows/agent-evaluation.yml)
-requires the `OPENAI_API_KEY` secret. For a manual run, choose `behavior`
-(three full-profile runs) or `value` (three pairs) and an OpenAI model.
+requires the `OPENAI_API_KEY` secret. Choose `behavior`, `value` or `combined`,
+an OpenAI model, and `repeats` (1–20, default 3). In `cases`, enter
+space-separated skills or scenario paths, e.g. `agents/shift test-audit/preference`.
+Leave it empty for the whole suite. Unknown or ineligible selectors stop the
+workflow before inference. The summary includes usage and per-attempt outcomes.
 Only an explicit `workflow_dispatch` starts live evaluations. Pushes and pull
 requests run offline checks without access to `OPENAI_API_KEY`.
 

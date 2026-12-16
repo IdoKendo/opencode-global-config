@@ -12,6 +12,7 @@
         "eval:list": "node tests/runner/run.mjs --list",
         "eval:preflight": "node tests/runner/run.mjs --preflight",
         "eval:behavior": "node tests/runner/run.mjs --behavior",
+        "eval:combined": "node tests/runner/run.mjs --combined",
         "eval:value": "node tests/runner/run.mjs --paired",
         "eval:skills": "node tests/runner/run.mjs",
         "eval:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs",

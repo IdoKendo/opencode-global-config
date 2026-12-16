@@ -63,7 +63,7 @@ async function load(root, folder, prompt, spec, files) {
   };
 }
 
-export async function valueCases(selectors = [], { list, all, experimental, behavior } = {}) {
+export async function valueCases(selectors = [], { list, all, experimental, behavior, combined, paired } = {}) {
   const cases = [];
   const ids = new Set();
   for await (const file of glob('*/*/eval.json', { cwd: inventory })) {
@@ -85,18 +85,15 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
       ids.add(id);
       assert.ok(['active', 'experimental', 'archived'].includes(status), `Invalid status for ${id}`);
       if (spec.behavior !== undefined) assert.equal(typeof spec.behavior, 'boolean', `${id}: invalid behavior flag`);
-      if (behavior) {
-        if (!spec.behavior) continue;
-        assert.ok(!spec.with && !spec.rubric, `${id}: behavior requires shipped guidance and deterministic checks`);
-      } else {
-        if (status === 'archived' && !(list && all)) continue;
-        if (experimental && status !== 'experimental') continue;
-        if (!list && !experimental && status !== 'active') continue;
-      }
+      const checkBehavior = Boolean((behavior || combined) && spec.behavior);
+      const checkValue = !behavior && status === (experimental ? 'experimental' : 'active');
+      const inventoryOnly = list && !paired && !combined && !behavior && !experimental && (status !== 'archived' || all);
+      if (!checkValue && !checkBehavior && !inventoryOnly) continue;
+      if (checkBehavior) assert.ok(!spec.with && !spec.rubric, `${id}: behavior requires shipped guidance and deterministic checks`);
       const keys = variant ? [folder, scenario, id] : [folder, scenario];
       if (selectors.length && !selectors.some(key => keys.includes(key))) continue;
       const item = await load(root, folder, prompt, { ...spec, id }, files);
-      cases.push({ ...item, scenario, status: behavior ? 'behavior' : status, keys, instruction: spec.without?.instruction });
+      cases.push({ ...item, scenario, status, checkValue, checkBehavior, keys, instruction: spec.without?.instruction });
     }
   }
   for (const key of selectors) {

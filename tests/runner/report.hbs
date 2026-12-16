@@ -22,7 +22,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:1em}
 {{/if}}
 {{#if pairs.length}}
 <h2>Task outcomes with vs. without the target skill, section or instruction</h2>
-<p>Each case needs at least one win and three candidate passes. Other pairs must be “both pass”.
+<p>Each case needs at least one win and all candidate runs to pass. Other pairs must be “both pass”.
 A completed run does not qualify a skill.</p>
 <table><tr><th>Target<th>Wins<th>Losses<th>Both pass<th>Both fail<th>Unresolved<th>Failed candidate runs</tr>
 {{#each summary}}
@@ -41,8 +41,18 @@ A completed run does not qualify a skill.</p>
 {{#if rubric}}{{#each rubric}}<p><b>{{@key}}</b>: {{this}}</p>{{else}}<p>Answer criterion: {{rubric}}</p>{{/each}}{{/if}}</details>
 {{/each}}
 {{/if}}
+{{#if metrics.length}}
+<h2>Token usage and duration</h2>
+<p>Tokens cover reported parent steps only. Durations sum run and judge times, including overlapping runs.
+They do not measure elapsed wall time. Missing values make the corresponding sum unknown.</p>
+<table><tr><th>Case<th>Arm<th>Runs<th>Input<th>Cached reads<th>Output<th>Duration (ms)</tr>
+{{#each metrics}}
+<tr><td>{{id}}<td>{{arm}}<td>{{runs}}<td>{{input}}<td>{{cached}}<td>{{output}}<td>{{ms}}</tr>
+{{/each}}
+</table>
+{{/if}}
 <h2>Runs</h2>
-<p>Tokens cover reported parent steps only. Missing usage is unknown. Select a case for evidence.</p>
+<p>Select a case for evidence.</p>
 <table><tr><th>Case<th>Arm<th>Target<th>Checks<th>Task<th>Time (ms)<th>Tools<th>Input<th>Cached reads<th>Output</tr>
 {{#each rows}}
 <tr><td><a href="{{dir}}/{{#if blindID}}graded{{else}}result{{/if}}.json">{{id}} · {{attempt}}</a>

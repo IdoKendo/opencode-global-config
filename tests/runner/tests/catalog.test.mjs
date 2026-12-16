@@ -7,7 +7,8 @@ import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
 import { valueCases } from '../catalog.mjs';
-import { behaviorSummary, compare, grade, valuePasses } from '../score.mjs';
+import { attemptNumbers, behaviorSummary, compare, grade, scoreSuites, valuePasses } from '../score.mjs';
+import { ciSelectors, planRuns } from '../plan.mjs';
 
 test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
   const root = new URL('../../../skills/', import.meta.url);
@@ -53,6 +54,35 @@ test('a scenario selects all variants, while a full path selects only one', asyn
   assert.deepEqual(selected.map(item => item.id), [id]);
   assert.ok(variants.some(item => item.id === id));
   await assert.rejects(valueCases(['evidence-only'], options), /No eligible/);
+});
+
+test('combined plans reuse full runs and keep behavior and value decisions independent', async () => {
+  const shared = 'agents/shift';
+  const onlyBehavior = 'agents/dispatch';
+  const onlyValue = 'agents/catalog-sync';
+  const cases = await valueCases(ciSelectors(`${shared} ${onlyBehavior} ${onlyValue} ${shared}`), { combined: true });
+  const attempts = attemptNumbers('1');
+  const jobs = planRuns(cases, attempts);
+  const rows = jobs.map(({ scenario, arm, attempt }) => ({
+    id: scenario.id, arm, attempt, task: 'pass', status: 'pass',
+    results: [{ kind: 'task', name: 'result', status: 'pass' }],
+  }));
+  assert.equal(rows.length, 5);
+  const { values, outcomes } = scoreSuites(cases, rows, attempts);
+  assert.deepEqual(values, [{ id: onlyValue, complete: false }, { id: shared, complete: false }]);
+  assert.deepEqual(outcomes.map(item => item.id), [onlyBehavior, shared]);
+  assert.ok(outcomes.every(item => item.complete));
+});
+
+test('investigations allow 20 pairs, require the last pass and reject unsafe CI selectors', () => {
+  const attempts = attemptNumbers('20');
+  const pairs = new Map(attempts.map(i => [`A-${i}`, { outcome: 'both pass', candidate: 'pass' }]));
+  pairs.set('A-20', { outcome: 'win', candidate: 'pass' });
+  assert.ok(valuePasses(pairs, 'A', attempts));
+  pairs.delete('A-20');
+  assert.ok(!valuePasses(pairs, 'A', attempts));
+  for (const invalid of ['0', '21', '2.5', '-1', '']) assert.throws(() => attemptNumbers(invalid), /Repeats/);
+  for (const invalid of ['   ', '--replay', 'test-audit;echo']) assert.throws(() => ciSelectors(invalid));
 });
 
 test('behavior requires three distinct full-profile passes on the same fixture, including routing', async () => {

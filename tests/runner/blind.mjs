@@ -3,9 +3,11 @@ import { randomInt } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { verdict } from './score.mjs';
+import { usage, verdict } from './score.mjs';
 import { runModel, parseTrace } from './harness.mjs';
 import { isolatedEnv } from './profile.mjs';
+
+export const answersPerJudge = 6;
 
 export async function blindSheet(output, rows, tasks) {
   const sheet = [];
@@ -25,11 +27,20 @@ export async function blindSheet(output, rows, tasks) {
   });
 }
 
+function* batches(sheet) {
+  for (const entries of Map.groupBy(sheet, entry => entry.id).values()) {
+    for (let i = 0; i < entries.length; i += answersPerJudge) {
+      yield entries.slice(i, i + answersPerJudge);
+    }
+  }
+}
+
 // Grade one question at a time, without the repository, skills, arm labels or tools.
 export async function gradeSheet(sheet, model, auth) {
   const labels = {};
-  for (const entries of Map.groupBy(sheet, entry => entry.id).values()) {
-    const { prompt, rubric } = entries[0];
+  const judges = [];
+  for (const entries of batches(sheet)) {
+    const { id, prompt, rubric } = entries[0];
     const answers = entries.map(({ key, answer }) => ({ key, answer }));
     const format = typeof rubric === 'string' ? 'Each value must be a verdict.'
       : 'Each value must be an object keyed by every rubric name, with an independent verdict per criterion.';
@@ -42,19 +53,22 @@ ${JSON.stringify({ prompt, rubric, answers })}`;
     const root = await mkdtemp(path.join(process.env.AGENT_TEST_TMPDIR ?? tmpdir(), 'blind-grade-'));
     try {
       const env = await isolatedEnv(root, model, ['*']);
+      const start = Date.now();
       const result = await runModel(auth, model, [request],
         { cwd: root, env, timeout: Number(process.env.AGENT_TEST_TIMEOUT_MS ?? 180_000) });
+      const ms = Date.now() - start;
       assert.equal(result.code, 0, `Blind grading failed: ${result.stderr}`);
-      const { handoff, tools } = parseTrace(result.stdout);
+      const { handoff, tools, events } = parseTrace(result.stdout);
       assert.equal(tools.length, 0, 'Blind grading attempted tool use');
       const grades = JSON.parse(handoff.replace(/^```(?:json)?\s*|\s*```$/g, ''));
       assert.deepEqual(Object.keys(grades).sort(), answers.map(a => a.key).sort(), 'Incomplete blind grading');
       Object.assign(labels, grades);
+      judges.push({ id, arm: 'judge', ...usage(events), ms });
     } finally {
       await rm(root, { recursive: true, force: true });
     }
   }
-  return labels;
+  return { labels, judges };
 }
 
 export function applyVerdicts(rows, labels) {

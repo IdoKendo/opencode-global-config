@@ -10,6 +10,16 @@ on:
         options:
           - value
           - behavior
+          - combined
+      cases:
+        description: Space-separated skills or scenario paths (blank runs the suite)
+        type: string
+        required: false
+      repeats:
+        description: Attempts per case (1–20, each value attempt runs both profiles)
+        type: number
+        required: true
+        default: 3
       model:
         description: OpenAI model reference (openai/...)
         required: true
@@ -30,6 +40,8 @@ jobs:
         shell: bash
     env:
       AGENT_TEST_SUITE: ${{ inputs.suite }}
+      AGENT_TEST_CASES: ${{ inputs.cases }}
+      AGENT_TEST_REPEATS: ${{ inputs.repeats }}
       AGENT_TEST_MODEL: ${{ inputs.model }}
       AGENT_TEST_TIMEOUT_MS: "180000"
     steps:
@@ -50,7 +62,7 @@ jobs:
       - name: Verify OpenCode and list selected cases
         run: |
           test "$(opencode --version)" = "opencode v2.5.0"
-          node scripts/quality/skill-evaluation-report.mjs --validate-model
+          node scripts/quality/skill-evaluation-report.mjs --validate
           npm run "eval:$AGENT_TEST_SUITE" -- --list
       - name: Run selected suite
         id: evaluation
