@@ -44,38 +44,45 @@ relevant lines and cite them as working-tree evidence. Preserve the source files
 
 ## Prepare the review
 
-Write `summary.json` in `OUT` using the [report input and example](report-input.md). Use plain
-text. Explain what changes for the user, why it matters, and which decisions need attention.
-Group changes by behavior. Say what a renamed file replaces. Identify changed or removed tests
-and any replacement; if none changed, say so. Separate coverage from evidence of a passing run.
-Include open inline questions that affect the decision.
+Write `summary.json` in `OUT` using this contract. Use nonempty plain text and nonempty lists.
+The [worked example](report-input.md) is optional. Inspect renderer or template code only
+to diagnose a rendering problem.
 
-For a brief summary, those fields are sufficient. For a walkthrough, add `flows`:
+- `overview`: what changes for the user, why it matters and which decisions remain.
+- `changes`: list of strings grouped by behavior. Explain renames and open inline questions.
+- `tests`: list of strings identifying changed, removed or replacement tests, or state none
+  changed. Distinguish coverage from observed results.
+- If requested, add `tables`: a list of objects with a `headers` string list and a `rows` list.
+  Each row is a list with one string per header.
 
-1. Group the changes by the behavior they deliver. Start each flow with **Overview**. Cite the
-   requirement or say which requirement is missing. Name the trigger, inputs and units, first
-   application function (even if unchanged), and observable result. Give the end-to-end call and
-   data trace separately from the breadcrumb.
-2. Divide the trace into code sections in execution order. Start each with what reaches this step.
-   Explain the changed transformation and its next consumer. Include short, actual excerpts.
-   Cite the revision, path, and lines for each excerpt. Cite removals at the base path and lines.
-   Use a matching pinned URL when available. For local-only code, include the captured lines on the
-   page and label them `base`, `index`, or `working tree` as appropriate.
-3. Cover the in-scope code, tests, configuration, and docs that establish a contract or change
-   the result. Mark examples as illustrative unless you observed the run. Put optional explanation
-   in `detail`. Link relevant requirements or contracts in `references` if the section has not
-   cited them. Explain the change without proposing a different design.
+For a walkthrough, add `flows`: a list of objects with a `title` and a `sections` list.
+Each section has a `title` and `body`. Group flows by behavior.
+
+1. Title the first section of each flow `Overview`. Cite the requirement or identify the gap.
+   Trace the trigger, inputs and units through the first application function (even if unchanged)
+   to the observable result. Explain the call and data flow beyond the navigation labels.
+2. Follow with code sections in execution order. Explain each input, transformation and next
+   consumer. Include `excerpts`: a list of objects with exact `code` and a `source`.
+   For committed code, use `SHA:path:lines` (for example, `b72fa64:src/order.js:12-15`).
+   Copy the matching `base` or `head` commit SHA from `evidence.json`, not a branch or tag.
+   Cite removals at the base path and lines. Label uncommitted sources `index` or `working tree`.
+   Include a pinned `url` when available. For local code, omit `url` to link to the captured lines.
+3. Cover relevant tests, configuration and docs. Label unobserved examples as illustrative.
+   Put optional explanation in `detail`. For uncited contracts, add `references`: a list of
+   objects with `label` and `url`. Use HTTP(S) links. Avoid proposing a different design.
 
 ## Hand off the page
+
+Verify each excerpt against its cited commit or working state. Then render:
 
 ```sh
 node "$SKILL/render.mjs" "$OUT"
 ```
 
-Use the existing [HTML template](templates/overview.html.hbs) through this renderer for both
-depths. Open the rendered page and check the takeaway and the cited source lines. For a guided
-review, follow the saved link, flow index, and previous/next links. Give the reviewer the absolute
-`overview.html` path printed by the renderer and the main takeaway.
+The renderer builds the page, index and navigation. Unchanged walkthroughs keep their bookmark;
+changed content resets it to the first Overview. Open the rendered page and check the takeaway
+and cited lines. For a walkthrough, follow the saved link, flow index and previous/next links.
+Give the reviewer the printed absolute `overview.html` path and the main takeaway.
 
 The page contains its own reader instructions. A fresh reviewer needs only that file. An older
 `walkthrough.md` packet still uses its own saved link and instructions. Keep the report local.

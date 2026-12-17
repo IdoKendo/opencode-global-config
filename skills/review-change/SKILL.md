@@ -1,8 +1,8 @@
 ---
 name: review-change
 description: >-
-  Use when reviewing a code change, branch, or working-tree diff against a request, ticket, or spec.
-  Check requirements and code quality in separate passes and report each separately.
+  Review a change, branch or working-tree diff against a request, ticket or spec.
+  When scope is clear, load alongside independent reads of Git state or supplied requirements.
 ---
 
 # Review Change

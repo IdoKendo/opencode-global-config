@@ -1,6 +1,8 @@
 ---
 name: create-narrated-video
-description: Create a narrated video, concept walkthrough or voiceover. Use when the user requests a narrated video.
+description: >-
+  Create a narrated video, concept walkthrough or voiceover. Load alongside independent
+  reads of user-specified briefs or handoff files.
 ---
 
 # Create a narrated video
