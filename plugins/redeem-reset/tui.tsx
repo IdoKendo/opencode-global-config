@@ -23,9 +23,10 @@ export default Plugin.define({
           slash: { name: "redeem-reset" },
           enabled: () => true,
           run: async () => {
+            const location = context.location ?? context.data.location.default()
             let preview: { creditId: string; expiresAt: string }
             try {
-              preview = await context.client.rpc(RedeemResetRpc).preview({}) as { creditId: string; expiresAt: string }
+              preview = await context.client.rpc(RedeemResetRpc).preview({}, { location }) as { creditId: string; expiresAt: string }
             } catch (error) {
               context.ui.toast.show({
                 message: errorMessage(error, "Could not load available reset credits."),
@@ -50,7 +51,7 @@ export default Plugin.define({
             }
 
             try {
-              await context.client.rpc(RedeemResetRpc).redeem({ creditId: preview.creditId })
+              await context.client.rpc(RedeemResetRpc).redeem({ creditId: preview.creditId }, { location })
               context.ui.toast.show({ message: "Banked reset redeemed successfully.", variant: "success" })
             } catch (error) {
               context.ui.toast.show({
