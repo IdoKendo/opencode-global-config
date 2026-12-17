@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { glob, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -69,12 +70,20 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
     const scenario = `${folder}/${name}`;
     for (const part of [folder, name]) assert.match(part, kebab, `${file}: use lowercase kebab-case`);
     const root = path.join(inventory, folder, name);
-    const { prompt, comparisons, forbiddenTools = [] } = JSON.parse(await readFile(path.join(inventory, file), 'utf8'));
+    const source = await readFile(path.join(inventory, file), 'utf8');
+    const { prompt, comparisons, forbiddenTools = [] } = JSON.parse(source);
     assert.ok(Array.isArray(forbiddenTools) && forbiddenTools.every(tool =>
       ['subagent', 'shell', 'webfetch', 'websearch'].includes(tool)), `${file}: invalid forbiddenTools`);
     assert.ok(prompt?.trim() && Array.isArray(comparisons) && comparisons.length, `Incomplete scenario: ${file}`);
     const files = await readdir(root);
     assert.ok(files.includes('fixture'), `Missing fixture: ${file}`);
+    const definition = createHash('sha256').update(source);
+    for (const name of files.sort()) {
+      if (name.endsWith('.mjs') && !name.endsWith('.test.mjs')) {
+        definition.update(name).update(await readFile(path.join(root, name)));
+      }
+    }
+    const definitionHash = definition.digest('hex');
     for (const spec of comparisons) {
       const { variant, status } = spec;
       assert.ok(!Object.hasOwn(spec, 'id'), `${file}: remove id; the directory defines it`);
@@ -98,7 +107,8 @@ export async function valueCases(selectors = [], { list, all, experimental, beha
         item.process = [...(item.process ?? []), name];
         item.checks[name] = ({ tools }) => assert.ok(!tools.some(call => call.name === tool), `Used ${tool}`);
       }
-      cases.push({ ...item, scenario, status, checkValue, checkBehavior, keys, instruction: spec.without?.instruction });
+      cases.push({ ...item, scenario, status, checkValue, checkBehavior, keys, definitionHash,
+        instruction: spec.without?.instruction });
     }
   }
   for (const key of selectors) {

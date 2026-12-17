@@ -138,8 +138,8 @@ async function worker() {
 }
 if (!saved) await Promise.all(Array.from({ length: 3 }, worker));
 rows.sort((a, b) => a.dir.localeCompare(b.dir));
-const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, checkValue, checkBehavior }) => ({
-  id, skill, prompt, title, rubric, checkValue, checkBehavior,
+const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash }) => ({
+  id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash,
 }));
 let judges = [];
 if (saved) {

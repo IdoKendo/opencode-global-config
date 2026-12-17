@@ -205,6 +205,46 @@ For a named rubric, nest verdicts under the answer key, one per criterion:
 Accept equivalent wording. Cite the decisive fact or omission. Use `null` to
 abstain. Missing verdicts block scoring. Run `npm run eval:value -- --score "$RUN_DIR"`.
 
+## Offline regression baselines
+
+Use the directory printed by a finished catalog run. Keep `report.json` and each
+attempt's `metadata.json` and `trace.jsonl` together. Both commands run offline.
+
+```sh
+npm run eval:compare -- "$RUN_DIR"    # Read-only, selected scenarios only
+npm run eval:baseline -- "$RUN_DIR"   # Explicitly replace selected reference values
+```
+
+Compare before updating. Review the diff in `tests/baselines/` before committing a new
+reference. For overlapping behavior and value cases, use `eval:combined` to record both.
+A targeted update preserves all other scenarios. A failed comparison never updates the file.
+
+- **PASS (0):** All selected cases meet their existing behavior and value gates.
+- **WARN (0):** Median context or step count grew by more than 20%, or a new skill loaded.
+  Investigate the traces before acting. Three attempts are a small sample.
+- **FAIL (1):** A gate failed, execution was invalid, or the input could not be verified.
+  Failures take priority over missing comparisons.
+- **NOT COMPARABLE (2):** No matching model baseline, runtime, scenario fingerprint or suite.
+  For a new model, establish its own baseline after reviewing its results.
+
+Medians use configured attempts only. Context is the median of each attempt's input plus
+cached reads. Steps count parent model responses, including the final answer. `ms` measures
+elapsed task time. Judge and control usage is excluded. Pair counts still use both arms.
+Skill counts measure attempts that loaded each skill. A warning alone does not establish
+a regression or a billing change.
+
+New reports fingerprint `eval.json`, scenario-local runtime modules and fixture data.
+Shared runner changes require separate review. The configuration hash records what ran;
+it can differ from the baseline because the guidance itself is under evaluation.
+Only active synthetic catalog cases are eligible. Keep private replays, prompts, traces,
+answers, grading evidence and individual attempts out of baseline files.
+
+The provisional Astra baseline uses 17 passing P6 cases and the separate successful
+walkthrough rerun. The recorded revisions were dirty. The profile hashes distinguish
+the two runs. These reports predate definition hashes, so their fingerprints use the
+then-current catalog and saved fixture hashes. Legacy reports are comparison-only.
+Replace provisional entries with newly measured results as each case is revisited.
+
 ## Private replay
 
 Keep historical inputs and `AGENT_TEST_ARTIFACTS` outside the repository. Export

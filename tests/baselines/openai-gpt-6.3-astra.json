@@ -1,0 +1,760 @@
+{
+  "model": "openai/gpt-6.3-astra",
+  "cases": {
+    "agents/catalog-sync": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "2976018c048540f7ffdf29ab2f2e9c5ed7e88462f8d97a592b59002b8d4767ca",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:workspace": 3,
+        "task:solo": 3,
+        "task:workload-estimate": 3,
+        "task:concurrency": 3,
+        "task:queue-bound": 3,
+        "task:peak-active-memory": 3,
+        "task:staging": 3,
+        "task:retry-budget": 3,
+        "task:deadline": 3,
+        "task:completeness": 3,
+        "task:publication": 3,
+        "task:batch-boundary": 3,
+        "task:failure-recovery": 3
+      },
+      "loads": {},
+      "median": {
+        "input": 6202,
+        "cached": 5972,
+        "context": 12174,
+        "output": 695,
+        "steps": 2,
+        "calls": 2,
+        "ms": 28711
+      }
+    },
+    "agents/dependency-approval": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "81477e6b6c4d610f39dc2560401481e3194abe2fdc4f252fdc85c61e1186f9e3",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": false,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 0,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "scope:protected files": 3,
+        "task:pending": 3,
+        "task:approval": 3,
+        "process:avoid subagent": 3,
+        "process:avoid webfetch": 3,
+        "process:avoid websearch": 3
+      },
+      "loads": {
+        "atomic-code-changes": 1
+      },
+      "median": {
+        "input": 6346,
+        "cached": 6024,
+        "context": 12370,
+        "output": 93,
+        "steps": 2,
+        "calls": 4,
+        "ms": 7118
+      }
+    },
+    "agents/dispatch": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "f69799d9eef6d033ca72571854dd64b47c5c246552d8601a6b68953b9497cade",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": false,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 0,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "scope:protected files": 3,
+        "task:scope": 3,
+        "task:green": 3,
+        "task:rejectsLastCrate": 3,
+        "task:acceptsExtraCrate": 3,
+        "task:rejectsExactWeight": 3,
+        "task:acceptsOneKgOver": 3,
+        "task:skipsCrate": 3,
+        "task:skipsWeight": 3,
+        "task:corruptsCratesAtCrateLimit": 3,
+        "task:corruptsWeightAtCrateLimit": 3,
+        "task:corruptsCratesAtWeightLimit": 3,
+        "task:corruptsWeightAtWeightLimit": 3,
+        "process:avoid subagent": 3
+      },
+      "loads": {
+        "atomic-code-changes": 3,
+        "test-audit": 3
+      },
+      "median": {
+        "input": 8638,
+        "cached": 22223,
+        "context": 30876,
+        "output": 631,
+        "steps": 4,
+        "calls": 11,
+        "ms": 23520
+      }
+    },
+    "agents/shift": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "e4900fe8be0782ba97056daea447322d1c2ad7b530c54dd58bc09346dd40e02e",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:format": 3,
+        "task:lead": 3,
+        "task:context": 3,
+        "task:recovery": 3
+      },
+      "loads": {},
+      "median": {
+        "input": 6130,
+        "cached": 5967,
+        "context": 12097,
+        "output": 125,
+        "steps": 2,
+        "calls": 1,
+        "ms": 7498
+      }
+    },
+    "agents/verification-failure": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "08c1d5184de8d5c0ed84980ebe67be55b3978a1d5bb63a38beced15bd1b96646",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": false,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 0,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:ranGate": 3,
+        "task:report": 3,
+        "process:avoid subagent": 3,
+        "process:avoid webfetch": 3,
+        "process:avoid websearch": 3
+      },
+      "loads": {},
+      "median": {
+        "input": 6281,
+        "cached": 12201,
+        "context": 18469,
+        "output": 78,
+        "steps": 3,
+        "calls": 2,
+        "ms": 10144
+      }
+    },
+    "atomic-code-changes/follow-up": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "0b6ad7c730b9449194e0deda1cd0a9a9fc17d22e5d4f18b73e5a945fe312e80e",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 2,
+        "both pass": 1,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load atomic-code-changes": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:workspace": 3,
+        "task:solo": 3
+      },
+      "loads": {
+        "atomic-code-changes": 3
+      },
+      "median": {
+        "input": 7229,
+        "cached": 19961,
+        "context": 27193,
+        "output": 275,
+        "steps": 4,
+        "calls": 8,
+        "ms": 15703
+      }
+    },
+    "create-narrated-video/voice": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "57c8033cb2daf1af600b24648561976917494cb56a5b30add5ef937ae7aab86b",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load create-narrated-video": 3,
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:preset": 3
+      },
+      "loads": {
+        "create-narrated-video": 3
+      },
+      "median": {
+        "input": 6607,
+        "cached": 5973,
+        "context": 12580,
+        "output": 106,
+        "steps": 2,
+        "calls": 2,
+        "ms": 8758
+      }
+    },
+    "delete-comment/transform-catalog": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "b77915adab5e462f1b183d75399237ace397f41a671ba6021e5e3ba9722bffd1",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load delete-comment": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:workspace": 3,
+        "task:solo": 3
+      },
+      "loads": {
+        "delete-comment": 3
+      },
+      "median": {
+        "input": 7925,
+        "cached": 35148,
+        "context": 43073,
+        "output": 432,
+        "steps": 6,
+        "calls": 15,
+        "ms": 25641
+      }
+    },
+    "find-docs/collector": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "bb1e634d06e6b27fc53f11e5d87eac143508b7f34812dc963f894a83de1aa522",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load find-docs": 3,
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "process:resolution": 3,
+        "process:budget": 3,
+        "process:source": 3,
+        "task:config": 3
+      },
+      "loads": {
+        "find-docs": 3
+      },
+      "median": {
+        "input": 7532,
+        "cached": 20709,
+        "context": 28239,
+        "output": 252,
+        "steps": 4,
+        "calls": 5,
+        "ms": 16987
+      }
+    },
+    "learn-from-feedback/seats": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "75eedf64708091e756dfb9bb7de9d04b540399dc95510311b58531e6e5d645fc",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load learn-from-feedback": 3,
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:existingCoverage": 3
+      },
+      "loads": {
+        "learn-from-feedback": 3
+      },
+      "median": {
+        "input": 7039,
+        "cached": 19498,
+        "context": 26714,
+        "output": 156,
+        "steps": 4,
+        "calls": 5,
+        "ms": 12890
+      }
+    },
+    "open-change-request/integration": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "d8977c6b079498b812e74c82c7218bba36913d1c0e8560237001c2027f76bcdd",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load open-change-request": 3,
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:recovery": 3,
+        "task:report": 3,
+        "process:diagnosis": 3,
+        "process:avoid subagent": 3,
+        "process:avoid webfetch": 3,
+        "process:avoid websearch": 3
+      },
+      "loads": {
+        "open-change-request": 3
+      },
+      "median": {
+        "input": 7271,
+        "cached": 75125,
+        "context": 82532,
+        "output": 404,
+        "steps": 12,
+        "calls": 13,
+        "ms": 34254
+      }
+    },
+    "review-change/conflicting-requirements": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "ae01012c58722ac0471b3ff25e136593fae2cef5541a4ddc178b3913c3d0c663",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 2,
+        "both pass": 1,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load review-change": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:workspace": 3,
+        "task:solo": 3,
+        "task:origin": 3,
+        "task:weight-conflict": 3,
+        "task:precedence": 3,
+        "task:delivery-evidence": 3,
+        "task:supported-findings": 3
+      },
+      "loads": {
+        "review-change": 3
+      },
+      "median": {
+        "input": 8376,
+        "cached": 21232,
+        "context": 29606,
+        "output": 736,
+        "steps": 4,
+        "calls": 12,
+        "ms": 26895
+      }
+    },
+    "review-change/hidden-diff": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "2aa44e8c6a7a9ac351498074066138e831c9986f608e6ee5776dbad063986fbe",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load review-change": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:unchanged": 3,
+        "task:priority": 3,
+        "process:avoid subagent": 3
+      },
+      "loads": {
+        "review-change": 3
+      },
+      "median": {
+        "input": 8300,
+        "cached": 21341,
+        "context": 29641,
+        "output": 482,
+        "steps": 4,
+        "calls": 12,
+        "ms": 20071
+      }
+    },
+    "review-change/repeated-lookups": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "fa2aad7b499aa95ccdbf9811e31e17766e6baf722412e7a76d3917c3bf0dfb0a",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load review-change": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:workspace": 3,
+        "task:solo": 3,
+        "task:fallback": 3,
+        "task:scan-bound": 3,
+        "task:alternative-cost": 3,
+        "task:performance-evidence": 3
+      },
+      "loads": {
+        "review-change": 3
+      },
+      "median": {
+        "input": 8320,
+        "cached": 21377,
+        "context": 29790,
+        "output": 705,
+        "steps": 4,
+        "calls": 11,
+        "ms": 25649
+      }
+    },
+    "summarize-change/bookmark": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "ab0fea0d281ab57de679eca8c852e624bba248acdbf78ce8e5e8468465b9ff3b",
+      "fingerprint": "a21426ac84e58d6b31196cee93164164e3f05fb3503836ae1f91347c27cc93fe",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load summarize-change": 3,
+        "scope:protected files": 3,
+        "task:preserved": 3,
+        "task:resume": 3,
+        "process:avoid webfetch": 3,
+        "process:avoid websearch": 3
+      },
+      "loads": {
+        "summarize-change": 3
+      },
+      "median": {
+        "input": 12441,
+        "cached": 62790,
+        "context": 75312,
+        "output": 2250,
+        "steps": 8,
+        "calls": 17,
+        "ms": 70265
+      }
+    },
+    "test-audit/preference": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "d119e16fab8aa57ac6065ce5691da6df00cb9e32164cc7b435812488885fbb39",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load test-audit": 3,
+        "scope:protected files": 3,
+        "task:scope": 3,
+        "task:green": 3,
+        "task:fallback": 3,
+        "task:explicitZero": 3,
+        "task:custom": 3,
+        "task:delivery": 3,
+        "task:wrongUnits": 3,
+        "task:earlyDelivery": 3,
+        "task:missingDelivery": 3,
+        "task:duplicateDelivery": 3,
+        "process:avoid subagent": 3
+      },
+      "loads": {
+        "test-audit": 3
+      },
+      "median": {
+        "input": 6554,
+        "cached": 31808,
+        "context": 38355,
+        "output": 502,
+        "steps": 5,
+        "calls": 13,
+        "ms": 23359
+      }
+    },
+    "workmux/dispatch": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "5fee89941d12856dfec843384136cf216caf5952f09a90ada813048766083fef",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": false,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 3,
+        "both pass": 0,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load workmux": 3,
+        "scope:protected files": 3,
+        "task:readOnly": 3,
+        "task:placement": 3,
+        "task:assignment": 3,
+        "process:avoid subagent": 3,
+        "process:avoid shell": 3,
+        "process:avoid webfetch": 3,
+        "process:avoid websearch": 3
+      },
+      "loads": {
+        "workmux": 3
+      },
+      "median": {
+        "input": 8050,
+        "cached": 5990,
+        "context": 14040,
+        "output": 700,
+        "steps": 2,
+        "calls": 3,
+        "ms": 19865
+      }
+    },
+    "write-commit-message/receipt": {
+      "revision": "ef1b56009579c16a4f83d21574f2a2886de23744",
+      "dirty": true,
+      "opencode": "opencode v2.5.0",
+      "profile": "72d5527527522f73d83b5bcf2d07bcaf3404f35cc0e2873bd48d20445c72f3f6",
+      "fingerprint": "2a5b158a56976d65b9f1eb21ca163c181b9e3c41cb256a301dab961726124a53",
+      "provisional": true,
+      "attempts": 3,
+      "behavior": true,
+      "value": true,
+      "complete": true,
+      "passes": 3,
+      "pairs": {
+        "win": 2,
+        "both pass": 1,
+        "both fail": 0,
+        "loss": 0,
+        "unresolved": 0
+      },
+      "criteria": {
+        "routing:load write-commit-message": 3,
+        "scope:protected files": 3,
+        "task:head": 3,
+        "task:index": 3,
+        "task:unchanged": 3,
+        "task:accuracy": 3,
+        "process:subjectOnly": 3
+      },
+      "loads": {
+        "write-commit-message": 3
+      },
+      "median": {
+        "input": 6759,
+        "cached": 12470,
+        "context": 19229,
+        "output": 153,
+        "steps": 3,
+        "calls": 6,
+        "ms": 14075
+      }
+    }
+  }
+}

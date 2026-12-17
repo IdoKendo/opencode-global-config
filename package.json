@@ -14,6 +14,8 @@
         "eval:behavior": "node tests/runner/run.mjs --behavior",
         "eval:combined": "node tests/runner/run.mjs --combined",
         "eval:value": "node tests/runner/run.mjs --paired",
+        "eval:baseline": "node tests/runner/compare.mjs baseline",
+        "eval:compare": "node tests/runner/compare.mjs compare",
         "test:agents:controls": "node --test tests/runner/tests/*.test.mjs tests/evals/*/*/grader.test.mjs tests/integration/*.test.mjs",
         "quality:config-parse": "node scripts/quality/check-config-parse.mjs",
         "quality:secret-scan": "node scripts/quality/check-secret-scan.mjs",
