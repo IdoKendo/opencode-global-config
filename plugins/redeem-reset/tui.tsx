@@ -52,12 +52,16 @@ export default Plugin.define({
 
             try {
               await context.client.rpc(RedeemResetRpc).redeem({ creditId: preview.creditId }, { location })
-              context.ui.toast.show({ message: "Banked reset redeemed successfully.", variant: "success" })
             } catch (error) {
               context.ui.toast.show({
                 message: errorMessage(error, "Reset redemption failed. Check your usage before retrying."),
                 variant: "error",
               })
+              return
+            }
+            context.ui.toast.show({ message: "Banked reset redeemed successfully.", variant: "success" })
+            if (context.keymap.commands().some(command => command.id === "quota-usage.refresh")) {
+              context.keymap.dispatch("quota-usage.refresh")
             }
           },
         },
@@ -84,8 +88,10 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 function formatDuration(seconds: number) {
-  if (seconds <= 0) return "0m"
+  if (seconds <= 0) return "0s"
   const minutes = Math.floor(seconds / 60)
+  if (minutes === 0) return `${seconds}s`
+  if (minutes < 10) return `${minutes}m ${seconds % 60}s`
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
   const remainingHours = hours % 24
