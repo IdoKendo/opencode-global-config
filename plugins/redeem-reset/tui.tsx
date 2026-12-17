@@ -52,12 +52,16 @@ export default Plugin.define({
 
             try {
               await context.client.rpc(RedeemResetRpc).redeem({ creditId: preview.creditId }, { location })
-              context.ui.toast.show({ message: "Banked reset redeemed successfully.", variant: "success" })
             } catch (error) {
               context.ui.toast.show({
                 message: errorMessage(error, "Reset redemption failed. Check your usage before retrying."),
                 variant: "error",
               })
+              return
+            }
+            context.ui.toast.show({ message: "Banked reset redeemed successfully.", variant: "success" })
+            if (context.keymap.commands().some(command => command.id === "quota-usage.refresh")) {
+              context.keymap.dispatch("quota-usage.refresh")
             }
           },
         },

@@ -84,8 +84,10 @@ export default Plugin.define({
         }
         api.keymap.layer(() => ({
             mode: "global",
-            enabled: visible,
-            commands: [{ id: "quota-usage.open", title: "Show quota remaining", bind: "<leader>p", palette: true, run: openQuota }],
+            commands: [
+                { id: "quota-usage.open", title: "Show quota remaining", enabled: visible, bind: "<leader>p", palette: true, run: openQuota },
+                { id: "quota-usage.refresh", run: refresh },
+            ],
             bindings: ["quota-usage.open"],
         }))
         const removeFooter = api.ui.slot({
