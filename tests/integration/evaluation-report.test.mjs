@@ -82,4 +82,11 @@ test('targeted combined CI scores the same full runs twice but counts their usag
   assert.doesNotMatch(result.stdout, /private-text/);
   assert.equal(publish(`${id} agents/dispatch`, '2').status, 1);
   assert.equal(publish(id, '3').status, 1);
+  for (const row of rows) row.status = row.task = row.results[0].status = 'pass';
+  await writeFile(path.join(root, 'run/report.json'), JSON.stringify({
+    mode: 'combined', model, repeats: 2, planned: 4, status: 'complete', rows, pairs: compare(rows),
+  }));
+  const tied = publish(id, '2');
+  assert.equal(tied.status, 1);
+  assert.match(tied.stdout, /Configured cases: 1\/1 .* Value cases: 0\/1 .* All-pass ties: 1/);
 });

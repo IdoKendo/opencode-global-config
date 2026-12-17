@@ -45,7 +45,8 @@ async function publish(root) {
     const row = rows.get(`${scenario.id}-${attempt}-${arm}`);
     return row?.id === scenario.id && row.arm === arm && row.attempt === attempt ? [row] : [];
   });
-  const { pairs, values, outcomes } = scoreSuites(cases, expected, attempts);
+  const { pairs, values, outcomes, headline } = scoreSuites(cases, expected, attempts);
+  console.log(`${headline}\n`);
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
   const passed = process.env.EVALUATION_OUTCOME === 'success' && report.status === 'complete'
     && report.mode === (suite === 'value' ? 'paired' : suite) && report.model === selected

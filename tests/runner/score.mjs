@@ -118,9 +118,15 @@ export function scoreSuites(tasks, rows, attempts) {
   const pairs = compare(rows.filter(row => valueIDs.has(row.id)));
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
   const values = Array.from(valueIDs, id => ({ id, complete: valuePasses(byKey, id, attempts) }));
-  const outcomes = behaviorSummary(tasks.filter(task => task.checkBehavior),
-    rows.filter(row => row.arm === 'full'), attempts.length);
-  return { pairs, values, outcomes };
+  const configured = behaviorSummary(tasks, rows.filter(row => row.arm === 'full'), attempts.length);
+  const behaviorIDs = new Set(tasks.filter(task => task.checkBehavior).map(task => task.id));
+  const outcomes = configured.filter(item => behaviorIDs.has(item.id));
+  const tied = configured.filter(({ id, complete }) => complete && valueIDs.has(id)
+    && attempts.every(attempt => byKey.get(`${id}-${attempt}`)?.outcome === 'both pass'));
+  const count = items => `${items.filter(item => item.complete).length}/${items.length}`;
+  const headline = `Configured cases: ${count(configured)}`
+    + (values.length ? ` · Value cases: ${count(values)} · All-pass ties: ${tied.length}` : '');
+  return { pairs, values, outcomes, headline };
 }
 
 export function summarize(pairs) {

@@ -160,7 +160,7 @@ if (saved) {
   applyVerdicts(rows, graded.labels);
   await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts: graded.labels }, null, 2));
 }
-const { pairs, outcomes, values: valueResults } = scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts);
+const { pairs, outcomes, values: valueResults, headline } = scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts);
 const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
   : row.arm === 'full' ? 'full' : `without:${row.skill}`);
 const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
@@ -174,6 +174,9 @@ const report = { mode, model, auth, repeats, planned, tasks, rows, pairs, summar
 if (changed) {
   report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');
   console.error(report.notes[0]);
+} else if (mode !== 'preflight') {
+  report.notes.push(headline);
+  console.log(headline);
 }
 if (rows.some(row => row.blindID)) {
   if (!saved) report.notes.push(`Automatic blind grading: ${model}.`);
