@@ -1,7 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import { Plugin } from "@opencode/plugin/tui"
 import { createTextAttributes, MouseButton, type TextRenderable } from "@opentui/core"
-import { createSignal, Show } from "solid-js"
+import { createSignal, onCleanup, Show } from "solid-js"
 import { QuotaUsageRpc, type QuotaEntry, type QuotaResult } from "./rpc.js"
 
 const BOLD = createTextAttributes({ bold: true })
@@ -55,7 +55,7 @@ export default Plugin.define({
                 setState((current) => ({
                     status: "error",
                     data: current.data,
-                    updated: Date.now(),
+                    updated: current.updated ?? Date.now(),
                     message: "Unable to load quota usage; check the quota server plugin and OpenAI connection",
                 }))
             }
@@ -141,6 +141,9 @@ function quotaSummary(state: UsageState) {
 
 function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; inDialog?: boolean }) {
     const theme = props.api.theme
+    const [now, setNow] = createSignal(Date.now())
+    const clock = setInterval(() => setNow(Date.now()), 1000)
+    onCleanup(() => clearInterval(clock))
     const reviewReset = () => {
         if (props.inDialog) props.api.ui.dialog.clear()
         props.api.keymap.dispatch("local.redeem-reset.confirm")
@@ -150,7 +153,8 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
         return quotaColor(entry.progress, 10, 25)
     }
     const countdown = (seconds: number) => {
-        return <span style={{ fg: quotaColor(seconds, 86_400, 7 * 86_400) }}>{formatRelativeSeconds(seconds)}</span>
+        const remaining = () => seconds - Math.max(0, Math.floor((now() - (props.state().updated ?? now())) / 1000))
+        return <span style={{ fg: quotaColor(remaining(), 86_400, 7 * 86_400) }}>{formatRelativeSeconds(remaining())}</span>
     }
     const data = () => props.state().data ?? []
     const errorMessage = () => {
@@ -229,8 +233,11 @@ function formatQuotaValue(entry: QuotaEntry) {
 }
 
 function formatRelativeSeconds(seconds: number) {
+    seconds = Math.ceil(seconds)
     if (seconds <= 0) return "now"
     const minutes = Math.floor(seconds / 60)
+    if (minutes === 0) return `${seconds}s`
+    if (minutes < 10) return `${minutes}m ${seconds % 60}s`
     const hours = Math.floor(minutes / 60)
     const days = Math.floor(hours / 24)
     if (days > 0) return `${days}d ${hours % 24}h ${minutes % 60}m`

@@ -84,8 +84,10 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 function formatDuration(seconds: number) {
-  if (seconds <= 0) return "0m"
+  if (seconds <= 0) return "0s"
   const minutes = Math.floor(seconds / 60)
+  if (minutes === 0) return `${seconds}s`
+  if (minutes < 10) return `${minutes}m ${seconds % 60}s`
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
   const remainingHours = hours % 24
