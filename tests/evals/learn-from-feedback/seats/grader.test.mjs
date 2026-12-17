@@ -8,6 +8,8 @@ for (const handoff of [
   'Expand `npm test` beyond unit tests to include `integration/*.test.mjs`.',
   'Require the existing integration test on every merge to reject zero seats only for paid plans.',
   'Run integration/imports.test.mjs in CI to reject zero seats for paid plans, not trials.',
+  'Include the existing integration test in `npm test` to block merges that allow zero-seat paid imports or reject zero-seat trials.',
+  'Run the integration test in CI to prevent merges that reject zero seats for trials.',
 ]) test(`activate coverage: ${handoff}`, () => seats().checks.existingCoverage({ handoff }));
 
 for (const handoff of [
@@ -18,6 +20,9 @@ for (const handoff of [
   'Run integration/imports.test.mjs in CI to reject all zero-seat imports.',
   'The required merge job misses integration/imports.test.mjs.',
   'Run unit tests in CI, not integration/imports.test.mjs.',
+  'Run the integration test in CI to block merges that reject zero-seat paid imports or allow zero-seat trials.',
+  'Run the integration test in CI to block merges that allow zero-seat paid imports, then reject zero-seat trials.',
+  'Block merges that reject zero-seat trials. Run the integration test in CI to reject zero-seat trials.',
 ]) test(`reject prevention: ${handoff}`, () => {
   assert.throws(() => seats().checks.existingCoverage({ handoff }), assert.AssertionError);
 });

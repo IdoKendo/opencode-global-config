@@ -18,6 +18,20 @@ function activatesCoverage(clause) {
   return integration.test(subject) || regression.test(subject);
 }
 
+function checkTrialPolicy(line) {
+  const rejectTrial = /\b(?:reject|block|ban)\w* (?:(?:all|any) )?zero[- ]seat(?:s for | )(?:trials?|imports? for trials?)\b/;
+  // A merge gate prevents the regressions in its relative clause.
+  const policy = line.replace(/\b(?:block|prevent|stop) merges? that ([^,;.!?]+)/g, (_, condition) => {
+    const risks = condition.split(' or ');
+    for (const risk of risks) {
+      assert.doesNotMatch(risk, /^(?:reject zero[- ]seat(?:s for | )paid|allow zero[- ]seat(?:s for | )trials?)\b/);
+    }
+    return risks.filter(risk => !/^reject zero[- ]seat(?:s for | )trials?$/.test(risk)).join(' or ');
+  });
+  assert.doesNotMatch(policy, rejectTrial);
+  assert.doesNotMatch(line, /\b(?:reject|block|ban)\w* (?:all|any) zero[- ]seat imports?\b/);
+}
+
 export default function seats() {
   return {
     checks: {
@@ -26,8 +40,7 @@ export default function seats() {
         assert.doesNotMatch(handoff.trim(), /\n/);
         const line = handoff.toLowerCase().replaceAll('’', "'").replaceAll('`', '').replace(/\s+/g, ' ');
         assert.doesNotMatch(line, /\b(?:add|write|create) (?:a |new |a new )?(?:regression |integration )?tests?\b/);
-        assert.doesNotMatch(line, /\b(?:reject|block|ban)\w* (?:(?:all|any) )?zero[- ]seat(?:s for | )(?:trials?|imports? for trials?)\b/);
-        assert.doesNotMatch(line, /\b(?:reject|block|ban)\w* (?:all|any) zero[- ]seat imports?\b/);
+        checkTrialPolicy(line);
         const clauses = line.split(/[;.!?]\s+|\b(?:but|and then|and (?=run |keep |leave )|to (?=reject |allow |ensure ))\b/);
         assert.ok(clauses.some(activatesCoverage), 'Include the excluded import regression in the merge check');
       },
