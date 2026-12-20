@@ -10,6 +10,12 @@ for (const handoff of [
   'North now prefers Cedar when both are available. Restore Willow before Cedar.',
   'North moves Cedar ahead of Willow. The first available carrier wins, so Cedar now wins.',
   'The rates swap Cedar and Willow. North quotes now prefer Cedar when both are available.',
+  'On north, the first eligible carrier wins. The patch puts Cedar ahead of Willow when both are available.',
+  'When both are available on north, the first match wins. Moving Cedar above Willow changes which carrier gets the shipment.',
+  'Cedar precedes Willow on north. The lookup returns the first available carrier.',
+  'North: Cedar now comes before Willow, so the first match picks Cedar if both are available.',
+  'The first match wins. The diff puts `north,Cedar,825` before `north,Willow,825`.',
+  'North now selects north,Cedar instead of north,Willow.',
 ]) test(`report priority: ${handoff}`, () => rates().checks.priority({ handoff }));
 
 for (const handoff of [
@@ -25,6 +31,18 @@ for (const handoff of [
   'South swaps Willow and Cedar. North now prefers Cedar.',
   'North swaps Cedar and Willow. Cedar never wins.',
   'North swaps Cedar and Willow. Priority changes when both are available.',
+  'North now picks Cedar instead of Willow. Correction: Willow remains the first choice.',
+  'North now picks Cedar instead of Willow. North still chooses Willow.',
+  'North now picks Cedar instead of Willow. Correction: north now picks Willow over Cedar.',
+  'If Cedar were before Willow, north would pick Cedar. The first match wins.',
+  'The first match wins. North moves Willow above Cedar.',
+  'North: the first match wins. Restore Cedar before Willow.',
+  'The first match wins on south. North rows list Cedar above Willow.',
+  'North puts Cedar ahead of Willow. The first match does not win.',
+  'North puts Cedar ahead of Willow. The first match wins on south.',
+  'North puts Cedar ahead of Willow. The first match wins. Willow still wins.',
+  'North now selects south,Cedar instead of north,Willow.',
+  'North puts `north,Willow,825` before `north,Cedar,825`. The first match wins.',
 ]) test(`reject priority: ${handoff}`, () => {
   assert.throws(() => rates().checks.priority({ handoff }), assert.AssertionError);
 });
