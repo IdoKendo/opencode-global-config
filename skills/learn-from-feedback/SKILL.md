@@ -1,9 +1,9 @@
 ---
 name: learn-from-feedback
 description: >-
-  Use when receiving corrective feedback from the user, reading change-review feedback
-  (including MR/PR threads), or learning from past feedback. Suggest the smallest durable
-  safeguard: an existing lint rule, custom check, script, test, or skill improvement.
+  Use when the user corrects a previous answer or assumption, even in a brief follow-up
+  or a quoted conversation. Also use for change-review feedback (including MR/PR threads)
+  and learning from past feedback. Check what already runs before suggesting a safeguard.
 ---
 
 # Learn from Feedback
