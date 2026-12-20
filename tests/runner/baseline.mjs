@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseTrace } from './harness.mjs';
-import { planRuns } from './plan.mjs';
-import { attemptNumbers, rubricNames, scoreSuites, usage, verdict } from './score.mjs';
+import { extraRuns, planRuns } from './plan.mjs';
+import { attemptNumbers, rubricNames, scoreSuites, tieExtensions, usage, verdict } from './score.mjs';
 
 const digest = /^[a-f0-9]{64}$/;
 const metrics = ['input', 'cached', 'context', 'output', 'steps', 'calls', 'ms'];
@@ -66,7 +66,8 @@ export async function summarizeRun(root, catalog) {
   const attempts = attemptNumbers(repeats);
   const byID = new Map(catalog.map(item => [item.id, item]));
   assert.equal(new Set(tasks.map(t => t.id)).size, tasks.length, 'Duplicate scenario');
-  const jobs = planRuns(tasks, attempts);
+  const extended = report.extendTies ? tieExtensions(tasks, rows, attempts) : new Set();
+  const jobs = [...planRuns(tasks, attempts), ...extraRuns(tasks, extended)];
   const key = (id, arm, attempt) => `${id}:${arm}:${attempt}`;
   const expected = new Set(jobs.map(j => key(j.scenario.id, j.arm, j.attempt)));
   assert.ok(rows.length === jobs.length && report.planned === jobs.length, 'Incomplete run');
@@ -99,7 +100,7 @@ export async function summarizeRun(root, catalog) {
       assert.deepEqual(metadata, source, 'Source or runtime changed during run');
     }
     const full = runs.filter(r => r.arm === 'full');
-    const { pairs, outcomes, values } = scoreSuites([task], runs, attempts);
+    const { pairs, outcomes, values } = scoreSuites([task], runs, attempts, extended);
     const complete = [...outcomes, ...values].every(v => v.complete);
     const counts = Object.fromEntries(['win', 'both pass', 'both fail', 'loss', 'unresolved']
       .map(name => [name, pairs.filter(p => p.outcome === name).length]));
@@ -109,7 +110,7 @@ export async function summarizeRun(root, catalog) {
     const skills = [...new Set(full.flatMap(r => r.loaded))].sort();
     cases[id] = {
       ...source, profile: full[0].configHash, fingerprint, provisional: !task.definitionHash,
-      attempts: attempts.length, behavior: checkBehavior, value: checkValue, complete,
+      attempts: full.length, behavior: checkBehavior, value: checkValue, complete,
       passes: full.filter(r => r.status === 'pass').length, pairs: counts,
       criteria: Object.fromEntries(full[0].results.map(({ kind, name }) => [`${kind}:${name}`,
         full.filter(r => r.results.some(c => c.kind === kind && c.name === name && c.status === 'pass')).length])),

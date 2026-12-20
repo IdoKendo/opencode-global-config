@@ -5,9 +5,9 @@ import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
-import { attemptNumbers, grade, scoreSuites, summarize, usage } from './score.mjs';
+import { attemptNumbers, grade, scoreSuites, summarize, tieExtensions, usage } from './score.mjs';
 import { answersPerJudge, blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
-import { ciSelectors, planRuns } from './plan.mjs';
+import { ciSelectors, extraRuns, planRuns } from './plan.mjs';
 import { metrics } from './metrics.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
@@ -46,12 +46,15 @@ const mode = saved?.mode ?? (values.preflight ? 'preflight' : values.combined ? 
 const attempts = attemptNumbers(saved ? saved.repeats : values.repeats ?? process.env.AGENT_TEST_REPEATS);
 const repeats = attempts.length;
 const selected = cases.filter(item => item.checkBehavior || item.checkValue);
+const extendTies = saved ? saved.extendTies : repeats === 3 && !values.manual && !values.replay
+  && !values.experimental && !values.preflight && selected.some(item => item.checkValue);
 const jobs = saved ? [] : planRuns(selected, values.preflight ? [1] : attempts);
 if (!saved) {
   const grading = values.manual || values.replay ? 0
     : selected.filter(item => item.rubric).length * Math.ceil(2 * repeats / answersPerJudge);
   const plan = values.preflight ? 'setup only' : `${jobs.length} runs · ${repeats} attempts · ${grading} judge calls`;
   console.log(`${model} · ${selected.length}/${cases.length} cases selected · ${plan}`);
+  if (extendTies) console.log('All-pass ties only: three additional pairs per tied case, once.');
   for (const item of cases) {
     const scope = item.instruction ?? item.section ?? (item.contrast ? 'proposal' : 'skill');
     const label = item.scenario ? item.id : `${item.skill} · ${item.id}`;
@@ -124,7 +127,7 @@ async function run(scenario, arm, attempt) {
   return row;
 }
 
-const planned = saved?.planned ?? jobs.length;
+let planned = saved?.planned ?? jobs.length;
 const rows = saved?.rows ?? [];
 async function worker() {
   while (jobs.length) {
@@ -136,39 +139,66 @@ async function worker() {
     }
   }
 }
-if (!saved) await Promise.all(Array.from({ length: 3 }, worker));
-rows.sort((a, b) => a.dir.localeCompare(b.dir));
 const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash }) => ({
   id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash,
 }));
-let judges = [];
-if (saved) {
-  const labels = JSON.parse(await readFile(path.join(output, 'labels.json'), 'utf8'));
-  assert.equal(labels.run, saved.run, 'Labels belong to a different run');
-  applyVerdicts(rows, labels.verdicts);
-} else if (blind && rows.some(row => row.status === 'pending')) {
-  const sheet = await blindSheet(output, rows, tasks);
+const judges = [];
+const sheet = [];
+const verdicts = {};
+const ungraded = [];
+async function batch() {
+  const start = rows.length;
+  await Promise.all(Array.from({ length: 3 }, worker));
+  if (!blind) return;
+  const current = rows.slice(start);
+  const entries = await blindSheet(output, current, tasks, sheet.length);
+  sheet.push(...entries);
+  ungraded.push(...structuredClone(current));
+  if (!sheet.length) return;
   const run = path.basename(output);
-  await writeFile(path.join(output, 'runs.json'), JSON.stringify({ run, model, mode, auth, repeats, planned, tasks, rows }));
+  await writeFile(path.join(output, 'runs.json'), JSON.stringify({
+    run, model, mode, auth, repeats, extendTies, planned, tasks, rows: ungraded,
+  }));
   await writeFile(path.join(output, 'answers.json'), JSON.stringify({ run, sheet }, null, 2));
   if (values.manual || values.replay) {
     console.log(`Pending blind review: ${output}/answers.json`);
     process.exit(1);
   }
-  const graded = await gradeSheet(sheet, model, auth);
-  judges = graded.judges;
-  applyVerdicts(rows, graded.labels);
-  await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts: graded.labels }, null, 2));
+  if (entries.length) {
+    const graded = await gradeSheet(entries, model, auth);
+    judges.push(...graded.judges);
+    applyVerdicts(current, graded.labels);
+    Object.assign(verdicts, graded.labels);
+  }
+  await writeFile(path.join(output, 'labels.json'), JSON.stringify({ run, verdicts }, null, 2));
 }
-const { pairs, outcomes, values: valueResults, headline } = scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts);
-const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
-  : row.arm === 'full' ? 'full' : `without:${row.skill}`);
-const changed = [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
+
+function configurationChanged() {
+  const configs = Map.groupBy(rows, row => row.contrast ? `${row.arm}:case:${row.id}`
+    : row.arm === 'full' ? 'full' : `without:${row.skill}`);
+  return [...configs.values()].some(group => new Set(group.map(row => row.configHash)).size > 1);
+}
+
+if (saved) {
+  const labels = JSON.parse(await readFile(path.join(output, 'labels.json'), 'utf8'));
+  assert.equal(labels.run, saved.run, 'Labels belong to a different run');
+  applyVerdicts(rows, labels.verdicts);
+} else await batch();
+const extended = extendTies ? tieExtensions(tasks, rows, attempts) : new Set();
+if (!saved && extended.size && !configurationChanged()) {
+  jobs.push(...extraRuns(selected, extended));
+  planned += jobs.length;
+  await batch();
+}
+rows.sort((a, b) => a.dir.localeCompare(b.dir));
+const { pairs, outcomes, values: valueResults, headline } =
+  scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts, extended);
+const changed = configurationChanged();
 const blocked = changed || rows.length !== planned
   || valueResults.some(item => !item.complete)
   || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
-const report = { mode, model, auth, repeats, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
+const report = { mode, model, auth, repeats, extendTies, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
   valueResults, judges, metrics: values.preflight ? [] : metrics(rows, judges),
   status: blocked ? 'blocked' : 'complete', notes: [] };
 if (changed) {

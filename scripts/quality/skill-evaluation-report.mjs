@@ -1,8 +1,8 @@
 import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { valueCases } from '../../tests/runner/catalog.mjs';
-import { attemptNumbers, rubricNames, scoreSuites } from '../../tests/runner/score.mjs';
-import { ciSelectors, planRuns } from '../../tests/runner/plan.mjs';
+import { attemptNumbers, rubricNames, scoreSuites, tieExtensions } from '../../tests/runner/score.mjs';
+import { ciSelectors, extraRuns, planRuns } from '../../tests/runner/plan.mjs';
 import { metrics } from '../../tests/runner/metrics.mjs';
 
 const suite = process.env.AGENT_TEST_SUITE ?? 'value';
@@ -41,11 +41,13 @@ async function publish(root) {
   console.log(`Model: \`${report.model}\`${exploratory}\n`);
   if (report.model !== selected) console.log(`Model mismatch: expected \`${selected}\`.\n`);
   const rows = new Map(report.rows.map(row => [`${row.id}-${row.attempt}-${row.arm}`, row]));
+  const extended = tieExtensions(cases, report.rows, attempts);
+  jobs.push(...extraRuns(cases, extended));
   const expected = jobs.flatMap(({ scenario, arm, attempt }) => {
     const row = rows.get(`${scenario.id}-${attempt}-${arm}`);
     return row?.id === scenario.id && row.arm === arm && row.attempt === attempt ? [row] : [];
   });
-  const { pairs, values, outcomes, headline } = scoreSuites(cases, expected, attempts);
+  const { pairs, values, outcomes, headline } = scoreSuites(cases, expected, attempts, extended);
   console.log(`${headline}\n`);
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
   const passed = process.env.EVALUATION_OUTCOME === 'success' && report.status === 'complete'
@@ -60,7 +62,8 @@ async function publish(root) {
     console.log(`### ${title}\n\n| Target | Scenario | Attempts | Result |\n| --- | --- | --- | --- |`);
     for (const { id, complete } of results) {
       const task = cases.find(item => item.id === id);
-      const details = attempts.map(attempt => `${attempt}: ${describe(task, attempt, behavior)}`);
+      const required = extended.has(id) ? attemptNumbers(6) : attempts;
+      const details = required.map(attempt => `${attempt}: ${describe(task, attempt, behavior)}`);
       const scenario = id.slice(id.indexOf('/') + 1);
       console.log(`| \`${task.skill}\` | \`${scenario}\` | ${details.join('<br>')} | ${complete ? 'Pass' : 'Blocked'} |`);
     }

@@ -88,16 +88,17 @@ export function compare(rows) {
   });
 }
 
-export function behaviorSummary(tasks, rows, repeats) {
+export function behaviorSummary(tasks, rows, repeats, extended = new Set()) {
   const byCase = Map.groupBy(rows, row => row.id);
   return tasks.map(({ id }) => {
+    const required = extended.has(id) ? 6 : repeats;
     const runs = byCase.get(id) ?? [];
     const passed = runs.filter(row => row.arm === 'full' && row.status === 'pass').length;
-    const complete = runs.length === repeats && passed === repeats
+    const complete = runs.length === required && passed === required
       && new Set(runs.map(row => row.fixtureHash)).size === 1
-      && runs.every(row => Number.isInteger(row.attempt) && row.attempt >= 1 && row.attempt <= repeats)
-      && new Set(runs.map(row => row.attempt)).size === repeats;
-    return { id, passed, required: repeats, complete };
+      && runs.every(row => Number.isInteger(row.attempt) && row.attempt >= 1 && row.attempt <= required)
+      && new Set(runs.map(row => row.attempt)).size === required;
+    return { id, passed, required, complete };
   });
 }
 
@@ -112,21 +113,34 @@ export function valuePasses(byKey, id, attempts = attemptNumbers()) {
     && pairs.every(pair => pair?.candidate === 'pass' && ['win', 'both pass'].includes(pair.outcome));
 }
 
-export function scoreSuites(tasks, rows, attempts) {
+export function scoreSuites(tasks, rows, attempts, extended = new Set()) {
   // Older saved blind reviews predate suite flags and were always paired.
   const valueIDs = new Set(tasks.filter(task => task.checkValue ?? true).map(task => task.id));
   const pairs = compare(rows.filter(row => valueIDs.has(row.id)));
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
-  const values = Array.from(valueIDs, id => ({ id, complete: valuePasses(byKey, id, attempts) }));
-  const configured = behaviorSummary(tasks, rows.filter(row => row.arm === 'full'), attempts.length);
+  const attemptsFor = id => extended.has(id) ? attemptNumbers(6) : attempts;
+  const configured = behaviorSummary(tasks, rows.filter(row => row.arm === 'full'), attempts.length, extended);
+  const values = configured.filter(item => valueIDs.has(item.id)).map(({ id, complete }) =>
+    ({ id, complete: complete && valuePasses(byKey, id, attemptsFor(id)) }));
   const behaviorIDs = new Set(tasks.filter(task => task.checkBehavior).map(task => task.id));
   const outcomes = configured.filter(item => behaviorIDs.has(item.id));
   const tied = configured.filter(({ id, complete }) => complete && valueIDs.has(id)
-    && attempts.every(attempt => byKey.get(`${id}-${attempt}`)?.outcome === 'both pass'));
+    && attemptsFor(id).every(attempt => byKey.get(`${id}-${attempt}`)?.outcome === 'both pass'));
   const count = items => `${items.filter(item => item.complete).length}/${items.length}`;
   const headline = `Configured cases: ${count(configured)}`
     + (values.length ? ` · Value cases: ${count(values)} · All-pass ties: ${tied.length}` : '');
-  return { pairs, values, outcomes, headline };
+  return { pairs, values, outcomes, headline, tied };
+}
+
+// Reconstruct eligibility from the original batch, never from later wins or report claims.
+export function tieExtensions(tasks, rows, attempts) {
+  if (attempts.length !== 3) return new Set();
+  const initial = rows.filter(row => attempts.includes(row.attempt));
+  const { tied, values, outcomes } = scoreSuites(tasks, initial, attempts);
+  const ids = new Set(tied.map(item => item.id));
+  if (outcomes.some(item => !item.complete) || values.some(item => !item.complete && !ids.has(item.id))
+    || initial.some(row => ids.has(row.id) && row.status !== 'pass')) return new Set();
+  return ids;
 }
 
 export function summarize(pairs) {

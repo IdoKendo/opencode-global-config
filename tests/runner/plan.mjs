@@ -20,3 +20,7 @@ export function planRuns(cases, attempts) {
   }
   return jobs;
 }
+
+export function extraRuns(cases, extended) {
+  return planRuns(cases, [4, 5, 6]).filter(job => extended.has(job.scenario.id));
+}

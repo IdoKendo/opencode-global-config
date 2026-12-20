@@ -89,4 +89,33 @@ test('targeted combined CI scores the same full runs twice but counts their usag
   const tied = publish(id, '2');
   assert.equal(tied.status, 1);
   assert.match(tied.stdout, /Configured cases: 1\/1 .* Value cases: 0\/1 .* All-pass ties: 1/);
+
+  async function extended() {
+    await writeFile(path.join(root, 'run/report.json'), JSON.stringify({
+      mode: 'combined', model, repeats: 3, planned: rows.length, status: 'complete', rows, pairs: compare(rows),
+    }));
+    return publish(id, '3');
+  }
+  for (const attempt of [3, 4, 5, 6]) {
+    for (const row of rows.slice(0, 2)) rows.push({ ...structuredClone(row), attempt });
+  }
+  const sixTies = await extended();
+  assert.equal(sixTies.status, 1);
+  assert.match(sixTies.stdout, /All-pass ties: 1/);
+  const control = rows.find(row => row.attempt === 4 && row.arm === 'without');
+  control.status = control.task = control.results[0].status = 'fail';
+  const win = await extended();
+  assert.equal(win.status, 0, win.stdout + win.stderr);
+  assert.match(win.stdout, /4: win<br>5: both pass<br>6: both pass/);
+  assert.match(win.stdout, /Agent behavior[\s\S]+6: pass/);
+  assert.match(win.stdout, /`Total` \| all \| 12 \| 1200/);
+  rows.push({ ...rows[0], attempt: 7 }, { ...rows[1], attempt: 7 });
+  assert.equal((await extended()).status, 1);
+  rows.splice(-2);
+  const last = rows.find(row => row.attempt === 6 && row.arm === 'full');
+  last.status = last.task = last.results[0].status = 'fail';
+  assert.equal((await extended()).status, 1);
+  last.status = last.task = last.results[0].status = 'pass';
+  rows.pop();
+  assert.equal((await extended()).status, 1);
 });

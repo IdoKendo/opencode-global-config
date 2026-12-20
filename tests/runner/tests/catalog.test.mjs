@@ -8,8 +8,8 @@ import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
 import { valueCases } from '../catalog.mjs';
 import { files } from '../harness.mjs';
-import { attemptNumbers, behaviorSummary, compare, grade, scoreSuites, valuePasses } from '../score.mjs';
-import { ciSelectors, planRuns } from '../plan.mjs';
+import { attemptNumbers, behaviorSummary, compare, grade, scoreSuites, tieExtensions, valuePasses } from '../score.mjs';
+import { ciSelectors, extraRuns, planRuns } from '../plan.mjs';
 
 test('each auto-discoverable skill has a comparison and every case checks an outcome', async () => {
   const root = new URL('../../../skills/', import.meta.url);
@@ -73,6 +73,26 @@ test('combined plans reuse full runs and keep behavior and value decisions indep
   assert.deepEqual(values, [{ id: onlyValue, complete: false }, { id: shared, complete: false }]);
   assert.deepEqual(outcomes.map(item => item.id), [onlyBehavior, shared]);
   assert.ok(outcomes.every(item => item.complete));
+});
+
+test('only clean three-pair ties extend; a shared failure blocks even after wins', () => {
+  const tasks = [{ id: 'tie', checkValue: true }, { id: 'won', checkValue: true, checkBehavior: true },
+    { id: 'behavior', checkBehavior: true, checkValue: false }];
+  const attempts = attemptNumbers(3);
+  const rows = planRuns(tasks, attempts).map(({ scenario: { id }, arm, attempt }) => {
+    const status = id === 'won' && arm === 'without' && attempt < 3 ? 'fail' : 'pass';
+    return { id, arm, attempt, status, task: status, results: [{ kind: 'task', name: 'check', status }] };
+  });
+  const extra = runs => extraRuns(tasks, tieExtensions(tasks, runs, attempts));
+  assert.deepEqual(extra(rows).map(job => `${job.scenario.id}-${job.attempt}-${job.arm}`).sort(),
+    ['tie-4-full', 'tie-4-without', 'tie-5-full', 'tie-5-without', 'tie-6-full', 'tie-6-without']);
+  assert.equal(tieExtensions(tasks, rows, [1, 2]).size, 0);
+  assert.equal(extra(rows.slice(0, -1)).length, 0);
+  for (const row of rows.filter(row => row.id === 'won' && row.attempt === 3)) {
+    row.status = row.task = row.results[0].status = 'fail';
+  }
+  assert.equal(extra(rows).length, 0);
+  assert.equal(scoreSuites(tasks, rows, attempts).values.find(item => item.id === 'won').complete, false);
 });
 
 test('investigations allow 20 pairs, require the last pass and reject unsafe CI selectors', () => {
@@ -245,7 +265,8 @@ test('a review requires blind evidence and cannot earn credit for routing alone'
     await writeFile(path.join(root, answer), arm === 'full' ? 'Found regression' : 'Looks good');
     rows.push({ id: scenario.id, arm, answer, ...await grade(world, arm === 'without' ? scenario.skill : undefined) });
   }
-  const sheet = await blindSheet(root, rows, [scenario]);
+  const sheet = await blindSheet(root, rows.slice(0, 1), [scenario]);
+  sheet.push(...await blindSheet(root, rows.slice(1), [scenario], sheet.length));
   assert.doesNotMatch(JSON.stringify(sheet), /full\.txt|without\.txt|review-change|"arm"|"status"/);
   assert.throws(() => applyVerdicts(rows, {}), /exactly one/);
   assert.equal(compare(rows)[0].outcome, 'unresolved');

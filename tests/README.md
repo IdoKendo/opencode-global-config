@@ -33,7 +33,7 @@ npm run eval:value -- --experimental review-change/receipt-release  # Both varia
 npm run eval:value -- --experimental review-change/receipt-release/evidence-only
 ```
 
-Listing makes no model calls. Use `--repeats N` for 1–20 attempts per case
+Listing makes no model calls. Use `--repeats N` for 1–20 initial attempts per case
 (default 3). A value attempt runs both profiles. A behavior attempt runs only
 the full profile. Preflight prepares each distinct profile once per case.
 The run count covers task executions. Automatic grading adds one call per
@@ -167,7 +167,13 @@ mark it `archived`. Selected regressions do not measure how often the skill help
 
 In value mode, the runner alternates launch order across fresh pairs. The [scorer](runner/score.mjs)
 requires at least one win per case. Every other pair must be `both pass`.
-If every pair is `both pass`, the case shows no added value and blocks acceptance.
+With three initial attempts, automatic active value and combined runs extend all-pass ties once.
+If only ties block acceptance, each tied case gets exactly three more pairs (attempts 4–6).
+All six pairs count, including all six configured runs for shared behavior cases.
+Each extension costs six agent runs and one additional judge call for a prose rubric.
+The runner keeps the first verdicts and grades only new answers.
+Other repeat counts, manual grading, experimental comparisons and private replays use fixed samples.
+If every pair still passes both profiles, the case shows no added value and blocks acceptance.
 Any loss, `both fail`, unresolved pair, candidate failure or incomplete run also blocks.
 Loading a skill earns no task credit.
 

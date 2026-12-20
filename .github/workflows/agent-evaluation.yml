@@ -16,7 +16,7 @@ on:
         type: string
         required: false
       repeats:
-        description: Attempts per case (1–20, each value attempt runs both profiles)
+        description: Attempts per case (1–20; at 3, all-pass value ties get 3 extra pairs once)
         type: number
         required: true
         default: 3

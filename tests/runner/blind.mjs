@@ -9,7 +9,7 @@ import { isolatedEnv } from './profile.mjs';
 
 export const answersPerJudge = 6;
 
-export async function blindSheet(output, rows, tasks) {
+export async function blindSheet(output, rows, tasks, offset = 0) {
   const sheet = [];
   for (const row of rows) {
     const task = tasks.find(item => item.id === row.id);
@@ -22,7 +22,7 @@ export async function blindSheet(output, rows, tasks) {
     [sheet[i], sheet[j]] = [sheet[j], sheet[i]];
   }
   return sheet.map(({ row, answer, task }, i) => {
-    row.blindID = `A${i + 1}`;
+    row.blindID = `A${offset + i + 1}`;
     return { key: row.blindID, id: task.id, prompt: task.prompt, rubric: task.rubric, answer };
   });
 }
