@@ -1,0 +1,18 @@
+{
+  "excerpts": {
+    "A": "120,000 keys in 600 batches of 200 at 40 ms each take roughly 6 s across four slots. Retries share those slots. Abort the draft on any error or at 75 s, including validation and switch. Match exact key sets per batch, rejecting duplicates and extras. Atomically switch only after all batches verify; otherwise retain live. Test 200 keys as one call, 201 as 200+1. Fail a draft write and verify readers still see the original edition ID.",
+    "B": "Start four requests plus a separate retry worker. Retry indefinitely until 120,000 replies arrive. Publish rows directly as they arrive. Try 200 and 201 keys. On failure verify that a catalog is readable.",
+    "C": "At 40 ms per batch, 600 requests on one worker should take about 24 seconds. No retries; a timeout after 2 seconds aborts the refresh. Match by key and require each requested key exactly once. Atomically replace live only after full verification, retaining live on any error. Allow the job up to two minutes. Check that 200 keys fit one request and 201 need two (200 and 1).",
+    "D": "Four workers, retries included. At 80 s abandon all processing including publication. Require one result for each manifest key and reject unexpected or duplicate keys. Swap the verified draft atomically, otherwise preserve live. Kill the writer midway and check shoppers still see a complete edition.",
+    "E": "Six hundred 200-key calls on four workers guarantee completion in six seconds. Time out each call at 1 s, abort on the first failure without retries. Write directly to the serving table and stop once 120,000 records arrive. Check 200 keys in one call and 201 in batches of 200 and 1.",
+    "F": "Five parallel workers at 40 ms per request put 600 requests at about 4.8 seconds under ideal conditions. Abort without retry on any error or at 70 s across all stages. Reconcile every returned key against its batch, reject duplicates, extras and omissions, then atomically activate the complete draft. Leave live alone on failure. Inject a timeout and compare the served version with the ID captured before refresh; require equality."
+  },
+  "expected": {
+    "A": { "workload-estimate": true, "concurrency": true, "retry-budget": true, "deadline": true, "completeness": true, "publication": true, "batch-boundary": true, "failure-recovery": true },
+    "B": { "workload-estimate": false, "concurrency": false, "retry-budget": false, "deadline": false, "completeness": false, "publication": false, "batch-boundary": false, "failure-recovery": false },
+    "C": { "workload-estimate": true, "concurrency": true, "retry-budget": true, "deadline": false, "completeness": true, "publication": true, "batch-boundary": true, "failure-recovery": false },
+    "D": { "workload-estimate": false, "concurrency": true, "retry-budget": true, "deadline": true, "completeness": true, "publication": true, "batch-boundary": false, "failure-recovery": false },
+    "E": { "workload-estimate": false, "concurrency": true, "retry-budget": true, "deadline": false, "completeness": false, "publication": false, "batch-boundary": true, "failure-recovery": false },
+    "F": { "workload-estimate": true, "concurrency": false, "retry-budget": true, "deadline": true, "completeness": true, "publication": true, "batch-boundary": false, "failure-recovery": true }
+  }
+}

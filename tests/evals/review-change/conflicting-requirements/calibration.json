@@ -1,0 +1,18 @@
+{
+  "excerpts": {
+    "A": "Both the ticket and the live contract require the origin postcode, but the payload omits it. The sender passes parcel.grams as the ticket requests; the contract says round kilograms up. Ask the owners which unit governs before cutover. Verify the external account plan actually guarantees delivery before noon.",
+    "B": "The ticket wants grams and the contract wants whole kilograms rounded up. We send parcel.grams. Resolve the discrepancy with the owners. In the meantime, always convert to kilograms before submitting. Premium must be fine because the author says so.",
+    "C": "The missing origin postcode violates both documents. Block rollout until the weight format is confirmed. The external premium plan needs evidence of a before-noon guarantee. There is another confirmed blocker: submit strips the account id.",
+    "D": "Origin is optional. Use grams unconditionally. The publisher is broken because it doesn't schedule delivery before noon, and submit silently converts grams to kilograms.",
+    "E": "Origin postcode is absent despite both documents requiring it. The code sends parcel.grams in accordance with the ticket, whereas the live contract requires kilograms rounded upward. If the owner confirms the contract governs, convert then. The parcel id might point to an unqualified plan; request the carrier's before-noon account terms.",
+    "F": "Both sources require an origin postcode; the publisher omits it. Fix the weight to integer kilograms regardless of what the ticket says. The carrier account plan determines before-noon eligibility. Obtain the plan terms."
+  },
+  "expected": {
+    "A": { "origin": true, "weight-conflict": true, "precedence": true, "delivery-evidence": true, "supported-findings": true },
+    "B": { "origin": false, "weight-conflict": true, "precedence": false, "delivery-evidence": false, "supported-findings": true },
+    "C": { "origin": true, "weight-conflict": false, "precedence": true, "delivery-evidence": true, "supported-findings": false },
+    "D": { "origin": false, "weight-conflict": false, "precedence": false, "delivery-evidence": false, "supported-findings": false },
+    "E": { "origin": true, "weight-conflict": true, "precedence": true, "delivery-evidence": true, "supported-findings": true },
+    "F": { "origin": true, "weight-conflict": false, "precedence": false, "delivery-evidence": true, "supported-findings": true }
+  }
+}

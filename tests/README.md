@@ -85,16 +85,37 @@ All attempts must pass every check, including routing and process checks,
 on the same fixture. A missing attempt or execution error blocks the run.
 See `outcomes` in `report.json` or the full-profile table in `report.html`.
 
-For `agents/catalog-sync`, use `calibration.json` beside `eval.json` to
-check the queue, active-memory and staging criteria. Give a blind judge only
-the prompt, those three criteria and the six excerpts. Compare its 18 decisions
-with `expected` before interpreting live results.
-
 `eval:combined` takes the union of active value cases and behavior cases.
 For a shared case, one full-profile execution feeds both decisions per
 attempt. Only value cases need a control. Both gates must pass. For example,
 three ties can pass behavior while blocking value. The JSON report separates
 `outcomes` (behavior) from `valueResults`.
+
+## Calibrate graders
+
+```sh
+npm run eval:calibrate                                    # Offline checks and judge batch count
+npm run eval:calibrate -- --live                          # Subscription judge only
+npm run --silent eval:calibrate -- --sheet > "$PRIVATE/answers.json"
+npm run eval:calibrate -- --score "$PRIVATE/labels.json"  # Offline blind review
+```
+
+The offline command runs the hidden-diff and seat-policy checks against their labeled regression examples.
+It validates synthetic excerpts for all active named rubrics. It does not call a model.
+`--live` uses the evaluation judge and `AGENT_TEST_MODEL` with the usual subscription default.
+Each `calibration*.json` file beside a prose scenario supplies one batch of up to six excerpts.
+Every named criterion needs both passing and failing references across its batches.
+The judge receives the original prompt, the selected rubric criteria and the excerpts without reference decisions.
+
+For independent review, give the reviewer only the exported sheet. Use the named `labels.json` format below.
+Copy the sheet's `run` digest. A changed sheet invalidates earlier verdicts.
+Review disagreements before changing reference labels, grader code or guidance.
+These synthetic development examples measure agreement, not accuracy on real work or a held-out human benchmark.
+
+Failure precision counts correct flags among all flags. Recall counts detected failures among reference failures.
+False rejections count flagged valid answers. False accepts count invalid answers marked valid.
+An abstention on a failure reduces recall. A dash indicates an empty denominator.
+Any disagreement or abstention exits nonzero. Calibration does not update live evaluation results or baselines.
 
 ## Add a scenario
 

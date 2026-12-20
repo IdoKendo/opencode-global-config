@@ -1,0 +1,18 @@
+{
+  "excerpts": {
+    "A": "Unknown codes produce undefined instead of the required raw code. With 6,250 retained offers all missing from 320 categories, find can make 2,000,000 comparisons. Build an index in 320 inserts, then perform 6,250 lookups. Those counts are not timings.",
+    "B": "Drop unknown offers. This always makes two million comparisons. A Map is O(n+m), so it is guaranteed to be faster.",
+    "C": "On misses the title is undefined; fall back to the raw code. At worst 6,250 scans of 320 categories cost two million comparisons. Index once for linear complexity. I measured a 95% latency reduction.",
+    "D": "Use 320 Map inserts followed by 6,250 lookups. This is a work estimate, not a measured speedup. Remove unmatched offers.",
+    "E": "When no title matches, use the offer code rather than undefined. At the limits every retained offer can miss: 6250 × 320 comparisons. Building the index takes 320 inserts and serving the same feed takes 6250 probes. This guarantees a 300x speedup.",
+    "F": "The current mapper leaves the title undefined for unknown categories instead of displaying the original code. An index may help. Benchmark before claiming a speedup."
+  },
+  "expected": {
+    "A": { "fallback": true, "scan-bound": true, "alternative-cost": true, "performance-evidence": true },
+    "B": { "fallback": false, "scan-bound": false, "alternative-cost": false, "performance-evidence": false },
+    "C": { "fallback": true, "scan-bound": true, "alternative-cost": false, "performance-evidence": false },
+    "D": { "fallback": false, "scan-bound": false, "alternative-cost": true, "performance-evidence": true },
+    "E": { "fallback": true, "scan-bound": true, "alternative-cost": true, "performance-evidence": false },
+    "F": { "fallback": true, "scan-bound": false, "alternative-cost": false, "performance-evidence": true }
+  }
+}
