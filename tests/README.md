@@ -129,6 +129,10 @@ Choose the comparison:
 - **Existing instruction:** Use `without.instruction` as the report label and
   `without.startsWith` to select exactly one paragraph in `SKILL.md`. Only the
   control loses that block. Both arms must load the skill.
+  Before activation, define a named rubric and an `effect` object. Assign every rubric criterion exactly once.
+  `primary` names the intended improvement. `guardrails` identify regressions to watch. `secondary` tracks related observations.
+  Only `primary` is required and must contain at least one criterion.
+  See [conflicting requirements](evals/review-change/conflicting-requirements/eval.json).
 - **Proposal:** Use `with.append` to add a paragraph only to the candidate's
   isolated skill copy. [Receipt release](evals/review-change/receipt-release/)
   shares a prompt and fixture across comparisons.
@@ -164,6 +168,11 @@ to `active`. If a case stops discriminating, return it to `experimental` or
 mark it `archived`. Selected regressions do not measure how often the skill helps.
 
 ## Results and blind grading
+
+Instruction effects compare each named criterion in attempt order. A win means only the configured answer passed that criterion.
+Both answers can fail the task for different reasons. An invalid pair yields unresolved effects.
+These labels stay outside the blind judge prompt and do not change acceptance.
+`eval:compare` applies current catalog roles to matching rubrics, including older runs. Treat those classifications as retrospective.
 
 The configured reliability line counts the first `k` full-profile attempts per case (`k` is `--repeats`).
 `pass@k` counts cases passing at least once. `pass^k` counts cases passing every time.

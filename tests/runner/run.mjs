@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
-import { attemptNumbers, grade, scoreSuites, summarize, tieExtensions, usage } from './score.mjs';
+import { attemptNumbers, attributionLine, grade, scoreSuites, summarize, tieExtensions, usage } from './score.mjs';
 import { answersPerJudge, blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
 import { ciSelectors, extraRuns, planRuns } from './plan.mjs';
 import { metrics, reliability, reliabilityLine } from './metrics.mjs';
@@ -139,8 +139,8 @@ async function worker() {
     }
   }
 }
-const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash }) => ({
-  id, skill, prompt, title, rubric, checkValue, checkBehavior, definitionHash,
+const tasks = saved?.tasks ?? cases.map(({ id, skill, prompt, title, rubric, effect, checkValue, checkBehavior, definitionHash }) => ({
+  id, skill, prompt, title, rubric, effect, checkValue, checkBehavior, definitionHash,
 }));
 const judges = [];
 const sheet = [];
@@ -191,7 +191,7 @@ if (!saved && extended.size && !configurationChanged()) {
   await batch();
 }
 rows.sort((a, b) => a.dir.localeCompare(b.dir));
-const { pairs, outcomes, values: valueResults, headline } =
+const { pairs, outcomes, values: valueResults, headline, attribution } =
   scoreSuites(mode === 'preflight' ? [] : tasks, rows, attempts, extended);
 const changed = configurationChanged();
 const blocked = changed || rows.length !== planned
@@ -199,7 +199,7 @@ const blocked = changed || rows.length !== planned
   || outcomes.some(item => !item.complete)
   || rows.some(row => ['pending', 'error'].includes(row.status) || (row.arm === 'full' && row.status === 'fail'));
 const report = { mode, model, auth, repeats, extendTies, planned, tasks, rows, pairs, summary: summarize(pairs), outcomes,
-  valueResults, judges, metrics: values.preflight ? [] : metrics(rows, judges),
+  valueResults, attribution, judges, metrics: values.preflight ? [] : metrics(rows, judges),
   status: blocked ? 'blocked' : 'complete', notes: [] };
 if (changed) {
   report.notes.push('The runtime configuration changed between attempts. The comparison is invalid.');
@@ -223,6 +223,7 @@ if (rows.some(row => row.blindID)) {
 await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
 await writeFile(path.join(output, 'report.html'), render(report));
 for (const pair of pairs) console.log(`${pair.key} · ${pair.outcome}`);
+for (const item of attribution) console.log(attributionLine(item));
 if (report.metrics.length) {
   const { input, cached, output: generated, ms } = report.metrics.at(-1);
   console.log(`Parent tokens: ${input} input · ${cached} cached reads · ${generated} output · ${ms} ms summed duration`);

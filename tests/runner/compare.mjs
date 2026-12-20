@@ -5,6 +5,7 @@ import { compareCase, summarizeRun } from './baseline.mjs';
 import { valueCases } from './catalog.mjs';
 import { repositoryRoot } from './harness.mjs';
 import { reliabilityLine } from './metrics.mjs';
+import { attributionLine } from './score.mjs';
 
 async function readBaseline(file) {
   try {
@@ -18,7 +19,7 @@ export async function main(args, directory = path.join(repositoryRoot, 'tests/ba
   const [action, root] = args;
   assert.ok(['compare', 'baseline'].includes(action) && args.length === 2 && root, 'Supply one saved run directory');
   const catalog = await valueCases([], { combined: true });
-  const { model, cases, tasks, reliability } = await summarizeRun(root, catalog);
+  const { model, cases, tasks, reliability, attribution } = await summarizeRun(root, catalog);
   const file = path.join(directory, `${model.replace('/', '-')}.json`);
   const original = await readBaseline(file);
   const baseline = original === undefined ? { model, cases: {} } : JSON.parse(original);
@@ -26,6 +27,10 @@ export async function main(args, directory = path.join(repositoryRoot, 'tests/ba
   if (action === 'compare') {
     console.log(`${model} · selected scenarios: ${Object.keys(cases).length}`);
     console.log(reliabilityLine(reliability));
+    if (attribution.length) {
+      console.log('Instruction effects (current catalog roles, in attempt order):');
+      for (const item of attribution) console.log(attributionLine(item));
+    }
     let code = 0;
     for (const [id, next] of Object.entries(cases)) {
       const base = baseline.cases[id];

@@ -60,7 +60,12 @@ export function usage(events) {
   };
 }
 
-export function compare(rows) {
+function pairedOutcome(full, without) {
+  if (![full, without].every(status => status === 'pass' || status === 'fail')) return 'unresolved';
+  return full === without ? `both ${full}` : full === 'pass' ? 'win' : 'loss';
+}
+
+export function compare(rows, effects = new Map()) {
   const groups = Map.groupBy(rows, row => `${row.id}-${row.attempt}`);
   return Array.from(groups, ([key, pair]) => {
     const full = pair.find(row => row.arm === 'full');
@@ -80,9 +85,18 @@ export function compare(rows) {
     }
     const differences = checks.filter(([name, status]) => status !== baseline.get(name))
       .map(([name, status]) => `${name} (${status} with, ${baseline.get(name)} without)`);
-    const outcome = full.task === without.task ? `both ${full.task}` : full.task === 'pass' ? 'win' : 'loss';
+    const outcome = pairedOutcome(full.task, without.task);
+    const effect = effects.get(full.id);
+    const criteria = {};
+    if (effect) {
+      const candidate = new Map(checks);
+      for (const name of Object.values(effect).flat()) {
+        const check = `task: ${name}`;
+        criteria[name] = pairedOutcome(candidate.get(check), baseline.get(check));
+      }
+    }
     const delta = field => Number.isFinite(full[field] - without[field]) ? full[field] - without[field] : null;
-    return { key, skill, outcome, differences, candidate: full.status,
+    return { key, skill, outcome, differences, candidate: full.status, ...(effect && { criteria }),
       inputDelta: delta('input'), outputDelta: delta('output'),
       toolDelta: delta('calls'), timeDelta: delta('ms') };
   });
@@ -116,7 +130,8 @@ export function valuePasses(byKey, id, attempts = attemptNumbers()) {
 export function scoreSuites(tasks, rows, attempts, extended = new Set()) {
   // Older saved blind reviews predate suite flags and were always paired.
   const valueIDs = new Set(tasks.filter(task => task.checkValue ?? true).map(task => task.id));
-  const pairs = compare(rows.filter(row => valueIDs.has(row.id)));
+  const effects = new Map(tasks.filter(task => task.effect && valueIDs.has(task.id)).map(t => [t.id, t.effect]));
+  const pairs = compare(rows.filter(row => valueIDs.has(row.id)), effects);
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
   const attemptsFor = id => extended.has(id) ? attemptNumbers(6) : attempts;
   const configured = behaviorSummary(tasks, rows.filter(row => row.arm === 'full'), attempts.length, extended);
@@ -129,7 +144,20 @@ export function scoreSuites(tasks, rows, attempts, extended = new Set()) {
   const count = items => `${items.filter(item => item.complete).length}/${items.length}`;
   const headline = `Configured cases: ${count(configured)}`
     + (values.length ? ` · Value cases: ${count(values)} · All-pass ties: ${tied.length}` : '');
-  return { pairs, values, outcomes, headline, tied };
+  const attribution = [];
+  for (const [id, effect] of effects) {
+    for (const [role, names] of Object.entries(effect)) {
+      for (const name of names) {
+        const results = attemptsFor(id).map(n => byKey.get(`${id}-${n}`)?.criteria?.[name] ?? 'unresolved');
+        attribution.push({ id, role, name, results });
+      }
+    }
+  }
+  return { pairs, values, outcomes, headline, tied, attribution };
+}
+
+export function attributionLine({ id, role, name, results }) {
+  return `${id} · ${role} · ${name}: ${results.join(', ')}`;
 }
 
 // Reconstruct eligibility from the original batch, never from later wins or report claims.

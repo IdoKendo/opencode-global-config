@@ -34,6 +34,15 @@ A completed run does not qualify a skill.</p>
 {{#each pairs}}<tr><td>{{key}}<td>{{outcome}}<td>{{#each differences}}{{this}}<br>{{/each}}<td>{{toolDelta}}<td>{{timeDelta}}<td>{{inputDelta}}<td>{{outputDelta}}</tr>{{/each}}
 </table>
 {{/if}}
+{{#if attribution.length}}
+<h2>Instruction effects</h2>
+<p>Each result compares one criterion with and without guidance, in attempt order. All checks still count toward acceptance.</p>
+<table><tr><th>Case<th>Role<th>Criterion<th>Paired outcomes</tr>
+{{#each attribution}}
+<tr><td>{{id}}<td>{{role}}<td>{{name}}<td>{{#each results}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}</tr>
+{{/each}}
+</table>
+{{/if}}
 {{#if tasks}}
 <h2>What each case tests</h2>
 {{#each tasks}}

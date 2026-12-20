@@ -82,6 +82,7 @@ export async function summarizeRun(root, catalog) {
     configs.set(group, row.configHash);
   }
   const cases = {};
+  const attribution = [];
   let source;
   for (const task of tasks) {
     const { id, checkBehavior, checkValue } = task;
@@ -101,7 +102,9 @@ export async function summarizeRun(root, catalog) {
       assert.deepEqual(metadata, source, 'Source or runtime changed during run');
     }
     const full = runs.filter(r => r.arm === 'full');
-    const { pairs, outcomes, values } = scoreSuites([task], runs, attempts, extended);
+    const { pairs, outcomes, values, attribution: effects } =
+      scoreSuites([{ ...task, effect: item.effect }], runs, attempts, extended);
+    attribution.push(...effects);
     const complete = [...outcomes, ...values].every(v => v.complete);
     const counts = Object.fromEntries(['win', 'both pass', 'both fail', 'loss', 'unresolved']
       .map(name => [name, pairs.filter(p => p.outcome === name).length]));
@@ -120,7 +123,7 @@ export async function summarizeRun(root, catalog) {
     };
   }
   assert.equal(report.status === 'complete', Object.values(cases).every(c => c.complete), 'Inconsistent run status');
-  return { model, cases, tasks, reliability: reliability(tasks, rows, repeats) };
+  return { model, cases, tasks, attribution, reliability: reliability(tasks, rows, repeats) };
 }
 
 export function compareCase(base, next) {

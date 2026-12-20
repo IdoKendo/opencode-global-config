@@ -1,7 +1,7 @@
 import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { valueCases } from '../../tests/runner/catalog.mjs';
-import { attemptNumbers, rubricNames, scoreSuites, tieExtensions } from '../../tests/runner/score.mjs';
+import { attemptNumbers, attributionLine, rubricNames, scoreSuites, tieExtensions } from '../../tests/runner/score.mjs';
 import { ciSelectors, extraRuns, planRuns } from '../../tests/runner/plan.mjs';
 import { metrics, reliability, reliabilityLine } from '../../tests/runner/metrics.mjs';
 
@@ -47,7 +47,7 @@ async function publish(root) {
     const row = rows.get(`${scenario.id}-${attempt}-${arm}`);
     return row?.id === scenario.id && row.arm === arm && row.attempt === attempt ? [row] : [];
   });
-  const { pairs, values, outcomes, headline } = scoreSuites(cases, expected, attempts, extended);
+  const { pairs, values, outcomes, headline, attribution } = scoreSuites(cases, expected, attempts, extended);
   console.log(`${headline}\n`);
   const initial = report.repeats === attempts.length ? reliability(cases, report.rows, attempts.length) : null;
   console.log(`${reliabilityLine(initial)}\n`);
@@ -59,6 +59,11 @@ async function publish(root) {
     && report.pairs.length === pairs.length && [...values, ...outcomes].every(item => item.complete);
   if (values.length) table('Skill value', values, false);
   if (outcomes.length) table('Agent behavior', outcomes, true);
+  if (attribution.length) {
+    console.log('### Instruction effects (in attempt order)\n');
+    for (const item of attribution) console.log(`- ${attributionLine(item)}`);
+    console.log();
+  }
 
   function table(title, results, behavior) {
     console.log(`### ${title}\n\n| Target | Scenario | Attempts | Result |\n| --- | --- | --- | --- |`);

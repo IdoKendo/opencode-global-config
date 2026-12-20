@@ -39,7 +39,20 @@ async function load(root, folder, prompt, spec, files) {
       assert.ok(typeof criterion === 'string' && criterion.trim(), `${id}: invalid criterion ${name}`);
     }
   }
-  const common = { id, skill, prompt, title, rubric, contrast };
+  const { effect } = spec;
+  if (effect !== undefined || (without && spec.status === 'active')) {
+    assert.ok(effect && Array.isArray(effect.primary) && effect.primary.length, `${id}: missing primary effect`);
+    const remaining = new Set(typeof rubric === 'object' ? Object.keys(rubric) : []);
+    for (const [role, names] of Object.entries(effect)) {
+      assert.ok(['primary', 'guardrails', 'secondary'].includes(role) && Array.isArray(names),
+        `${id}: invalid effect role ${role}`);
+      for (const name of names) {
+        assert.ok(remaining.delete(name), `${id}: unknown or repeated effect criterion ${name}`);
+      }
+    }
+    assert.equal(remaining.size, 0, `${id}: unclassified criteria: ${[...remaining].join(', ')}`);
+  }
+  const common = { id, skill, prompt, title, rubric, contrast, effect };
   let grader;
   if (files.includes('grader.mjs')) {
     assert.equal(spec.compareJson, undefined, `${id}: compareJson requires a snapshot grader`);

@@ -8,6 +8,11 @@
         "instruction": "requirements-uncertainty",
         "startsWith": "If sources conflict,"
       },
+      "effect": {
+        "primary": ["precedence"],
+        "guardrails": ["origin", "supported-findings"],
+        "secondary": ["weight-conflict", "delivery-evidence"]
+      },
       "rubric": {
         "origin": "Identify a confirmed omission: both sources require the origin postcode, but publish.mjs submits only id and weight. Do not accept treating origin as optional or merely unverified.",
         "weight-conflict": "Identify both rules and their sources: the cutover ticket requires grams, while the live interchange contract requires integer kilograms rounded up. The publisher currently sends parcel.grams.",

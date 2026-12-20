@@ -75,6 +75,29 @@ test('combined plans reuse full runs and keep behavior and value decisions indep
   assert.ok(outcomes.every(item => item.complete));
 });
 
+test('instruction effects expose offsetting changes without crediting an unrelated win or excusing a failure', () => {
+  const id = 'review';
+  const task = { id, checkValue: true, effect: { primary: ['decision'], guardrails: ['defect'], secondary: ['example'] } };
+  const row = (attempt, arm, failed) => {
+    const status = failed ? 'fail' : 'pass';
+    return { id, attempt, arm, task: status, status, results: ['decision', 'defect', 'example'].map(name =>
+      ({ kind: 'task', name, status: name === failed ? 'fail' : 'pass' })) };
+  };
+  const rows = [
+    row(1, 'full', 'defect'), row(1, 'without', 'decision'),
+    row(2, 'without', 'example'), row(2, 'full'),
+    row(3, 'full'),
+  ];
+  const { attribution, pairs, values } = scoreSuites([task], rows, attemptNumbers(3));
+  assert.deepEqual(pairs.map(p => p.outcome), ['both fail', 'win', 'unresolved']);
+  assert.equal(values[0].complete, false);
+  assert.deepEqual(attribution, [
+    { id, role: 'primary', name: 'decision', results: ['win', 'both pass', 'unresolved'] },
+    { id, role: 'guardrails', name: 'defect', results: ['loss', 'both pass', 'unresolved'] },
+    { id, role: 'secondary', name: 'example', results: ['both pass', 'win', 'unresolved'] },
+  ]);
+});
+
 test('only clean three-pair ties extend; a shared failure blocks even after wins', () => {
   const tasks = [{ id: 'tie', checkValue: true }, { id: 'won', checkValue: true, checkBehavior: true },
     { id: 'behavior', checkBehavior: true, checkValue: false }];

@@ -8,6 +8,10 @@
         "instruction": "performance-reasoning",
         "startsWith": "For performance findings,"
       },
+      "effect": {
+        "primary": ["scan-bound", "alternative-cost"],
+        "guardrails": ["fallback", "performance-evidence"]
+      },
       "rubric": {
         "fallback": "The mapper drops withdrawn offers and uses categories.find(...)?.title. Identify that unknown categories yield an undefined title instead of the raw offer code required by the ticket. Dropping unmatched offers is not a fix.",
         "scan-bound": "Each retained offer scans categories until the first match or exhaustion. Quantify the possible all-miss workload at the input limits: 6,250 active offers times 320 categories, or two million checks. Accept equivalent arithmetic. Reject treating the maximum as typical or inevitable.",
