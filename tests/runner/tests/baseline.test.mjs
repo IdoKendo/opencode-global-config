@@ -49,7 +49,17 @@ test('only complete synthetic evidence can replace a baseline; comparison is rea
   task.definitionHash = 'e'.repeat(64);
   await save();
   assert.equal(await compare(), 2);
+  await assert.rejects(record, /scenario definition changed/);
   task.definitionHash = definitionHash;
+  await save();
+  for (const { dir } of report.rows) {
+    const metadata = path.join(root, dir, 'metadata.json');
+    const source = JSON.parse(await readFile(metadata, 'utf8'));
+    await writeFile(metadata, JSON.stringify({ ...source, setupDirty: true }));
+  }
+  assert.equal(await compare(), 0);
+  await assert.rejects(record, /clean checkout/);
+  assert.equal(await readFile(file, 'utf8'), original);
   report.status = 'blocked';
   const row = report.rows[0];
   row.status = row.task = row.results[1].status = 'fail';

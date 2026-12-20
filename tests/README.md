@@ -184,6 +184,9 @@ The `metrics` table groups reported parent input, cached reads, output and
 duration by case and profile, including automatic judge calls. Each shared
 run counts once. Durations sum concurrent calls and can exceed elapsed time.
 Unknown counts are not zero. Token counts are not a billing statement.
+For each case and profile, `contextPerSuccess` and `msPerSuccess` include failed attempts and exclude judges.
+They divide total input plus cached reads and summed milliseconds by task passes, rounded to whole units.
+Routing and process checks still gate acceptance separately. Zero passes yields "—"; unresolved tasks or missing measurements yield "unknown".
 
 For prose, the runner shuffles answers and hides the arm. A fresh instance of
 the selected model grades each question without project files or tools. Calibrate
@@ -221,6 +224,8 @@ npm run eval:compare -- "$RUN_DIR"    # Read-only, selected scenarios only
 npm run eval:baseline -- "$RUN_DIR"   # Explicitly replace selected reference values
 ```
 
+Only runs recorded from a clean Git checkout with current scenario definitions can update baselines.
+Dirty runs remain available for comparison. Cleaning the checkout later does not qualify an old run.
 Compare before updating. Review the diff in `tests/baselines/` before committing a new
 reference. For overlapping behavior and value cases, use `eval:combined` to record both.
 A targeted update preserves all other scenarios. A failed comparison never updates the file.

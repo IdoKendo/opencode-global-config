@@ -17,7 +17,7 @@ export async function main(args, directory = path.join(repositoryRoot, 'tests/ba
   const [action, root] = args;
   assert.ok(['compare', 'baseline'].includes(action) && args.length === 2 && root, 'Supply one saved run directory');
   const catalog = await valueCases([], { combined: true });
-  const { model, cases } = await summarizeRun(root, catalog);
+  const { model, cases, tasks } = await summarizeRun(root, catalog);
   const file = path.join(directory, `${model.replace('/', '-')}.json`);
   const original = await readBaseline(file);
   const baseline = original === undefined ? { model, cases: {} } : JSON.parse(original);
@@ -37,9 +37,12 @@ export async function main(args, directory = path.join(repositoryRoot, 'tests/ba
   }
 
   assert.ok(Object.values(cases).every(c => c.complete), 'Blocked runs cannot update a baseline');
-  for (const [id, next] of Object.entries(cases)) {
+  for (const { id, definitionHash } of tasks) {
+    const next = cases[id];
     assert.ok(!next.provisional, `${id}: legacy results are comparison-only`);
+    assert.ok(!next.dirty, `${id}: record a new run from a clean checkout`);
     const item = catalog.find(c => c.id === id);
+    assert.equal(definitionHash, item.definitionHash, `${id}: scenario definition changed; rerun before updating`);
     assert.ok(item.checkBehavior === next.behavior && item.checkValue === next.value,
       `${id}: use a combined run to cover both suites`);
   }

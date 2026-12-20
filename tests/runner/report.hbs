@@ -45,9 +45,10 @@ A completed run does not qualify a skill.</p>
 <h2>Token usage and duration</h2>
 <p>Tokens cover reported parent steps only. Durations sum run and judge times, including overlapping runs.
 They do not measure elapsed wall time. Missing values make the corresponding sum unknown.</p>
-<table><tr><th>Case<th>Arm<th>Runs<th>Input<th>Cached reads<th>Output<th>Duration (ms)</tr>
+<p>Per-success columns divide all attempts' input plus cached reads and duration by task passes, excluding judges.</p>
+<table><tr><th>Case<th>Arm<th>Runs<th>Input<th>Cached reads<th>Output<th>Duration (ms)<th>Task passes<th>Context/pass<th>ms/pass</tr>
 {{#each metrics}}
-<tr><td>{{id}}<td>{{arm}}<td>{{runs}}<td>{{input}}<td>{{cached}}<td>{{output}}<td>{{ms}}</tr>
+<tr><td>{{id}}<td>{{arm}}<td>{{runs}}<td>{{input}}<td>{{cached}}<td>{{output}}<td>{{ms}}<td>{{successes}}<td>{{contextPerSuccess}}<td>{{msPerSuccess}}</tr>
 {{/each}}
 </table>
 {{/if}}

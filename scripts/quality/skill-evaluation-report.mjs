@@ -84,10 +84,11 @@ async function publish(root) {
 
   const judges = (report.judges ?? []).filter(j => j.arm === 'judge' && cases.some(c => c.id === j.id && c.rubric));
   console.log('### Usage (parent steps, summed duration)\n');
-  console.log('| Case | Profile | Runs | Input | Cached reads | Output | ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |');
-  for (const { id, arm, runs, input, cached, output, ms } of metrics(expected, judges)) {
+  console.log('Per task pass: all attempts’ input plus cached reads and duration, excluding judges.\n');
+  console.log('| Case | Profile | Runs | Input | Cached reads | Output | ms | Task passes | Context/pass | ms/pass |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const { id, arm, runs, input, cached, output, ms, successes, contextPerSuccess, msPerSuccess } of metrics(expected, judges)) {
     const counts = [runs, input, cached, output, ms].map(n => Number.isSafeInteger(n) && n >= 0 ? n : '—');
-    console.log(`| \`${id}\` | ${arm} | ${counts.join(' | ')} |`);
+    console.log(`| \`${id}\` | ${arm} | ${counts.join(' | ')} | ${successes ?? '—'} | ${contextPerSuccess ?? '—'} | ${msPerSuccess ?? '—'} |`);
   }
   return passed;
 }

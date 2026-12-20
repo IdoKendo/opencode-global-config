@@ -119,7 +119,7 @@ export async function summarizeRun(root, catalog) {
     };
   }
   assert.equal(report.status === 'complete', Object.values(cases).every(c => c.complete), 'Inconsistent run status');
-  return { model, cases };
+  return { model, cases, tasks };
 }
 
 export function compareCase(base, next) {

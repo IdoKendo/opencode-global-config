@@ -10,8 +10,15 @@ function sum(rows, field) {
 }
 
 function summary(id, arm, rows) {
-  return { id, arm, runs: rows.length, input: sum(rows, 'input'), cached: sum(rows, 'cached'),
+  const totals = { id, arm, runs: rows.length, input: sum(rows, 'input'), cached: sum(rows, 'cached'),
     output: sum(rows, 'output'), ms: sum(rows, 'ms') };
+  if (arm !== 'full' && arm !== 'without') return totals;
+  const successes = rows.filter(row => row.task === 'pass').length;
+  const resolved = rows.every(row => row.task === 'pass' || row.task === 'fail');
+  const perSuccess = total => !resolved || !Number.isSafeInteger(total) ? 'unknown'
+    : successes ? Math.round(total / successes) : '—';
+  return { ...totals, successes, contextPerSuccess: perSuccess(totals.input + totals.cached),
+    msPerSuccess: perSuccess(totals.ms) };
 }
 
 export function metrics(rows, judges = []) {

@@ -123,7 +123,8 @@ export async function prepare(world, name, { scenario, configure }) {
   const version = await command('opencode', ['--version'], { env: world.env });
   if (version.code !== 0) throw new Error(`OpenCode version check failed: ${version.stderr}`);
   const revision = await command('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot });
-  const status = await command('git', ['status', '--porcelain'], { cwd: repositoryRoot });
+  const status = await command('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: repositoryRoot });
+  if (revision.code !== 0 || status.code !== 0) throw new Error('Cannot verify evaluation checkout');
   await writeFile(path.join(world.artifact, 'metadata.json'), JSON.stringify({
     scenario: name, model: world.model, prompt: world.scenario.prompt,
     setupRoot: repositoryRoot, setupRevision: revision.stdout.trim(),
