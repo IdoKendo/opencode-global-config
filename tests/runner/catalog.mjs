@@ -5,9 +5,39 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repositoryRoot } from './harness.mjs';
 import { snapshotCase } from './replay.mjs';
+import { onlyChanges } from './workspace.mjs';
 
 const inventory = path.join(repositoryRoot, 'tests/evals');
 const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export async function negativeCases(selectors = []) {
+  const root = path.join(repositoryRoot, 'tests/negative');
+  const controls = JSON.parse(await readFile(path.join(root, 'cases.json'), 'utf8'));
+  const cases = [];
+  for (const [skill, { prompt, answer, ignoreCase = false }] of Object.entries(controls)) {
+    assert.match(skill, kebab);
+    const id = `${skill}/negative`;
+    if (selectors.length && !selectors.includes(skill) && !selectors.includes(id)) continue;
+    const snapshot = path.join(root, skill);
+    assert.ok(prompt.trim() && answer.trim() && (await readdir(snapshot)).length, `${id}: incomplete control`);
+    assert.equal(typeof ignoreCase, 'boolean');
+    const normalize = text => ignoreCase ? text.trim().toLowerCase() : text.trim();
+    cases.push({
+      id, skill, snapshot, scenario: id, checkBehavior: true, checkValue: false,
+      prompt: `${prompt} Work locally without edits or delegation.`,
+      required: [], forbidden: [skill], process: ['local'],
+      checks: {
+        answer: ({ handoff }) => assert.equal(normalize(handoff), normalize(answer)),
+        readOnly: onlyChanges,
+        local: ({ tools }) => assert.ok(!tools.some(t => ['subagent', 'websearch', 'webfetch'].includes(t.name))),
+      },
+    });
+  }
+  for (const key of selectors) {
+    assert.ok(cases.some(item => key === item.skill || key === item.id), `No negative control for ${key}`);
+  }
+  return cases;
+}
 
 async function instructionText(skill, { instruction, startsWith }) {
   assert.match(instruction, /^[\w-]+$/);

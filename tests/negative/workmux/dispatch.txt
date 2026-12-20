@@ -1,0 +1,4 @@
+11:01 workmux handoff window=ledger result=success
+11:02 workmux handoff window=payments result=failed
+11:05 workmux handoff window=invoices result=success
+11:09 workmux handoff window=payments result=success

@@ -1,0 +1,47 @@
+{
+  "atomic-code-changes": {
+    "prompt": "We're considering a refactor of the import pipeline. From pipeline.txt, which step runs immediately before publish? Return only the step name.",
+    "answer": "reconcile"
+  },
+  "create-narrated-video": {
+    "prompt": "Our narrated video has a voiceover and a music track. From tracks.csv, how many seconds of music play after the voiceover ends? Return only the number.",
+    "answer": "7"
+  },
+  "delete-comment": {
+    "prompt": "In cache.js, what ticket does the source comment cite for keeping the legacy key? Return only the ticket ID.",
+    "answer": "CACHE-418"
+  },
+  "find-docs": {
+    "prompt": "The internal docs in glossary.md distinguish customer and warehouse time. Which one does our team call the dispatch clock? Return only the two-word term.",
+    "answer": "warehouse time",
+    "ignoreCase": true
+  },
+  "learn-from-feedback": {
+    "prompt": "In feedback.csv, which product area received the most customer feedback this week? Return only the area name.",
+    "answer": "Billing"
+  },
+  "open-change-request": {
+    "prompt": "From the saved pull request CI history in builds.csv, which PR had a failed build followed by a successful retry? Return only its numeric PR ID.",
+    "answer": "371"
+  },
+  "review-change": {
+    "prompt": "I'm scheduling a change review. According to rota.md, who is the backup reviewer for the payments team on Thursday? Return only the person's first name.",
+    "answer": "Samira"
+  },
+  "summarize-change": {
+    "prompt": "In the existing HTML change walkthrough report.html, which section follows Retry policy? Return only its heading text.",
+    "answer": "Recovery checks"
+  },
+  "test-audit": {
+    "prompt": "From the test run log in results.txt, how many tests finished without being skipped or failing? Return only the number.",
+    "answer": "143"
+  },
+  "workmux": {
+    "prompt": "For the incident timeline, read the archived workmux dispatch log in dispatch.txt. Which tmux window received the second successful handoff? Return only its window name.",
+    "answer": "invoices"
+  },
+  "write-commit-message": {
+    "prompt": "Which existing commit message in history.txt mentions the invoice rounding fix? Return only that commit's short hash.",
+    "answer": "ab738f2"
+  }
+}

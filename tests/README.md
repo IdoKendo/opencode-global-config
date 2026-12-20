@@ -22,6 +22,10 @@ npm run eval:behavior -- --list                # List behavior cases and executi
 npm run eval:behavior -- --preflight           # Prepare each full profile without inference
 npm run eval:behavior                          # Three full-profile attempts per case
 npm run eval:behavior -- atomic-code-changes/follow-up
+npm run eval:negative -- --list                # Preview near-miss tasks
+npm run eval:negative -- --preflight           # Check the target skills are available
+npm run eval:negative -- test-audit            # One negative control
+npm run eval:negative                          # All controls, full profile only
 npm run eval:value                             # Active paired comparisons
 npm run eval:value -- --repeats 10 test-audit/preference
 npm run eval:combined -- --list                # Preview deduplicated task and judge counts
@@ -90,6 +94,21 @@ For a shared case, one full-profile execution feeds both decisions per
 attempt. Only value cases need a control. Both gates must pass. For example,
 three ties can pass behavior while blocking value. The JSON report separates
 `outcomes` (behavior) from `valueResults`.
+
+## Negative routing controls
+
+Each active whole-skill comparison has one related task outside the skill's intended scope.
+`tests/negative/cases.json` holds the prompts and expected answers. Only the corresponding skill directory becomes the fixture.
+The full profile keeps the target skill available. A completed load of that skill fails routing even with a correct answer.
+Other skill loads appear in `rows[].loaded` but do not count as target activations.
+The grader checks the trimmed answer, file contents and modes, Git index and HEAD.
+Answers are case-sensitive unless a control sets `ignoreCase` for a term such as "warehouse time".
+It also rejects direct delegation and web search or fetch calls.
+
+The report divides target activations by graded attempts and lists ungraded attempts separately.
+Any failed or missing attempt blocks the suite. Three attempts across 11 controls require 33 runs and no model judge.
+This measures false activation on selected prompts, not everyday routing precision or the causal effect of loading a skill.
+These controls run separately from behavior, value, combined and baseline comparisons.
 
 ## Calibrate graders
 

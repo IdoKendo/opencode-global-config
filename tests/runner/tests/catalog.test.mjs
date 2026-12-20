@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { applyVerdicts, blindSheet } from '../blind.mjs';
 import { replayCases, contrastSkill } from '../replay.mjs';
-import { valueCases } from '../catalog.mjs';
+import { negativeCases, valueCases } from '../catalog.mjs';
 import { files } from '../harness.mjs';
 import { attemptNumbers, behaviorSummary, compare, grade, scoreSuites, tieExtensions, valuePasses } from '../score.mjs';
 import { ciSelectors, extraRuns, planRuns } from '../plan.mjs';
@@ -25,9 +25,35 @@ test('each auto-discoverable skill has a comparison and every case checks an out
   }
   assert.deepEqual(missing.sort(), [], 'Auto-discoverable skills missing comparisons');
   assert.deepEqual([...targets].sort(), [], 'Comparisons targeting unknown skills');
+  assert.deepEqual(new Set((await negativeCases()).map(c => c.skill)),
+    new Set(cases.filter(c => !c.section && !c.contrast).map(c => c.skill)),
+    'Pair each active whole-skill comparison with a negative control');
   for (const item of cases) {
     assert.ok(Object.keys(item.checks).some(name => !item.process?.includes(name)), item.id);
   }
+});
+
+test('glossary capitalization is immaterial but a different clock is a wrong answer', async () => {
+  const [glossary] = await negativeCases(['find-docs']);
+  glossary.checks.answer({ handoff: 'Warehouse time' });
+  assert.throws(() => glossary.checks.answer({ handoff: 'Customer time' }), assert.AssertionError);
+});
+
+test('an unnecessary skill load blocks a correct negative control; avoiding it cannot rescue a wrong answer', async t => {
+  const [scenario] = await negativeCases(['test-audit']);
+  await assert.rejects(negativeCases(['test-audit/preference']), /No negative control/);
+  const workspace = await mkdtemp(path.join(tmpdir(), 'negative-'));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  await cp(scenario.snapshot, workspace, { recursive: true });
+  const world = { scenario, workspace, original: await files(workspace), immutable: new Map(),
+    git: async () => '', index: '', beforeHead: '', tools: [], handoff: '143' };
+  assert.equal((await grade(world)).status, 'pass');
+  const routed = await grade({ ...world, tools: [{ name: 'skill', input: { id: 'test-audit' }, status: 'completed' }] });
+  assert.equal(routed.task, 'pass');
+  assert.equal(routed.status, 'fail');
+  assert.equal((await grade({ ...world, handoff: '146' })).task, 'fail');
+  await writeFile(path.join(workspace, 'extra.txt'), 'unrequested');
+  assert.equal((await grade(world)).task, 'fail');
 });
 
 test('listing includes trials, while skill and scenario runs respect the selected status', async () => {

@@ -10,16 +10,18 @@ import { answersPerJudge, blindSheet, applyVerdicts, gradeSheet } from './blind.
 import { ciSelectors, extraRuns, planRuns } from './plan.mjs';
 import { metrics, reliability, reliabilityLine } from './metrics.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
-import { valueCases } from './catalog.mjs';
+import { negativeCases, valueCases } from './catalog.mjs';
 
 const { values, positionals } = parseArgs({
   options: { auth: { type: 'string' }, paired: { type: 'boolean' }, behavior: { type: 'boolean' }, preflight: { type: 'boolean' },
-    combined: { type: 'boolean' }, repeats: { type: 'string' },
+    combined: { type: 'boolean' }, negative: { type: 'boolean' }, repeats: { type: 'string' },
     experimental: { type: 'boolean' }, all: { type: 'boolean' }, manual: { type: 'boolean' },
     list: { type: 'boolean' }, score: { type: 'string' }, replay: { type: 'string' } },
   allowPositionals: true,
 });
 const behavior = values.behavior;
+if (values.negative) assert.ok(!behavior && !values.combined && !values.paired && !values.experimental
+  && !values.replay && !values.all && !values.manual && !values.score, 'Negative controls are standalone');
 if (values.combined) assert.ok(!behavior && !values.paired && !values.experimental && !values.replay && !values.all,
   'Combined runs use active value cases and all behavior cases');
 if (behavior) assert.ok(!values.paired && !values.replay && !values.experimental && !values.all && !values.manual,
@@ -39,10 +41,12 @@ if (values.replay) {
   cases = pool.filter(item => !positionals.length || positionals.includes(item.id))
     .map(item => ({ ...item, checkValue: true }));
 }
-cases ??= await valueCases([...positionals, ...ciSelectors(process.env.AGENT_TEST_CASES)], values);
+const catalogCases = values.negative ? negativeCases : valueCases;
+cases ??= await catalogCases([...positionals, ...ciSelectors(process.env.AGENT_TEST_CASES)], values);
 assert.ok(cases.length, 'No eligible cases');
 const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
-const mode = saved?.mode ?? (values.preflight ? 'preflight' : values.combined ? 'combined' : behavior ? 'behavior' : 'paired');
+const mode = saved?.mode ?? (values.preflight ? 'preflight' : values.negative ? 'negative'
+  : values.combined ? 'combined' : behavior ? 'behavior' : 'paired');
 const attempts = attemptNumbers(saved ? saved.repeats : values.repeats ?? process.env.AGENT_TEST_REPEATS);
 const repeats = attempts.length;
 const selected = cases.filter(item => item.checkBehavior || item.checkValue);
@@ -58,7 +62,7 @@ if (!saved) {
   for (const item of cases) {
     const scope = item.instruction ?? item.section ?? (item.contrast ? 'proposal' : 'skill');
     const label = item.scenario ? item.id : `${item.skill} · ${item.id}`;
-    const suite = item.checkBehavior ? (item.checkValue ? 'both' : 'behavior') : item.status ?? 'private';
+    const suite = values.negative ? 'negative' : item.checkBehavior ? (item.checkValue ? 'both' : 'behavior') : item.status ?? 'private';
     console.log(`  ${suite.padEnd(12)} ${label} · ${scope}`);
     if (item.title) console.log(`    ${item.title}`);
   }
@@ -95,6 +99,8 @@ async function run(scenario, arm, attempt) {
     if (scenario.oracle) row.fixtureHash += `:${await fingerprint(scenario.oracle)}`;
     row.configHash = await fingerprint(world.config);
     const skills = await catalog(world);
+    if (values.negative) assert.ok(skills.some(s => s.id === skill && s.autoinvoke !== false),
+      `${id}: target skill must be available for automatic routing`);
     row.catalogBytes = Buffer.byteLength(JSON.stringify(skills));
     await writeFile(path.join(world.artifact, 'catalog.json'), JSON.stringify(skills, null, 2));
     if (values.preflight) {
@@ -211,6 +217,15 @@ if (changed) {
   const line = reliabilityLine(report.reliability);
   report.notes.push(line);
   console.log(line);
+  if (mode === 'negative') {
+    const checked = rows.filter(row => row.results.some(check => check.kind === 'routing'));
+    const activated = checked.filter(row => row.results.some(check => check.kind === 'routing' && check.status === 'fail'));
+    const rate = checked.length ? `${(100 * activated.length / checked.length).toFixed(1)}%` : 'unknown';
+    report.routing = { checked: checked.length, falseActivations: activated.length, ungraded: planned - checked.length };
+    const routing = `Target skill false activations: ${activated.length}/${checked.length} (${rate}) · Ungraded: ${report.routing.ungraded}`;
+    report.notes.push(routing);
+    console.log(routing);
+  }
 }
 if (rows.some(row => row.blindID)) {
   if (!saved) report.notes.push(`Automatic blind grading: ${model}.`);
