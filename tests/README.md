@@ -165,6 +165,13 @@ mark it `archived`. Selected regressions do not measure how often the skill help
 
 ## Results and blind grading
 
+The configured reliability line counts the first `k` full-profile attempts per case (`k` is `--repeats`).
+`pass@k` counts cases passing at least once. `pass^k` counts cases passing every time.
+The attempt rate counts individual passes across those cases. A pass includes routing, scope, process and task checks.
+These are observed results, not predictions. Missing or unresolved initial attempts make the summary unavailable.
+Tie extensions still affect acceptance but do not change these metrics.
+Use `npm run eval:compare -- "$RUN_DIR"` to calculate them offline for compatible saved runs.
+
 In value mode, the runner alternates launch order across fresh pairs. The [scorer](runner/score.mjs)
 requires at least one win per case. Every other pair must be `both pass`.
 With three initial attempts, automatic active value and combined runs extend all-pass ties once.

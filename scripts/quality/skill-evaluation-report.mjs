@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { valueCases } from '../../tests/runner/catalog.mjs';
 import { attemptNumbers, rubricNames, scoreSuites, tieExtensions } from '../../tests/runner/score.mjs';
 import { ciSelectors, extraRuns, planRuns } from '../../tests/runner/plan.mjs';
-import { metrics } from '../../tests/runner/metrics.mjs';
+import { metrics, reliability, reliabilityLine } from '../../tests/runner/metrics.mjs';
 
 const suite = process.env.AGENT_TEST_SUITE ?? 'value';
 if (!['behavior', 'value', 'combined'].includes(suite)) {
@@ -49,6 +49,8 @@ async function publish(root) {
   });
   const { pairs, values, outcomes, headline } = scoreSuites(cases, expected, attempts, extended);
   console.log(`${headline}\n`);
+  const initial = report.repeats === attempts.length ? reliability(cases, report.rows, attempts.length) : null;
+  console.log(`${reliabilityLine(initial)}\n`);
   const byKey = new Map(pairs.map(pair => [pair.key, pair]));
   const passed = process.env.EVALUATION_OUTCOME === 'success' && report.status === 'complete'
     && report.mode === (suite === 'value' ? 'paired' : suite) && report.model === selected

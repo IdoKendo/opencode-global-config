@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseTrace } from './harness.mjs';
+import { reliability } from './metrics.mjs';
 import { extraRuns, planRuns } from './plan.mjs';
 import { attemptNumbers, rubricNames, scoreSuites, tieExtensions, usage, verdict } from './score.mjs';
 
@@ -119,7 +120,7 @@ export async function summarizeRun(root, catalog) {
     };
   }
   assert.equal(report.status === 'complete', Object.values(cases).every(c => c.complete), 'Inconsistent run status');
-  return { model, cases, tasks };
+  return { model, cases, tasks, reliability: reliability(tasks, rows, repeats) };
 }
 
 export function compareCase(base, next) {

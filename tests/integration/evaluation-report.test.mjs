@@ -81,7 +81,9 @@ test('targeted combined CI scores the same full runs twice but counts their usag
   assert.match(result.stdout, /`Total` \| all \| 4 \| 400 \| 20 \| 80 \| 60/);
   assert.doesNotMatch(result.stdout, /private-text/);
   assert.equal(publish(`${id} agents/dispatch`, '2').status, 1);
-  assert.equal(publish(id, '3').status, 1);
+  const incomplete = publish(id, '3');
+  assert.equal(incomplete.status, 1);
+  assert.match(incomplete.stdout, /Configured reliability unavailable/);
   for (const row of rows) row.status = row.task = row.results[0].status = 'pass';
   await writeFile(path.join(root, 'run/report.json'), JSON.stringify({
     mode: 'combined', model, repeats: 2, planned: 4, status: 'complete', rows, pairs: compare(rows),
@@ -114,7 +116,9 @@ test('targeted combined CI scores the same full runs twice but counts their usag
   rows.splice(-2);
   const last = rows.find(row => row.attempt === 6 && row.arm === 'full');
   last.status = last.task = last.results[0].status = 'fail';
-  assert.equal((await extended()).status, 1);
+  const blocked = await extended();
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stdout, /pass@3 1\/1 · pass\^3 1\/1 · Attempts 3\/3/);
   last.status = last.task = last.results[0].status = 'pass';
   rows.pop();
   assert.equal((await extended()).status, 1);

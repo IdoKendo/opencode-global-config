@@ -8,7 +8,7 @@ import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
 import { attemptNumbers, grade, scoreSuites, summarize, tieExtensions, usage } from './score.mjs';
 import { answersPerJudge, blindSheet, applyVerdicts, gradeSheet } from './blind.mjs';
 import { ciSelectors, extraRuns, planRuns } from './plan.mjs';
-import { metrics } from './metrics.mjs';
+import { metrics, reliability, reliabilityLine } from './metrics.mjs';
 import { contrastSkill, replayCases } from './replay.mjs';
 import { valueCases } from './catalog.mjs';
 
@@ -207,6 +207,10 @@ if (changed) {
 } else if (mode !== 'preflight') {
   report.notes.push(headline);
   console.log(headline);
+  report.reliability = reliability(tasks, rows, attempts.length);
+  const line = reliabilityLine(report.reliability);
+  report.notes.push(line);
+  console.log(line);
 }
 if (rows.some(row => row.blindID)) {
   if (!saved) report.notes.push(`Automatic blind grading: ${model}.`);
