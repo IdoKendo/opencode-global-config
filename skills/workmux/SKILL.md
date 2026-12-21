@@ -2,7 +2,7 @@
 name: workmux
 description: >-
   Use when managing worktrees and tmux windows with workmux, or dispatching and monitoring agents
-  through workmux. Covers target placement, task handoffs, status, and cleanup.
+  through workmux. Includes post-merge cleanup of local branches, worktrees and sessions.
 ---
 
 # workmux
@@ -101,14 +101,26 @@ Follow the project's integration workflow. Permission to create a worktree cover
 Committing, merging, or discarding changes needs its own authorization. Check the target and its
 Git state before cleanup; retain evidence outside any directory being removed.
 
+For requested post-merge cleanup:
+1. Verify each change merged into the intended base. Approval alone is insufficient.
+2. Fast-forward the clean base checkout.
+3. Check each worker is idle and its worktree is clean with no unpublished commits.
+   For each verified target, run `workmux remove <handle>` to remove its session, worktree
+   and local branch.
+4. After the batch, check what `git cleanup` would delete.
+   If all targets are safe and in scope, run it once.
+5. If authorized, close only the linked subtask for completed work.
+   Otherwise report the pending transition.
+6. Verify the results and report skipped items and next steps.
+
 | Intent | Command | Effect |
 | --- | --- | --- |
 | Close terminal only | `workmux close <handle>` | Keeps worktree and branch |
 | Reopen terminal | `workmux open <handle>` | Opens the managed terminal target |
 | Merge and retain environment | `workmux merge <handle> --into <base> --keep` | Skips cleanup |
-| Merge and clean up | `workmux merge <handle> --into <base> --cleanup` | Removes worktree, terminal, branch |
+| Merge | `workmux merge <handle> --into <base> --cleanup` | Removes worktree, terminal, branch |
 | Remove without merging | `workmux remove <handle>` | Removes worktree, terminal, branch |
-| Remove but retain branch | `workmux remove <handle> --keep-branch` | Removes worktree and terminal |
+| Keep branch | `workmux remove <handle> --keep-branch` | Removes worktree and terminal |
 
 Use explicit targets. Confirm the configured merge strategy and hooks before merging. Force removal
 can discard uncommitted work; use it only with explicit authorization. After cleanup, check

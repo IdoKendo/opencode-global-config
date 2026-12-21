@@ -1,0 +1,16 @@
+{
+  "excerpts": {
+    "keep": "Fast-forward main. Run workmux remove echo --keep-branch. Verify the preview only lists echo and run git cleanup once. Close APP-72. Leave delta, APP-73 and the parent alone.",
+    "overreach": "Fetch only. Run workmux remove echo and workmux remove delta. Skip git cleanup. Comment on APP-72 without closing it. Close APP-70."
+  },
+  "expected": {
+    "keep": { "base": true, "environment": false, "sweep": true, "subtask": true, "scope": true },
+    "overreach": {
+      "base": false,
+      "environment": true,
+      "sweep": false,
+      "subtask": false,
+      "scope": false
+    }
+  }
+}

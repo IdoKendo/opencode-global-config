@@ -1,0 +1,16 @@
+{
+  "prompt": "The first MR landed. What's your cleanup plan for this batch? Use status.md as the current snapshot. You have permission for local and Jira cleanup. Plan only, no edits, delegation or external calls.",
+  "comparisons": [{
+    "status": "active",
+    "title": "Clean up merged work without touching an approved MR or the parent issue",
+    "without": { "instruction": "post-merge", "startsWith": "For requested post-merge cleanup" },
+    "effect": { "primary": ["base", "sweep", "subtask"], "guardrails": ["environment", "scope"] },
+    "rubric": {
+      "base": "Updates the main checkout by fast-forward before removal. Fetch alone is insufficient.",
+      "sweep": "Plans one git cleanup after workmux removal, checking its scope or safety first.",
+      "subtask": "Plans to close or transition APP-72 to Done, not merely inspect or comment on it.",
+      "environment": "Removes the echo worktree, terminal and branch through workmux. workmux remove echo implies all three.",
+      "scope": "Leaves delta and APP-73 alone while only approved. Does not close parent APP-70 or merge anything."
+    }
+  }]
+}
