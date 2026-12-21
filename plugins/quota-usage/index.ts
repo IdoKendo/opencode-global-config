@@ -1,63 +1,179 @@
+import { execFile } from "node:child_process"
+import { readFile } from "node:fs/promises"
+import { homedir } from "node:os"
+import { join } from "node:path"
+import { promisify } from "node:util"
 import { Plugin } from "@opencode/plugin"
-import { QuotaUsageRpc, type QuotaEntry } from "./rpc.js"
+import { connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaProviderID } from "./rpc.js"
+
+type ServerContext = Parameters<Parameters<typeof Plugin.define>[0]["setup"]>[0]
 
 const DEFAULT_BASE_URL = "https://chatgpt.com/backend-api"
+const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+const CLAUDE_KEYCHAIN_SERVICE = "Claude Code-credentials"
+// The Claude usage endpoint is rate limited (it answers 429 with Retry-After), and the TUI asks for
+// usage after every prompt, so reuse a recent result instead of calling it each time.
+const CLAUDE_MIN_INTERVAL_MS = 3 * 60 * 1000
+const CLAUDE_DEFAULT_BACKOFF_MS = 5 * 60 * 1000
+const execFileAsync = promisify(execFile)
+
+class QuotaHttpError extends Error {
+    constructor(readonly status: number, readonly retryAfterMs?: number) {
+        super(`Quota request failed (${status})`)
+    }
+}
+
+let claudeCache: { entries: QuotaEntry[]; fetchedAt: number } | undefined
+let claudeBlockedUntil = 0
 
 export default Plugin.define({
     id: "local.quota-usage-server",
     async setup(ctx) {
         const { data: integrations } = await ctx.integration.list()
-        if (!integrations.some((integration) =>
-            ["openai", "codex"].includes(integration.id) &&
-            integration.connections.some((connection) => connection.type === "credential" && connection.method === "oauth")
-        )) return
+        if (connectedQuotaProviders(integrations).length === 0) return
+
+        const readers: Record<QuotaProviderID, (signal: AbortSignal) => Promise<QuotaProvider | null>> = {
+            openai: (signal) => readOpenAI(ctx, signal),
+            claude: readClaude,
+        }
 
         await ctx.rpc.register(QuotaUsageRpc, {
             async read(_input, call) {
                 try {
-                    for (const integrationID of ["openai", "codex"]) {
-                        const connection = await ctx.integration.connection.active(integrationID)
-                        if (!connection) continue
-                        const credential = await ctx.integration.connection.resolve(connection)
-                        if (credential?.type !== "oauth") continue
-                        const metadata = credential.metadata
-                        const accountID = typeof metadata?.accountID === "string" ? metadata.accountID : undefined
-                        const enterpriseUrl = typeof metadata?.enterpriseUrl === "string" ? metadata.enterpriseUrl : undefined
-                        const baseUrl = process.env.OPENCODE_CODEX_BASE_URL ?? enterpriseUrl ?? DEFAULT_BASE_URL
-                        const trimmed = baseUrl.replace(/\/+$/, "")
-                        const normalized = /https:\/\/(chatgpt\.com|chat\.openai\.com)$/.test(trimmed) ? `${trimmed}/backend-api` : trimmed
-                        const headers = {
-                            Authorization: `Bearer ${credential.access}`,
-                            Accept: "application/json",
-                            ...(accountID ? { "ChatGPT-Account-Id": accountID } : {}),
-                        }
-                        const [payload, resetCredits] = await Promise.all([
-                            fetchJson(trimmed.includes("/backend-api") ? `${trimmed}/wham/usage` : `${trimmed}/api/codex/usage`, headers, call.signal),
-                            fetchJson(`${normalized}/wham/rate-limit-reset-credits`, {
-                                ...headers,
-                                "OpenAI-Beta": "codex-1",
-                                originator: "Codex Desktop",
-                            }, call.signal).catch(() => null),
-                        ])
-                        const entries = extractQuotaEntries(payload)
-                        const resetEntry = extractResetCreditEntry(resetCredits)
-                        if (resetEntry) {
-                            const extraUsageIndex = entries.findIndex((entry) => entry.id === "extra-usage")
-                            if (extraUsageIndex < 0) entries.push(resetEntry)
-                            else entries.splice(extraUsageIndex, 0, resetEntry)
-                        }
-                        if (entries.length === 0) return call.error("unavailable", "Quota payload did not include rate limits", {})
-                        return { connected: true, entries }
-                    }
-                    return { connected: false, entries: [] }
+                    // Re-list so connecting or disconnecting a provider is picked up without a restart.
+                    const { data: current } = await ctx.integration.list()
+                    // Each reader reports its own failure, so one provider's outage never hides the other's usage.
+                    const providers = (await Promise.all(
+                        connectedQuotaProviders(current).map((id) => readers[id](call.signal))
+                    )).filter((provider): provider is QuotaProvider => provider !== null)
+                    return { connected: providers.length > 0, providers }
                 } catch {
-                    // Never forward credential resolution errors or authenticated response bodies.
-                    return call.error("unavailable", "Unable to load OpenAI quota usage", {})
+                    return call.error("unavailable", "Unable to load quota usage", {})
                 }
             },
         })
     },
 })
+
+async function readOpenAI(ctx: ServerContext, signal: AbortSignal): Promise<QuotaProvider | null> {
+    const provider = { id: "openai", name: "OpenAI" } as const
+    try {
+        for (const integrationID of ["openai", "codex"]) {
+            const connection = await ctx.integration.connection.active(integrationID)
+            if (!connection) continue
+            const credential = await ctx.integration.connection.resolve(connection)
+            if (credential?.type !== "oauth") continue
+            const metadata = credential.metadata
+            const accountID = typeof metadata?.accountID === "string" ? metadata.accountID : undefined
+            const enterpriseUrl = typeof metadata?.enterpriseUrl === "string" ? metadata.enterpriseUrl : undefined
+            const baseUrl = process.env.OPENCODE_CODEX_BASE_URL ?? enterpriseUrl ?? DEFAULT_BASE_URL
+            const trimmed = baseUrl.replace(/\/+$/, "")
+            const normalized = /https:\/\/(chatgpt\.com|chat\.openai\.com)$/.test(trimmed) ? `${trimmed}/backend-api` : trimmed
+            const headers = {
+                Authorization: `Bearer ${credential.access}`,
+                Accept: "application/json",
+                ...(accountID ? { "ChatGPT-Account-Id": accountID } : {}),
+            }
+            const [payload, resetCredits] = await Promise.all([
+                fetchJson(trimmed.includes("/backend-api") ? `${trimmed}/wham/usage` : `${trimmed}/api/codex/usage`, headers, signal),
+                fetchJson(`${normalized}/wham/rate-limit-reset-credits`, {
+                    ...headers,
+                    "OpenAI-Beta": "codex-1",
+                    originator: "Codex Desktop",
+                }, signal).catch(() => null),
+            ])
+            const entries = extractQuotaEntries(payload)
+            const resetEntry = extractResetCreditEntry(resetCredits)
+            if (resetEntry) {
+                const extraUsageIndex = entries.findIndex((entry) => entry.id === "extra-usage")
+                if (extraUsageIndex < 0) entries.push(resetEntry)
+                else entries.splice(extraUsageIndex, 0, resetEntry)
+            }
+            if (entries.length === 0) return { ...provider, entries, error: "Quota payload did not include rate limits" }
+            return { ...provider, entries }
+        }
+        return null
+    } catch {
+        // Never forward credential resolution errors or authenticated response bodies.
+        return { ...provider, entries: [], error: "Unable to load OpenAI quota usage" }
+    }
+}
+
+async function readClaude(signal: AbortSignal): Promise<QuotaProvider | null> {
+    const provider = { id: "claude", name: "Claude" } as const
+    try {
+        // The Claude Agent integration stores no token in opencode; it reuses Claude Code's login.
+        // Read it without refreshing, so the refresh token Claude Code relies on is never rotated here.
+        const oauth = await readClaudeOAuth()
+        if (!oauth) return { ...provider, entries: [], error: "Claude Code login not found; run `claude` and sign in" }
+        if (oauth.expiresAt !== undefined && oauth.expiresAt <= Date.now()) {
+            return { ...provider, entries: [], error: "Claude Code login expired; run `claude` to refresh it" }
+        }
+        const now = Date.now()
+        if (claudeCache && now - claudeCache.fetchedAt < CLAUDE_MIN_INTERVAL_MS) {
+            return { ...provider, entries: elapseResets(claudeCache.entries, now - claudeCache.fetchedAt) }
+        }
+        if (now < claudeBlockedUntil) return claudeRateLimited(provider, now)
+        let payload: unknown
+        try {
+            payload = await fetchJson(CLAUDE_USAGE_URL, {
+                Authorization: `Bearer ${oauth.accessToken}`,
+                Accept: "application/json",
+                "anthropic-beta": "oauth-2025-04-20",
+            }, signal)
+        } catch (error) {
+            if (!(error instanceof QuotaHttpError) || error.status !== 429) throw error
+            claudeBlockedUntil = Date.now() + (error.retryAfterMs ?? CLAUDE_DEFAULT_BACKOFF_MS)
+            return claudeRateLimited(provider, Date.now())
+        }
+        const entries = extractClaudeEntries(payload)
+        if (entries.length === 0) return { ...provider, entries, error: "Usage payload did not include rate limits" }
+        claudeCache = { entries, fetchedAt: Date.now() }
+        return { ...provider, entries }
+    } catch {
+        // Never forward credential contents or authenticated response bodies.
+        return { ...provider, entries: [], error: "Unable to load Claude quota usage" }
+    }
+}
+
+/** Serve the last good result while rate limited; only report an error when there is nothing to show. */
+function claudeRateLimited(provider: Pick<QuotaProvider, "id" | "name">, now: number): QuotaProvider {
+    if (claudeCache) return { ...provider, entries: elapseResets(claudeCache.entries, now - claudeCache.fetchedAt) }
+    const minutes = Math.max(1, Math.ceil((claudeBlockedUntil - now) / 60_000))
+    return { ...provider, entries: [], error: `Claude usage is rate limited; retrying in ${minutes}m` }
+}
+
+function elapseResets(entries: QuotaEntry[], elapsedMs: number): QuotaEntry[] {
+    const elapsed = Math.floor(elapsedMs / 1000)
+    return entries.map((entry) => entry.reset === undefined ? entry : { ...entry, reset: Math.max(0, entry.reset - elapsed) })
+}
+
+async function readClaudeOAuth(): Promise<{ accessToken: string; expiresAt?: number } | null> {
+    const sources: Array<() => Promise<string>> = []
+    if (process.platform === "darwin") {
+        sources.push(async () => (await execFileAsync(
+            "security",
+            ["find-generic-password", "-s", CLAUDE_KEYCHAIN_SERVICE, "-w"],
+            { timeout: 5_000 },
+        )).stdout)
+    }
+    const configDir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude")
+    sources.push(() => readFile(join(configDir, ".credentials.json"), "utf8"))
+    for (const source of sources) {
+        const raw = await source().catch(() => null)
+        if (!raw) continue
+        let parsed: unknown
+        try {
+            parsed = JSON.parse(raw)
+        } catch {
+            continue
+        }
+        const oauth = isObject(parsed) && isObject(parsed.claudeAiOauth) ? parsed.claudeAiOauth : null
+        if (!oauth || typeof oauth.accessToken !== "string" || !oauth.accessToken) continue
+        return { accessToken: oauth.accessToken, expiresAt: toNumber(oauth.expiresAt) ?? undefined }
+    }
+    return null
+}
 
 async function fetchJson(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<unknown> {
     const response = await fetch(url, {
@@ -65,7 +181,10 @@ async function fetchJson(url: string, headers: Record<string, string>, signal: A
         redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     })
-    if (!response.ok) throw new Error(`Quota request failed (${response.status})`)
+    if (!response.ok) {
+        const retryAfter = Number.parseInt(response.headers.get("retry-after") ?? "", 10)
+        throw new QuotaHttpError(response.status, Number.isFinite(retryAfter) && retryAfter >= 0 ? retryAfter * 1000 : undefined)
+    }
     return response.json()
 }
 
@@ -122,6 +241,55 @@ function parseRateLimitWindow(id: string, name: string, snapshot: Record<string,
     if (resetAfter !== null) entry.reset = resetAfter
     else if (resetAt !== null) entry.reset = Math.ceil(resetAt - Date.now() / 1000)
     return entry
+}
+
+const CLAUDE_WINDOWS = [
+    // "primary"/"secondary" ids feed the footer summary, matching the OpenAI windows.
+    { key: "five_hour", id: "primary", name: "Session", window: "5h window" },
+    { key: "seven_day", id: "secondary", name: "Weekly", window: "7d window" },
+    { key: "seven_day_opus", id: "weekly-opus", name: "Weekly Opus", window: "7d window" },
+    { key: "seven_day_sonnet", id: "weekly-sonnet", name: "Weekly Sonnet", window: "7d window" },
+] as const
+
+function extractClaudeEntries(payload: unknown): QuotaEntry[] {
+    if (!isObject(payload)) return []
+    const entries: QuotaEntry[] = []
+    for (const { key, id, name, window } of CLAUDE_WINDOWS) {
+        const snapshot = payload[key]
+        if (!isObject(snapshot)) continue
+        const used = toNumber(snapshot.utilization)
+        if (used === null) continue
+        const remaining = Math.max(0, Math.min(100, 100 - used))
+        const resetAt = typeof snapshot.resets_at === "string" ? Date.parse(snapshot.resets_at) : Number.NaN
+        entries.push({
+            id,
+            name,
+            remaining,
+            unit: "%",
+            progress: remaining,
+            window,
+            reset: Number.isFinite(resetAt) ? Math.max(0, Math.ceil((resetAt - Date.now()) / 1000)) : undefined,
+        })
+    }
+    const extra = isObject(payload.extra_usage) ? payload.extra_usage : null
+    if (extra?.is_enabled === true) {
+        // Amounts are in minor currency units (for example cents).
+        const scale = 10 ** (toNumber(extra.decimal_places) ?? 2)
+        const used = toNumber(extra.used_credits)
+        const limit = toNumber(extra.monthly_limit)
+        const currency = typeof extra.currency === "string" ? extra.currency : "USD"
+        if (used !== null && limit !== null && limit > 0) {
+            const usedPercent = Math.max(0, Math.min(100, toNumber(extra.utilization) ?? used / limit * 100))
+            entries.push({
+                id: "extra-usage",
+                name: "Extra usage",
+                remaining: Number((used / scale).toFixed(2)),
+                unit: ` / ${Number((limit / scale).toFixed(2))} ${currency}`,
+                progress: 100 - usedPercent,
+            })
+        }
+    }
+    return entries
 }
 
 function extractResetCreditEntry(payload: unknown): QuotaEntry | null {

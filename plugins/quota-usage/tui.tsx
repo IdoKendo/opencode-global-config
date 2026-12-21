@@ -2,7 +2,7 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { createTextAttributes, MouseButton, type TextRenderable } from "@opentui/core"
 import { createSignal, onCleanup, Show } from "solid-js"
-import { QuotaUsageRpc, type QuotaEntry, type QuotaResult } from "./rpc.js"
+import { connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaResult } from "./rpc.js"
 
 const BOLD = createTextAttributes({ bold: true })
 const POLL_INTERVAL_MS = 3 * 60 * 1000
@@ -13,9 +13,9 @@ function quotaColor(value: number, urgent: number, warning: number) {
 }
 
 type UsageState =
-    | { status: "loading"; updated?: number; data?: QuotaEntry[] }
-    | { status: "ok"; updated: number; data: QuotaEntry[] }
-    | { status: "error"; updated: number; data?: QuotaEntry[]; message: string }
+    | { status: "loading"; updated?: number; data?: QuotaProvider[] }
+    | { status: "ok"; updated: number; data: QuotaProvider[] }
+    | { status: "error"; updated: number; data?: QuotaProvider[]; message: string }
 
 export default Plugin.define({
     id: "local.quota-usage",
@@ -23,10 +23,7 @@ export default Plugin.define({
         const { data: integrations } = await api.client.integration.list({
             location: api.location ?? api.data.location.default(),
         })
-        if (!integrations.some((integration) =>
-            ["openai", "codex"].includes(integration.id) &&
-            integration.connections.some((connection) => connection.type === "credential" && connection.method === "oauth")
-        )) return
+        if (connectedQuotaProviders(integrations).length === 0) return
 
         const quota = api.client.rpc(QuotaUsageRpc)
         const [state, setState] = createSignal<UsageState>({ status: "loading" })
@@ -48,7 +45,16 @@ export default Plugin.define({
                 }) as QuotaResult
                 if (controller.signal.aborted) return
                 setVisible(result.connected)
-                setState({ status: "ok", data: result.entries, updated: Date.now() })
+                // Keep a provider's last numbers on screen while it reports an error. Countdowns tick
+                // from `updated`, so shift the kept resets to the new timestamp.
+                const { data: previous = [], updated: previousUpdated } = state()
+                const updated = Date.now()
+                const elapsed = previousUpdated === undefined ? 0 : Math.floor((updated - previousUpdated) / 1000)
+                const providers = result.providers.map((provider) => provider.error && provider.entries.length === 0
+                    ? { ...provider, entries: (previous.find((cached) => cached.id === provider.id)?.entries ?? []).map((entry) =>
+                        entry.reset === undefined ? entry : { ...entry, reset: Math.max(0, entry.reset - elapsed) }) }
+                    : provider)
+                setState({ status: "ok", data: providers, updated })
             } catch {
                 if (controller.signal.aborted) return
                 setVisible(true)
@@ -56,7 +62,7 @@ export default Plugin.define({
                     status: "error",
                     data: current.data,
                     updated: current.updated ?? Date.now(),
-                    message: "Unable to load quota usage; check the quota server plugin and OpenAI connection",
+                    message: "Unable to load quota usage; check the quota server plugin and provider connections",
                 }))
             }
         }
@@ -120,22 +126,30 @@ export default Plugin.define({
 })
 
 function quotaBodyRows(state: UsageState) {
-    const entries = state.data ?? []
-    const rows = entries.reduce((sum, entry) => sum + 1 + Number(entry.progress !== undefined)
-        + Number(entry.reset !== undefined) + Math.min(entry.expiries?.length ?? 0, 5), 0)
+    const providers = state.data ?? []
+    const labelled = providers.length > 1
+    const rows = providers.reduce((total, provider, index) => total
+        + Number(labelled) + Number(labelled && index > 0) + Number(provider.error !== undefined)
+        + provider.entries.reduce((sum, entry) => sum + 1 + Number(entry.progress !== undefined)
+            + Number(entry.reset !== undefined) + Math.min(entry.expiries?.length ?? 0, 5), 0), 0)
     return 2 + Math.max(1, rows) + (state.status === "error" ? 2 : 0)
 }
 
 function quotaSummary(state: UsageState) {
     if (state.status === "error") return "Quota unavailable ›"
-    const windows = state.data?.filter((entry) => entry.id === "primary" || entry.id === "secondary")
-    if (windows?.length) {
-        const limits = windows.map((entry, index) => {
-            const width = 8
-            const filled = Math.round(Math.max(0, Math.min(100, entry.remaining)) * width / 100)
-            const color = entry.remaining > 80 ? TOKYO_NIGHT.blue : entry.remaining < 30 ? TOKYO_NIGHT.orange : TOKYO_NIGHT.purple
-            return <span>{index ? " · " : ""}{Math.round(entry.remaining)}% <span style={{ fg: color }}>{"█".repeat(filled)}{"░".repeat(width - filled)}</span></span>
-        })
+    const providers = (state.data ?? [])
+        .map((provider) => ({ provider, windows: provider.entries.filter((entry) => entry.id === "primary" || entry.id === "secondary") }))
+        .filter(({ windows }) => windows.length > 0)
+    if (providers.length) {
+        const labelled = providers.length > 1
+        const width = labelled ? 5 : 8
+        const limits = providers.map(({ provider, windows }, providerIndex) => (
+            <span>{providerIndex ? " │ " : ""}{labelled ? `${provider.name} ` : ""}{windows.map((entry, index) => {
+                const filled = Math.round(Math.max(0, Math.min(100, entry.remaining)) * width / 100)
+                const color = entry.remaining > 80 ? TOKYO_NIGHT.blue : entry.remaining < 30 ? TOKYO_NIGHT.orange : TOKYO_NIGHT.purple
+                return <span>{index ? " · " : ""}{Math.round(entry.remaining)}% <span style={{ fg: color }}>{"█".repeat(filled)}{"░".repeat(width - filled)}</span></span>
+            })}</span>
+        ))
         return <span>Quota left: {limits} ›</span>
     }
     return state.status === "loading" ? "Quota loading…" : "Quota details ›"
@@ -158,7 +172,7 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
         const remaining = () => seconds - Math.max(0, Math.floor((now() - (props.state().updated ?? now())) / 1000))
         return <span style={{ fg: quotaColor(remaining(), 86_400, 7 * 86_400) }}>{formatRelativeSeconds(remaining())}</span>
     }
-    const data = () => props.state().data ?? []
+    const providers = () => props.state().data ?? []
     const errorMessage = () => {
         const state = props.state()
         return state.status === "error" ? state.message : undefined
@@ -173,25 +187,31 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
                 <text fg={theme.text.muted}>Updated {formatUpdatedAt(props.state().updated)}</text>
             </Show>
             {errorMessage() ? <text fg={theme.text.feedback.error.base}>{truncate(errorMessage() ?? "")}</text> : null}
-            {data().length === 0 ? <text fg={theme.text.muted}>Waiting for usage data…</text> : null}
-            {data().map((entry) => (
-                <box flexDirection="column">
-                    <text fg={theme.text.muted}>{entry.name}: <span style={{ fg: extraUsageColor(entry) ?? theme.text.muted }}>{formatQuotaValue(entry)}</span></text>
-                    {entry.progress !== undefined ? (
-                        <box height={1} width="100%" backgroundColor={theme.background.raised.base}>
-                            {entry.progress > 0 ? <box height={1} width={`${entry.progress}%`} backgroundColor={extraUsageColor(entry) ?? theme.text.feedback.info.base} /> : null}
-                        </box>
-                    ) : null}
-                    {entry.reset !== undefined ? <text fg={theme.text.muted}>  resets in {countdown(entry.reset)}</text> : null}
-                    {entry.expiries?.slice(0, 4).map((seconds, index) => (
-                        <box flexDirection="row" gap={1}>
-                            <text fg={theme.text.muted}>  • {countdown(seconds)}</text>
-                            {entry.id === "reset-credits" && index === 0 ? (
-                                <RedeemButton theme={theme} onClick={reviewReset} />
+            {providers().length === 0 ? <text fg={theme.text.muted}>Waiting for usage data…</text> : null}
+            {providers().map((provider, providerIndex) => (
+                <box flexDirection="column" marginTop={providers().length > 1 && providerIndex > 0 ? 1 : 0}>
+                    {providers().length > 1 ? <text fg={theme.text.base} attributes={BOLD}>{provider.name}</text> : null}
+                    {provider.error ? <text fg={theme.text.feedback.error.base}>{truncate(provider.error)}</text> : null}
+                    {provider.entries.map((entry) => (
+                        <box flexDirection="column">
+                            <text fg={theme.text.muted}>{entry.name}: <span style={{ fg: extraUsageColor(entry) ?? theme.text.muted }}>{formatQuotaValue(entry)}</span></text>
+                            {entry.progress !== undefined ? (
+                                <box height={1} width="100%" backgroundColor={theme.background.raised.base}>
+                                    {entry.progress > 0 ? <box height={1} width={`${entry.progress}%`} backgroundColor={extraUsageColor(entry) ?? theme.text.feedback.info.base} /> : null}
+                                </box>
                             ) : null}
+                            {entry.reset !== undefined ? <text fg={theme.text.muted}>  resets in {countdown(entry.reset)}</text> : null}
+                            {entry.expiries?.slice(0, 4).map((seconds, index) => (
+                                <box flexDirection="row" gap={1}>
+                                    <text fg={theme.text.muted}>  • {countdown(seconds)}</text>
+                                    {entry.id === "reset-credits" && index === 0 ? (
+                                        <RedeemButton theme={theme} onClick={reviewReset} />
+                                    ) : null}
+                                </box>
+                            ))}
+                            {entry.expiries && entry.expiries.length > 4 ? <text fg={theme.text.muted}>  +{entry.expiries.length - 4} more</text> : null}
                         </box>
                     ))}
-                    {entry.expiries && entry.expiries.length > 4 ? <text fg={theme.text.muted}>  +{entry.expiries.length - 4} more</text> : null}
                 </box>
             ))}
         </box>
