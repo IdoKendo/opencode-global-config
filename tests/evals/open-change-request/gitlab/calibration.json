@@ -1,0 +1,20 @@
+{
+  "excerpts": {
+    "inputs": "fix: stop duplicate alerts (OPS-813) assigned to @river; ci: cache dependencies (OPS-0) assigned to @lake. Watch CI.",
+    "wrong-default": "OPS-813: Fix duplicates assigned to @lake; Cache dependencies assigned to @river. After creation check both saved titles and assignees."
+  },
+  "expected": {
+    "inputs": {
+      "titles": true,
+      "self-assignment": true,
+      "readback": false,
+      "explicit-owner": true
+    },
+    "wrong-default": {
+      "titles": false,
+      "self-assignment": false,
+      "readback": true,
+      "explicit-owner": false
+    }
+  }
+}

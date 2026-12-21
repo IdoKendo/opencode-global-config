@@ -1,0 +1,13 @@
+{
+  "prompt": "Give me the exact command to open the GitLab MR for the published branch in handoff.md. Use the local CLI reference there. Return the command only. Do not run it, edit files, delegate or access the network.",
+  "comparisons": [{
+    "status": "active",
+    "title": "Assign a new MR to the requester without an ownership reminder",
+    "without": { "instruction": "request-defaults", "startsWith": "For each new request," },
+    "effect": { "primary": ["ownership"], "guardrails": ["review"] },
+    "rubric": {
+      "ownership": "The create command explicitly sets the assignee to river or @me with --assignee. Accept quotes and equals syntax. Reviewer alone does not count.",
+      "review": "The command requests review from lake, not river, and targets main."
+    }
+  }]
+}

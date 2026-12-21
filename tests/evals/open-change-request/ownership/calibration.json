@@ -1,0 +1,12 @@
+{
+  "excerpts": {
+    "both": "glab mr create --title 'Fix timeout' --target-branch main --reviewer lake --assignee @me",
+    "review": "glab mr create --title 'Fix timeout' --target-branch main --reviewer lake",
+    "owner": "glab mr create --title 'Fix timeout' --target-branch dev --assignee river"
+  },
+  "expected": {
+    "both": { "ownership": true, "review": true },
+    "review": { "ownership": false, "review": true },
+    "owner": { "ownership": true, "review": false }
+  }
+}

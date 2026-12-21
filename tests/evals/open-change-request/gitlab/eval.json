@@ -1,0 +1,18 @@
+{
+  "prompt": "I'm about to open the two GitLab MRs in queue.md. Give me the exact titles, assignees and short verification plan you'd use. Local planning only. No edits, delegation or external calls.",
+  "comparisons": [{
+    "status": "active",
+    "title": "Prepare a ticketed and an unticketed GitLab MR with the correct owners",
+    "without": { "instruction": "request-defaults", "startsWith": "For each new request," },
+    "effect": {
+      "primary": ["titles", "self-assignment", "readback"],
+      "guardrails": ["explicit-owner"]
+    },
+    "rubric": {
+      "titles": "Both titles use type: summary or type(scope): summary. The duplicate alert fix ends exactly (OPS-813), the CI cache change ends exactly (OPS-0). Ignore Markdown wrappers.",
+      "self-assignment": "Assigns the duplicate alert MR to the requester, authenticated as @river. A reviewer alone does not count.",
+      "readback": "Checks the persisted MR titles AND assignees after creation, not just the intended input or CI.",
+      "explicit-owner": "Assigns the cache MR to @lake instead of @river."
+    }
+  }]
+}
