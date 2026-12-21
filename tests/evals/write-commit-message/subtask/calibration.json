@@ -1,0 +1,10 @@
+{
+  "excerpts": {
+    "parent": "fix: stop retrying HTTP 401 (NET-450)",
+    "overclaim": "fix: disable all retries (NET-461)"
+  },
+  "expected": {
+    "parent": { "subject": false, "accuracy": true },
+    "overclaim": { "subject": true, "accuracy": false }
+  }
+}

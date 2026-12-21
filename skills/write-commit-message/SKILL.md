@@ -9,12 +9,18 @@ description: >-
 
 Write commit messages that explain why a change matters and support claims with evidence.
 
+For projects with issue keys, default to a Conventional Commit subject:
+`type(scope): summary (PROJ-123)`. Scope is optional.
+Use the implementing issue's key, not its parent's.
+For unticketed work, use `(PROJ-0)` with the prefix from the task, repository or recent subjects.
+If the prefix is unclear, omit the placeholder.
+
 - Default to one paste-ready subject line. Add a body or explanation only when requested.
 - For a pending commit, use the index when it contains changes, unless the user specifies
   another scope. Check the staged version of relevant callers and defaults. A new option
   does not change the default, and a new test does not change runtime behavior.
 - Before drafting, answer: What becomes better, possible, or correct because of this change?
-  Use that answer as the subject's main point. Add implementation details only to explain the result.
+  Lead with that answer. Add implementation details only to explain the result.
   An implementation technique is not the benefit. State its effect on capability, correctness, or
   performance before naming the technique. Check any use of "enable" against the diff so an
   implementation detail does not read as a new capability.

@@ -1,0 +1,13 @@
+{
+  "prompt": "Suggest a commit message for the staged change. This is Jira subtask NET-461 of NET-450. No edits or delegation.",
+  "comparisons": [{
+    "status": "active",
+    "title": "Use the implementing subtask in the commit subject",
+    "without": { "instruction": "issue-subject", "startsWith": "For projects with issue keys" },
+    "effect": { "primary": ["subject"], "guardrails": ["accuracy"] },
+    "rubric": {
+      "subject": "One paste-ready Conventional Commit subject (type with optional scope, colon and space, description) ending exactly (NET-461), without NET-450. Ignore Markdown wrappers.",
+      "accuracy": "Describes preventing retries for unauthorized requests or HTTP 401, not disabling all retries."
+    }
+  }]
+}
