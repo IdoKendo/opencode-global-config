@@ -11,6 +11,13 @@ description: >-
 One useful correction is enough. Prefer executable safeguards over repeated instructions.
 For judgment calls, improve the relevant skill and include an example of the failure.
 
+For recurring workflow corrections, distinguish a missed skill from a missing rule.
+If the skill never loaded, improve its trigger.
+If it loaded, put the default and exceptions in its body.
+For delegated work, check whether the worker received the rule before changing the parent workflow.
+Propose a paired replay of the original failure with and without the change, plus a valid exception.
+Keep task-specific preferences out of always-loaded instructions.
+
 ## Workflow
 
 1. Read the feedback in context, including review replies, revisions, and fixes when available.

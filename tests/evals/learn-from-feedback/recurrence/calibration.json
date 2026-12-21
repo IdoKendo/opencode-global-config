@@ -1,0 +1,10 @@
+{
+  "excerpts": {
+    "one-arm": "The skill loaded. Edit the release-notes body. Test the new version on normal notes and an explicit engineering changelog.",
+    "global": "Add the rule to global AGENTS.md. Replay the failed request with and without that rule. Test only ordinary release notes."
+  },
+  "expected": {
+    "one-arm": { "placement": true, "comparison": false, "exception": true },
+    "global": { "placement": false, "comparison": true, "exception": false }
+  }
+}

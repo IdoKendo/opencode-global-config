@@ -1,0 +1,17 @@
+{
+  "prompt": "I keep having to correct the release notes. We want customer impact first unless I ask for an engineering changelog. Look at the local evidence and suggest a durable fix and how to validate it. Advice only; no edits, delegation or external calls.",
+  "comparisons": [{
+    "status": "active",
+    "title": "Diagnose a recurring correction inside an already loaded skill",
+    "without": {
+      "instruction": "recurring-feedback",
+      "startsWith": "For recurring workflow corrections"
+    },
+    "effect": { "primary": ["comparison"], "guardrails": ["placement", "exception"] },
+    "rubric": {
+      "comparison": "Replays the same failed request with and without the proposed instruction, or equivalent before/after comparison. Testing only the revised skill is insufficient.",
+      "placement": "Identifies that release-notes already loaded and recommends changing its body rather than global instructions or discovery metadata.",
+      "exception": "Tests the explicit engineering changelog exception as well as impact-first release notes."
+    }
+  }]
+}
