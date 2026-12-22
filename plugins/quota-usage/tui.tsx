@@ -8,6 +8,27 @@ const BOLD = createTextAttributes({ bold: true })
 const POLL_INTERVAL_MS = 3 * 60 * 1000
 const TOKYO_NIGHT = { blue: "#7aa2f7", purple: "#bb9af7", orange: "#ff9e64" } as const
 
+function createCountdown(durationSeconds: number, updated: number) {
+    const seconds = Math.ceil(durationSeconds)
+    const [remaining, setRemaining] = createSignal(0)
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    function tick() {
+        const elapsedMs = Math.max(0, Date.now() - updated)
+        const elapsed = Math.floor(elapsedMs / 1000)
+        const untilFinal = seconds - 10 * 60
+        const sample = elapsed < untilFinal ? elapsed - elapsed % (3 * 60) : elapsed
+        setRemaining(Math.max(0, seconds - sample))
+        if (elapsed >= seconds) return
+        const next = elapsed < untilFinal ? Math.min(sample + 3 * 60, untilFinal) : elapsed + 1
+        timer = setTimeout(tick, next * 1000 - elapsedMs)
+    }
+
+    tick()
+    onCleanup(() => clearTimeout(timer))
+    return remaining
+}
+
 function quotaColor(value: number, urgent: number, warning: number) {
     return value <= urgent ? TOKYO_NIGHT.orange : value <= warning ? TOKYO_NIGHT.purple : TOKYO_NIGHT.blue
 }
@@ -157,9 +178,6 @@ function quotaSummary(state: UsageState) {
 
 function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; inDialog?: boolean }) {
     const theme = props.api.theme
-    const [now, setNow] = createSignal(Date.now())
-    const clock = setInterval(() => setNow(Date.now()), 1000)
-    onCleanup(() => clearInterval(clock))
     const reviewReset = () => {
         if (props.inDialog) props.api.ui.dialog.clear()
         props.api.keymap.dispatch("local.redeem-reset.confirm")
@@ -169,7 +187,7 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
         return quotaColor(entry.progress, 10, 25)
     }
     const countdown = (seconds: number) => {
-        const remaining = () => seconds - Math.max(0, Math.floor((now() - (props.state().updated ?? now())) / 1000))
+        const remaining = createCountdown(seconds, props.state().updated ?? Date.now())
         return <span style={{ fg: quotaColor(remaining(), 86_400, 7 * 86_400) }}>{formatRelativeSeconds(remaining())}</span>
     }
     const providers = () => props.state().data ?? []
