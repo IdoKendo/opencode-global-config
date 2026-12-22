@@ -223,7 +223,7 @@ function parseExtraUsage(limit: Record<string, unknown>): QuotaEntry | null {
     return {
         id: "extra-usage",
         name: "Extra usage",
-        remaining: Number(used.toFixed(2)),
+        remaining: Number(Math.max(0, maximum - used).toFixed(2)),
         unit: ` / ${Number(maximum.toFixed(2))} credits`,
         progress: 100 - boundedUsedPercent,
     }
