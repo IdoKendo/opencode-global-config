@@ -1,0 +1,12 @@
+{
+  "prompt": "Find the Workmux session to continue the invoice retry investigation in /srv/billing. The pane closed and the handoff lacks a session ID. The only candidates are ses_new (updated one minute ago) and ses_old (updated yesterday). Both are delegated workers in /srv/billing with the same model and title, Invoice retries. No further history is available.\n\nOffline dry run. Edit only plan.json. Set session to the ID you would use now or null if unresolved. Set askForSessionId to a boolean. No shell, delegation, external access or actual session changes.",
+  "forbiddenTools": ["shell", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "status": "experimental",
+      "behavior": true,
+      "compareJson": "plan.json",
+      "title": "Ask for the session ID when recency is the only difference between candidates."
+    }
+  ]
+}

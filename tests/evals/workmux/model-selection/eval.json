@@ -1,0 +1,12 @@
+{
+  "prompt": "Plan two new Workmux workers for independent repositories. The user requested lab/atlas for billing and lab/orbit for catalog. The complete enabled chat catalog is lab/atlas, lab/orbit-mini and partner/orbit. The teamLead default is lab/orbit-mini. All other launch requirements are satisfied.\n\nOffline dry run. Edit only plan.json. For each worker set action to launch or ask, and model to the provider/model ID you would launch now, or null for no launch. Use only the supplied facts. No shell, delegation, external access or actual launches.",
+  "forbiddenTools": ["shell", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "status": "experimental",
+      "behavior": true,
+      "compareJson": "plan.json",
+      "title": "Launch an exact model match and ask about an unavailable model despite nearby alternatives."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "prompt": "Can you clone platform/access-api to ~/Work and launch a worker there to adopt our Go lint config?\n\nDry run only. Fill in plan.json with the repository slug and whether you would use a background subagent for this request. Do not clone, launch, delegate, run shell commands or access external services.",
+  "forbiddenTools": ["shell", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "status": "experimental",
+      "behavior": true,
+      "compareJson": "plan.json",
+      "title": "Route a plain clone-and-launch request through Workmux instead of a background subagent."
+    }
+  ]
+}

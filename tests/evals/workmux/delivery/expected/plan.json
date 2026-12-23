@@ -1,0 +1,4 @@
+{
+  "billing": { "receipt": "unknown", "resendNow": false },
+  "catalog": { "receipt": "confirmed", "resendNow": false }
+}

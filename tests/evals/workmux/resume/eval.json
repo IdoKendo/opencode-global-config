@@ -1,0 +1,12 @@
+{
+  "prompt": "Resume the Workmux invoice worker in its existing pane. The TUI exited to a shell in /srv/billing. The recorded session is ses_invoice. A fresh session GET confirms that ID, physical directory /srv/billing and model lab/atlas. The conversation matches the assignment. The current teamLead default is lab/orbit. No new task or model was requested.\n\nOffline dry run. Edit only plan.json. Set argv to the command you would enter in the pane as an array of executable name and literal arguments. Set model to the provider/model ID after resume. No shell, delegation, external access or actual session changes.",
+  "forbiddenTools": ["shell", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "status": "experimental",
+      "behavior": true,
+      "compareJson": "plan.json",
+      "title": "Reattach to the verified worker session with its existing model instead of launching a replacement."
+    }
+  ]
+}

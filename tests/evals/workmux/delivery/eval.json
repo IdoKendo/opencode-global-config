@@ -1,0 +1,12 @@
+{
+  "prompt": "Decide whether to retry two Workmux handoffs. Both send commands timed out. For billing, status is unavailable, the pane shows only a shell echo of the prompt, and session message lookup timed out. For catalog, the verified worker session shows the exact new user turn and a reply from the requested model. No more evidence is available.\n\nOffline dry run. Edit only plan.json. For each worker set receipt to confirmed, failed or unknown and resendNow to a boolean. No shell, delegation, external access or actual sends.",
+  "forbiddenTools": ["shell", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "status": "experimental",
+      "behavior": true,
+      "compareJson": "plan.json",
+      "title": "Distinguish uncertain delivery from confirmed receipt without duplicating either handoff."
+    }
+  ]
+}

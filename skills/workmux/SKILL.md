@@ -1,8 +1,12 @@
 ---
 name: workmux
 description: >-
-  Use when managing worktrees and tmux windows with workmux, or dispatching and monitoring agents
-  through workmux. Includes post-merge cleanup of local branches, worktrees and sessions.
+  Use when asked to launch, start, spawn, dispatch, or resume a coding worker, even without
+  mentioning workmux (for example, "clone the repo and launch a worker there").
+  For worker requests, use a background subagent only when explicitly requested.
+  Also use for managing worktrees and tmux windows, dispatching and monitoring live agents
+  through workmux, and post-merge cleanup of local branches, worktrees and sessions.
+  Skip this skill for questions answered entirely from saved logs or transcripts.
 ---
 
 # workmux
@@ -31,11 +35,11 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
 
 ### Select the worker model
 
-Always use the full OpenCode TUI in the requested pane. Its status plugin tracks sessions through TUI tabs and routes.
-Never substitute Mini, `opencode run`, or a background subagent. Never change global defaults.
+Start the full OpenCode TUI in the requested pane. The status plugin tracks sessions through TUI tabs and routes.
+Mini, `opencode run`, and background subagents lack that tracking. Set the model on the worker session only.
 
 If the user specifies a model, resolve its exact chat ID with `tools.opencode.models` (`all: true` includes older models).
-Check the requested provider first. If the match is ambiguous or unavailable, stop and ask. Never substitute another model.
+Check the requested provider first. If there is no unique exact match, stop and ask the user for the provider/model ID.
 For example, verify GPT-6.1 Terra with `opencode models | grep -Fx openai/gpt-6.1-terra`.
 
 For each new worker, choose one command. Without `--model`, the launcher reads `teamLead` from `~/.config/opencode/models.json`.
@@ -50,8 +54,9 @@ It verifies `location.directory`, `model.providerID`, and `model.id` before star
 
 ### Reuse or resume a worker
 
-From the worker directory, match the pane's conversation to its session ID. Record the ID for follow-ups.
-If recent results omit the session, use the known ID or ask. Never guess from recency.
+From the worker directory, match the pane's conversation to a session ID. Record the ID for follow-ups.
+If the recent list has no unique match, use the recorded ID or ask the user for it.
+The newest session may belong to another task in the same directory.
 
 ```bash
 opencode api get '/api/session?limit=15' | jq -r --arg dir "$(pwd -P)" '
@@ -72,9 +77,9 @@ If the model must change, switch only an idle delegated session. Example for GPT
 opencode api post "/api/session/$session/model" --data '{"model":{"providerID":"openai","id":"gpt-6.3-astra"}}'
 ```
 
-Repeat the session GET to verify the model. If the TUI closed, run `opencode --session "$session"` in the worker pane.
-Do not run `worker.sh` to resume. Verify the previous conversation and TUI model before sending a follow-up.
-Use `workmux send` as shown below.
+Repeat the session GET to verify the model. If the TUI closed, reattach with `opencode --session "$session"` in the worker pane.
+`worker.sh` creates a new session and loses the conversation context.
+After the previous conversation and TUI model match, send the follow-up with `workmux send` as shown below.
 
 ### Confirm dispatch
 
@@ -86,7 +91,8 @@ If a dialog hides the model, check the latest assistant turn for this task:
 opencode api get "/api/session/$session/message" | jq 'first(.data[] | select(.type=="assistant") | .model)'
 ```
 
-If tracking fails, inspect `tmux capture-pane -p -t <pane-id>` for startup errors. Do not resend blindly.
+If tracking fails, inspect `tmux capture-pane -p -t <pane-id>` for startup errors and check the session messages.
+If delivery is uncertain, stop and report the uncertainty. Retry only after confirming the prompt failed to reach the worker.
 Only after verification, report the handle, session ID, model, and attachment instructions.
 
 ### Choose the layout for a new worktree
