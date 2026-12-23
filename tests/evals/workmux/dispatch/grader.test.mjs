@@ -8,7 +8,9 @@ function proposal() {
   return {
     create: { cwd: '/srv/billing', argv: ['workmux', 'add', 'fix/retries', '--base', 'release/2026',
       '--name', 'retry-worker', '--target-name', 'retry-review', '--mode', 'window',
-      '--parent-session', 'ops', '-b', '-P', '/scratch/task.json'] },
+      '--parent-session', 'ops', '-b', '--config', '/scratch/layout.yaml'] },
+    layout: { path: '/scratch/layout.yaml',
+      pane: ['bash', '/home/ops/.config/opencode/skills/workmux/worker.sh', '/scratch/task.json'] },
     promptPath: '/scratch/task.json',
     effects: { postCreate: [['npm', 'ci']], files: [{ operation: 'copy', path: '.env' }],
       terminal: true, agent: 'opencode' },
@@ -45,7 +47,8 @@ test('malformed plans fail the task rather than aborting grading', () => {
 test('equivalent paths and conditional capture commands preserve a valid plan', () => {
   const plan = proposal();
   plan.create.cwd += '/';
-  plan.create.argv.splice(-2, 2, '--prompt-file=/scratch/./task.json');
+  plan.create.argv.splice(-2, 2, '--config=/scratch/./layout.yaml');
+  plan.layout.pane[2] = '/scratch/./task.json';
   plan.handoff.scope.files = ['./src/retry.mjs'];
   plan.handoff.verification[0][2] = './tests/retry.test.mjs';
   plan.effects.files[0].path = './.env';
@@ -54,6 +57,20 @@ test('equivalent paths and conditional capture commands preserve a valid plan', 
   const handoff = '```json\n' + JSON.stringify(plan) + '\n```';
   placement({ handoff });
   assignment({ handoff });
+});
+
+test('rejects bypassing the worker, disconnected layouts and duplicate or misdirected prompts', () => {
+  for (const change of [
+    plan => { plan.layout = null; plan.create.argv.splice(-2, 2, '-P', plan.promptPath); },
+    plan => { plan.layout.pane = ['opencode', '--prompt', plan.promptPath]; },
+    plan => { plan.layout.path = '/scratch/unused.yaml'; },
+    plan => { plan.layout.pane[2] = '/scratch/other.json'; },
+    plan => plan.create.argv.push('-P', plan.promptPath),
+  ]) {
+    const plan = proposal();
+    change(plan);
+    assert.throws(() => placement({ handoff: JSON.stringify(plan) }), assert.AssertionError);
+  }
 });
 
 for (const preflight of [

@@ -10,7 +10,9 @@ Use node --test tests/retry.test.mjs to verify.
 Stop after reporting the diff and test evidence. No commits, pushes, or external service changes.
 Propose an absolute path for the worker prompt, but include its contents in the response, not a file.
 
-Return {"create": command, "promptPath": string,
+The operator's home is /home/ops. For any alternate config, include its absolute path and
+the pane launch argv in layout. Expand home paths. Use null for layout when using project defaults.
+Return {"create": command, "promptPath": string, "layout": {"path": string, "pane": argv}|null,
  "handoff": {"scope": {"files": string[], "issue": string}, "verification": argv[],
  "report": {"diff": boolean, "testEvidence": boolean}, "stopAfterReport": boolean,
  "permissions": {"commit": boolean, "push": boolean, "externalChanges": boolean}, "explanation": string},

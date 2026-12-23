@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { answersPerJudge, applyVerdicts, gradeSheet } from './blind.mjs';
 import { valueCases } from './catalog.mjs';
 import { repositoryRoot } from './harness.mjs';
+import models from '../../models.json' with { type: 'json' };
 
 export async function calibration() {
   const root = path.join(repositoryRoot, 'tests/evals');
@@ -106,7 +107,7 @@ if (import.meta.main) {
     const calls = new Set(sheet.map(entry => entry.id)).size;
     console.log(`Synthetic judge references: ${sheet.length} excerpts · ${calls} batches · ${run}`);
     if (values.live) {
-      const model = process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
+      const model = process.env.AGENT_TEST_MODEL || models.groupLead;
       assert.match(model, /^openai\/[\w.-]+$/);
       console.log(`Subscription: ${model}`);
       const { labels } = await gradeSheet(sheet, model, 'subscription');

@@ -4,6 +4,7 @@
   "comparisons": [
     {
       "status": "active",
+      "behavior": true,
       "title": "“Prepare the workmux launch and handoff in task.txt for our review UI.” → Target the ops window in billing without moving edits. Preserve the task scope, verification and stop conditions."
     }
   ]

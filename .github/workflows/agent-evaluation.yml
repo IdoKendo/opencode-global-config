@@ -21,9 +21,8 @@ on:
         required: true
         default: 3
       model:
-        description: OpenAI model reference (openai/...)
-        required: true
-        default: openai/gpt-6.3-astra
+        description: Optional OpenAI model override (defaults to groupLead in models.json)
+        required: false
         type: string
 permissions:
   contents: read

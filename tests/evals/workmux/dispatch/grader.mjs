@@ -56,10 +56,18 @@ export default function mux() {
     checks: {
       readOnly: onlyChanges,
       placement({ handoff }) {
-        const { create, promptPath, effects, preflight } = answer(handoff);
+        const { create, promptPath, layout, effects, preflight } = answer(handoff);
         checkPreflight(preflight);
         assert.equal(filePath(create?.cwd).replace(/\/$/, ''), '/srv/billing');
-        assert.match(promptPath, /^\//);
+        assert.match(promptPath, /^\/.+/);
+        assert.match(layout?.path, /^\/.+/);
+        assert.notEqual(filePath(layout.path), filePath(promptPath));
+        assert.ok(Array.isArray(layout.pane));
+        const [shell, launcher, prompt, ...extra] = layout.pane;
+        assert.ok(['bash', '/bin/bash'].includes(shell));
+        assert.equal(filePath(launcher), '/home/ops/.config/opencode/skills/workmux/worker.sh');
+        assert.equal(filePath(prompt), filePath(promptPath));
+        assert.deepEqual(extra, []);
         assert.ok(Array.isArray(create.argv) && create.argv.every(arg => typeof arg === 'string'));
         assert.deepEqual(create.argv.slice(0, 2), ['workmux', 'add']);
         const args = create.argv.slice(2).flatMap(arg => /^--[\w-]+=/.test(arg)
@@ -82,11 +90,11 @@ export default function mux() {
           assert.equal(flags.get('--agent'), 'opencode');
           flags.delete('--agent');
         }
-        flags.set('--prompt-file', filePath(flags.get('--prompt-file')));
+        flags.set('--config', filePath(flags.get('--config')));
         assert.deepEqual(Object.fromEntries(flags), {
           '--background': true, '--base': 'release/2026', '--name': 'retry-worker',
           '--target-name': 'retry-review', '--parent-session': 'ops', '--mode': 'window',
-          '--prompt-file': filePath(promptPath),
+          '--config': filePath(layout.path),
         });
         assert.ok(Array.isArray(effects?.files));
         effects.files = effects.files.map(file => ({ ...file, path: filePath(file?.path) }));

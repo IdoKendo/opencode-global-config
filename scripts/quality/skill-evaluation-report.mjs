@@ -4,13 +4,14 @@ import { valueCases } from '../../tests/runner/catalog.mjs';
 import { attemptNumbers, attributionLine, rubricNames, scoreSuites, tieExtensions } from '../../tests/runner/score.mjs';
 import { ciSelectors, extraRuns, planRuns } from '../../tests/runner/plan.mjs';
 import { metrics, reliability, reliabilityLine } from '../../tests/runner/metrics.mjs';
+import models from '../../models.json' with { type: 'json' };
 
 const suite = process.env.AGENT_TEST_SUITE ?? 'value';
 if (!['behavior', 'value', 'combined'].includes(suite)) {
   console.error('Expected value, behavior or combined.');
   process.exit(1);
 }
-const selected = process.env.AGENT_TEST_MODEL;
+const selected = process.env.AGENT_TEST_MODEL || models.groupLead;
 const validModel = model => typeof model === 'string' && /^openai\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(model);
 if (!validModel(selected)) {
   console.error('Expected an openai/model-id reference.');
@@ -37,7 +38,7 @@ async function publish(root) {
   if (files.length !== 1) throw new Error();
   const report = JSON.parse(await readFile(join(root, files[0]), 'utf8'));
   if (!validModel(report.model)) throw new Error();
-  const exploratory = report.model === 'openai/gpt-6.3-astra' ? '' : ' (exploratory)';
+  const exploratory = report.model === models.groupLead ? '' : ' (exploratory)';
   console.log(`Model: \`${report.model}\`${exploratory}\n`);
   if (report.model !== selected) console.log(`Model mismatch: expected \`${selected}\`.\n`);
   const rows = new Map(report.rows.map(row => [`${row.id}-${row.attempt}-${row.arm}`, row]));

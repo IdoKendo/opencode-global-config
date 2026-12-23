@@ -9,7 +9,7 @@ tests of repository tools.
 
 Use a Git checkout, Node.js 26, Python 3.9 or later, Bash and OpenCode 2.5.0.
 Run `npm ci`. The default model
-is `openai/gpt-6.3-astra`. Set `AGENT_TEST_MODEL` to try another OpenAI model.
+is `groupLead` from `models.json`. Set `AGENT_TEST_MODEL` to try another OpenAI model.
 Compare results for each model separately.
 
 ```sh
@@ -43,6 +43,24 @@ the full profile. Preflight prepares each distinct profile once per case.
 The run count covers task executions. Automatic grading adds one call per
 batch of up to six answers per rubric. Use `--manual` to grade prose yourself.
 Only `active` comparisons run by default in value mode.
+
+## Workmux model upgrades
+
+Edit `models.json`. `groupLead` selects personal sessions and the default eval model.
+`teamLead` selects new Workmux workers. `engineer` selects `general` and `explore`.
+Use a `provider/model` ID from `opencode models`.
+Run `npm run models:sync` to update `opencode.json`. Include both files in the change.
+Run `node --test tests/integration/workmux.test.mjs` to check routing offline.
+Check `opencode debug agents` for the resolved subagent models after reloading.
+Existing sessions retain their selected model.
+
+To test a new group lead against the dispatch scenario, run:
+
+```sh
+npm run eval:behavior -- --repeats 1 workmux/dispatch
+```
+
+This spends one model call. Historical baselines stay pinned to the model that produced them.
 
 ## Authentication
 

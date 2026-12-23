@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import Handlebars from 'handlebars';
+import models from '../../models.json' with { type: 'json' };
 import { prepare, runAgent, finish } from './harness.mjs';
 import { catalog, configure, fingerprint, prepareShell } from './profile.mjs';
 import { attemptNumbers, attributionLine, grade, scoreSuites, summarize, tieExtensions, usage } from './score.mjs';
@@ -44,7 +45,7 @@ if (values.replay) {
 const catalogCases = values.negative ? negativeCases : valueCases;
 cases ??= await catalogCases([...positionals, ...ciSelectors(process.env.AGENT_TEST_CASES)], values);
 assert.ok(cases.length, 'No eligible cases');
-const model = saved?.model ?? process.env.AGENT_TEST_MODEL ?? 'openai/gpt-6.3-astra';
+const model = saved?.model ?? (process.env.AGENT_TEST_MODEL || models.groupLead);
 const mode = saved?.mode ?? (values.preflight ? 'preflight' : values.negative ? 'negative'
   : values.combined ? 'combined' : behavior ? 'behavior' : 'paired');
 const attempts = attemptNumbers(saved ? saved.repeats : values.repeats ?? process.env.AGENT_TEST_REPEATS);

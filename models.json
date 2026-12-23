@@ -1,0 +1,5 @@
+{
+    "groupLead": "openai/gpt-6.3-astra",
+    "teamLead": "openai/gpt-6.1-terra",
+    "engineer": "openai/gpt-6.1-terra"
+}

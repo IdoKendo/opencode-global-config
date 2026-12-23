@@ -23,12 +23,14 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
 5. If a target exists, inspect its pane with `workmux capture <handle>` before choosing an action.
    Distinguish a worker from an idle shell. Leave unrelated work alone.
 
-- **Existing worker:** Send the task to that worker with `workmux send <handle> -f <prompt-file>`.
+- **Existing worker:** Verify the model against `teamLead` in `~/.config/opencode/models.json` before sending work.
+  If a previous delegated worker uses another model, switch that idle worker with `/models` and verify again.
+  Leave personal sessions alone. Send the task with `workmux send <handle> -f <prompt-file>`.
 - **Existing shell:** Start interactive OpenCode in that same pane and worktree.
-  Run `opencode --prompt "$(cat /absolute/path/to/task.md)"` at the idle shell prompt.
+  Run `bash ~/.config/opencode/skills/workmux/worker.sh /absolute/path/to/task.md` at the idle shell prompt.
 - **Existing worktree without a target:** Use `workmux open <handle>` to open its managed terminal.
   Inspect the pane and start the worker there if it shows a shell.
-- **New worktree:** Use `workmux add` with the requested base and an absolute prompt path.
+- **New worktree:** Use `workmux add` with the requested base and the worker layout below.
 
 For an agent "in that session," keep the interactive worker visible there. A background subagent
 in the same directory does not satisfy this request. After launch or send, capture the target with
@@ -38,26 +40,27 @@ Report the handle and how to attach after you confirm receipt.
 
 ### Choose the layout for a new worktree
 
-Keep the configured layout unless the request specifies another placement. A `windows:` layout
-requires session mode. For a shell-only layout, use a temporary `--config` for this launch.
-For example, this session layout starts OpenCode and accepts a prompt:
+For delegated work, use the worker launcher in a temporary `--config` for this launch.
+Start from the project config because `--config` replaces it. Preserve hooks, file operations and companion panes.
+Replace the agent command with the launcher.
+Pass the absolute, shell-quoted prompt path directly to the launcher instead of using `-P`.
+For the default shell-only session layout, use:
 
 ```yaml
 mode: session
-agent: opencode
 windows:
   - panes:
-      - command: <agent>
+      - command: bash ~/.config/opencode/skills/workmux/worker.sh /absolute/path/to/task.md
 ```
 
 ```bash
-workmux add <branch> --base <base> -b --config <layout-file> -P <prompt-file>
+workmux add <branch> --base <base> -b --config <layout-file>
 ```
 
-For a requested window in a specific parent session, use a window-compatible layout:
+For a requested window in a specific parent session, move `panes:` to the top level and remove `mode:` and `windows:`.
 
 ```bash
-workmux add <branch> --base <base> -b -P <prompt-file> --mode window --parent-session <session>
+workmux add <branch> --base <base> -b --config <layout-file> --mode window --parent-session <session>
 ```
 
 The working directory selects the repository. Pass the parent session explicitly because background
