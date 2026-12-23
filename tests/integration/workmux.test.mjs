@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -38,7 +38,7 @@ test('sync preserves unrelated settings and rejects invalid upgrades without rep
 });
 
 test('a worker model upgrade routes the prompt only to a matching session', t => {
-  const cwd = mkdtempSync(join(tmpdir(), 'worker routing '));
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'worker routing ')));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const launcher = 'skills/workmux/worker.sh';
   mkdirSync(join(cwd, 'skills/workmux'), { recursive: true });
@@ -47,23 +47,38 @@ test('a worker model upgrade routes the prompt only to a matching session', t =>
   const prompt = 'Review "$HOME".\nReport results.';
   writeFileSync(join(cwd, 'my task'), prompt);
   writeFileSync(join(cwd, 'opencode'), `#!/bin/bash
-if [[ "$1" == api ]]; then
+if [[ "$1" == api && "$2" == get && "$3" == "$CATALOG_PATH" ]]; then
+  echo "$CATALOG"
+elif [[ "$1" == api && "$2" == post && "$3" == /api/session ]]; then
   echo "$5" > request.json
   echo "$RESPONSE"
 else
   printf '%s\\0' "$@"
 fi
 `, { mode: 0o755 });
-  const launch = id => spawnSync('bash', [launcher, 'my task'], {
+  const location = { directory: cwd };
+  const catalog = ['worker-next', 'worker-next-fast'].map(id => ({
+    providerID: 'example', id, enabled: true, type: 'chat',
+  }));
+  const launch = (id, ...args) => spawnSync('bash', [launcher, ...args, 'my task'], {
     cwd, encoding: 'utf8', timeout: 5000,
     env: { PATH: cwd + ':' + process.env.PATH,
-      RESPONSE: JSON.stringify({ data: { id: 'ses_new', model: { providerID: 'example', id } } }) },
+      CATALOG_PATH: `/api/model?location[directory]=${encodeURIComponent(cwd)}`,
+      CATALOG: JSON.stringify({ location, data: catalog }),
+      RESPONSE: JSON.stringify({ data: { id: 'ses_new', location, model: { providerID: 'example', id } } }) },
   });
   const result = launch('worker-next');
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(readFileSync(join(cwd, 'request.json'))).model,
-    { providerID: 'example', id: 'worker-next' });
+  const request = () => JSON.parse(readFileSync(join(cwd, 'request.json')));
+  assert.deepEqual(request(), { location, model: { providerID: 'example', id: 'worker-next' } });
   assert.deepEqual(result.stdout.split('\0'), ['--session', 'ses_new', '--prompt', prompt, '']);
+  const explicit = launch('worker-next-fast', '--model', 'example/worker-next-fast');
+  assert.equal(explicit.status, 0, explicit.stderr);
+  assert.deepEqual(request(), { location, model: { providerID: 'example', id: 'worker-next-fast' } });
+  assert.equal(explicit.stdout, result.stdout);
+  const unavailable = launch('worker-next', '--model', 'example/missing');
+  assert.notEqual(unavailable.status, 0);
+  assert.equal(unavailable.stdout, '');
   const mismatch = launch('worker-next-fast');
   assert.notEqual(mismatch.status, 0);
   assert.equal(mismatch.stdout, '');

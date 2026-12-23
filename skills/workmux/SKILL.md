@@ -23,26 +23,77 @@ remove these environments. For flags beyond the recipes below, use `workmux <com
 5. If a target exists, inspect its pane with `workmux capture <handle>` before choosing an action.
    Distinguish a worker from an idle shell. Leave unrelated work alone.
 
-- **Existing worker:** Verify the model against `teamLead` in `~/.config/opencode/models.json` before sending work.
-  If a previous delegated worker uses another model, switch that idle worker with `/models` and verify again.
-  Leave personal sessions alone. Send the task with `workmux send <handle> -f <prompt-file>`.
-- **Existing shell:** Start interactive OpenCode in that same pane and worktree.
-  Run `bash ~/.config/opencode/skills/workmux/worker.sh /absolute/path/to/task.md` at the idle shell prompt.
+- **Existing worker:** Verify the session and model below before sending work. Leave personal sessions alone.
+- **Existing shell:** Start or resume the worker in that pane and worktree.
 - **Existing worktree without a target:** Use `workmux open <handle>` to open its managed terminal.
   Inspect the pane and start the worker there if it shows a shell.
 - **New worktree:** Use `workmux add` with the requested base and the worker layout below.
 
-For an agent "in that session," keep the interactive worker visible there. A background subagent
-in the same directory does not satisfy this request. After launch or send, capture the target with
-`workmux capture <handle>` or `tmux capture-pane -p -t <pane-id>`. Check for the assigned task in
-the worker UI. A shell echo, saved prompt, or empty input box does not confirm receipt.
-Report the handle and how to attach after you confirm receipt.
+### Select the worker model
+
+Always use the full OpenCode TUI in the requested pane. Its status plugin tracks sessions through TUI tabs and routes.
+Never substitute Mini, `opencode run`, or a background subagent. Never change global defaults.
+
+If the user specifies a model, resolve its exact chat ID with `tools.opencode.models` (`all: true` includes older models).
+Check the requested provider first. If the match is ambiguous or unavailable, stop and ask. Never substitute another model.
+For example, verify GPT-6.1 Terra with `opencode models | grep -Fx openai/gpt-6.1-terra`.
+
+For each new worker, choose one command. Without `--model`, the launcher reads `teamLead` from `~/.config/opencode/models.json`.
+
+```bash
+bash ~/.config/opencode/skills/workmux/worker.sh /absolute/path/to/task.md
+bash ~/.config/opencode/skills/workmux/worker.sh --model openai/gpt-6.1-terra /absolute/path/to/task.md
+```
+
+Only `worker.sh` takes `--model` here. It checks the worktree catalog and creates a separate V2 session with `POST /api/session`.
+It verifies `location.directory`, `model.providerID`, and `model.id` before starting `opencode --session "$session" --prompt "$prompt"`.
+
+### Reuse or resume a worker
+
+From the worker directory, match the pane's conversation to its session ID. Record the ID for follow-ups.
+If recent results omit the session, use the known ID or ask. Never guess from recency.
+
+```bash
+opencode api get '/api/session?limit=15' | jq -r --arg dir "$(pwd -P)" '
+  .data[] | select(.location.directory == $dir) | [.id,.title,.model.providerID,.model.id] | @tsv'
+```
+
+Set `session` to the confirmed ID. Check the session before attaching because `--session` can create a missing session.
+
+```bash
+opencode api get "/api/session/$session" | jq '.data | {id,location,model}'
+```
+
+If the lookup fails or the ID or physical directory differs, stop.
+Without a new model request, keep the resumed session's model. For a new assignment, use the requested model or `teamLead`.
+If the model must change, switch only an idle delegated session. Example for GPT-6.3 Astra:
+
+```bash
+opencode api post "/api/session/$session/model" --data '{"model":{"providerID":"openai","id":"gpt-6.3-astra"}}'
+```
+
+Repeat the session GET to verify the model. If the TUI closed, run `opencode --session "$session"` in the worker pane.
+Do not run `worker.sh` to resume. Verify the previous conversation and TUI model before sending a follow-up.
+Use `workmux send` as shown below.
+
+### Confirm dispatch
+
+After launch or `workmux send`, check `workmux status <handle>` and `workmux capture <handle> -n 100`.
+Match the new user turn and model to the assignment. A shell echo, saved prompt, or empty input cannot confirm receipt.
+If a dialog hides the model, check the latest assistant turn for this task:
+
+```bash
+opencode api get "/api/session/$session/message" | jq 'first(.data[] | select(.type=="assistant") | .model)'
+```
+
+If tracking fails, inspect `tmux capture-pane -p -t <pane-id>` for startup errors. Do not resend blindly.
+Only after verification, report the handle, session ID, model, and attachment instructions.
 
 ### Choose the layout for a new worktree
 
 For delegated work, use the worker launcher in a temporary `--config` for this launch.
 Start from the project config because `--config` replaces it. Preserve hooks, file operations and companion panes.
-Replace the agent command with the launcher.
+Replace the agent command with the selected launcher command above.
 Pass the absolute, shell-quoted prompt path directly to the launcher instead of using `-P`.
 For the default shell-only session layout, use:
 
@@ -89,11 +140,11 @@ use `project:handle` when names are ambiguous.
 workmux list
 workmux status <handle>
 workmux capture <handle> -n 100
-workmux send <handle> -f <followup-file>
+workmux send <handle> -f <followup-file> --wait --timeout 300
 workmux wait <handle> --timeout 300
 ```
 
-Check output when an agent is waiting or appears stuck. Send corrections or missing context.
+If the agent is `waiting`, inspect the dialog before sending input. `send --wait` can return at `waiting` or `done`.
 Use a bounded wait rather than repeated status polling. `wait` defaults to agent status `done`;
 `add --wait` instead waits for the terminal window to close. Neither proves task correctness.
 Inspect the worker's changes and verification evidence before reporting completion.
