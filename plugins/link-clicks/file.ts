@@ -1,9 +1,10 @@
-import { spawn } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
 import { constants } from "node:fs"
 import { open, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { promisify } from "node:util"
 import openExternal, { apps } from "open"
 import type { CliRenderer } from "@opentui/core"
 
@@ -19,6 +20,18 @@ function localPath(target: string, directory: string) {
   return name.startsWith("~/") ? resolve(homedir(), name.slice(2)) : resolve(directory, name)
 }
 
+async function browserApp() {
+  if (process.platform !== "darwin") return apps.browser
+  // open's apps.browser lookup activates Finder. Ask Launch Services directly.
+  const { stdout } = await promisify(execFile)("/usr/bin/osascript", ["-l", "JavaScript", "-e", `
+    ObjC.import("AppKit")
+    $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("https://example.com")).path.js
+  `], { timeout: 5000 })
+  const app = stdout.trim()
+  if (!app) throw new Error("Could not find the default browser.")
+  return app
+}
+
 export async function openExternalFile(href: string, directory: string) {
   const target = href.split(/[?#]/, 1)[0]
   if (!target || target.startsWith("//") || /^(?!file:)[a-z][a-z\d+.-]*:/i.test(target)) return false
@@ -28,7 +41,8 @@ export async function openExternalFile(href: string, directory: string) {
   if (!(await stat(path)).isFile()) throw new Error("The link does not point to a regular file.")
   if (isHtml) {
     const url = pathToFileURL(path).href + href.slice(target.length)
-    await openExternal(url, { app: { name: apps.browser } })
+    if (process.platform === "linux") await openExternal(url)
+    else await openExternal(url, { app: { name: await browserApp() } })
   } else {
     await openExternal(path)
   }
