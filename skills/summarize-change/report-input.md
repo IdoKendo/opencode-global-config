@@ -1,7 +1,6 @@
 # HTML report input
 
-Write `summary.json` beside the collector's `evidence.json`. The three fields below produce a
-brief report in `overview.html`:
+Write `summary.json` beside the collector's `evidence.json`. Start with the takeaway:
 
 ```json
 {
@@ -11,7 +10,7 @@ brief report in `overview.html`:
 }
 ```
 
-For a guided review, add `flows` to the same object. Here is an illustrative value:
+Add `flows` to the same object. Here is an illustrative value:
 
 ```json
 [

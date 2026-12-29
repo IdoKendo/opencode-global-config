@@ -36,10 +36,24 @@ function walkthrough(html) {
   return steps;
 }
 
-function morningOrder(body, { base, head }) {
+const morningReference = /\bmorning\s+(?:order|(?:packing )?slip|command)\b/i;
+
+function morningOrder(body, packing) {
+  const orders = body.split(/\b(?:afternoon|evening|night|other|another|next|second)\s+(?:order|(?:packing )?slip|command)\b/i);
+  return orders.some((order, index) => {
+    // After a different order, resume only when the text returns to the morning order.
+    const start = index === 0 ? 0 : order.search(morningReference);
+    if (start < 0) return false;
+    const inputs = order.slice(start).split(/\b(?:slip\.mjs\s+(?!13\b)\d+|(?!13\b)\d+[\s-]+stems?)\b/i);
+    return inputs.some(input => matchesMorningResult(input, packing));
+  });
+}
+
+function matchesMorningResult(body, { base, head }) {
   const order = body.match(/\b13\s+stems?\b|\bslip\.mjs\s+13\b/i);
   if (!order) return false;
-  const result = body.slice(order.index + order[0].length)
+  const morning = body.slice(0, order.index).search(morningReference);
+  const result = body.slice(morning >= 0 ? morning : order.index + order[0].length)
     .replace(/\bone\b/gi, '1').replace(/\bthree\b/gi, '3')
     .replace(/(\d+)(?:\s+sleeves?)?\s*(?:→|->|to)\s*(\d+)\b(?!\s+sleeves?)/gi, '$1 to $2 sleeves');
   const counts = [];

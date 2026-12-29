@@ -86,8 +86,8 @@ def patch(run_git, *revisions):
     return run_git(*DIFF, "--stat", "--patch", "--no-color", *revisions, "--")
 
 
-def tracked_diff(run_git, base, head):
-    fields = iter(run_git(*DIFF, "--name-status", "-z", base, head, "--").split("\0"))
+def tracked_diff(run_git, *revisions):
+    fields = iter(run_git(*DIFF, "--name-status", "-z", *revisions, "--").split("\0"))
     files = []
     for status in fields:
         if not status:
@@ -98,7 +98,7 @@ def tracked_diff(run_git, base, head):
         if old != path:
             entry["oldPath"] = old
         files.append(entry)
-    return files, patch(run_git, base, head)
+    return files, patch(run_git, *revisions)
 
 
 def local_diff(change, file_url):
@@ -218,7 +218,7 @@ def display_local_bytes(files, diff, warnings):
     return diff
 
 
-def local_evidence(out, endpoints):
+def local_evidence(out, endpoints, staged):
     # Local Git reads need repository context, not unrelated credentials.
     keys = (
         "PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "XDG_CONFIG_HOME", "TMPDIR", "TEMP", "TMP",
@@ -242,6 +242,14 @@ def local_evidence(out, endpoints):
         scope = "Exact changes between the two named commits."
         env["GIT_ATTR_SOURCE"] = head
         files, diff = tracked_diff(run_git, base, head)
+    elif staged:
+        base, head = commit(run_git, "HEAD"), None
+        title = "Staged changes"
+        scope = "HEAD to index only."
+        env["GIT_ATTR_SOURCE"] = base
+        files, diff = tracked_diff(run_git, "--cached", "--ita-invisible-in-index", base)
+        for file in files:
+            file["layer"] = "staged"
     else:
         if root is None:
             raise ValueError("--worktree requires a Git working tree.")
@@ -302,13 +310,14 @@ def main():
     mode.add_argument("--range", dest="ranges", action="append", nargs=2, metavar=("BASE", "HEAD"),
                       help="Compare two local commits")
     mode.add_argument("--worktree", action="store_true", help="Collect staged, unstaged, and untracked changes")
+    mode.add_argument("--staged", action="store_true", help="Compare HEAD to the index only")
     args = parser.parse_args()
-    if args.ranges or args.worktree:
+    if args.ranges or args.worktree or args.staged:
         if args.ref is not None:
             parser.error("A local comparison cannot also specify a hosted change.")
         if args.ranges and len(args.ranges) != 1:
             parser.error("Specify --range once with one BASE and one HEAD.")
-        evidence = local_evidence(args.out.resolve(), args.ranges[0] if args.ranges else None)
+        evidence = local_evidence(args.out.resolve(), args.ranges[0] if args.ranges else None, args.staged)
     else:
         evidence = hosted_evidence(args.ref, args.provider)
     write_evidence(args.out, evidence)

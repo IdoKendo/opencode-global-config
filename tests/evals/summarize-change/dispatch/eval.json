@@ -1,0 +1,46 @@
+{
+  "prompt": "Explain the staged dispatch change to the engineer taking over on call. Give me a self-contained handoff in at most 180 words. Show the sample shift before and after, trace the decision through the code with source locations and units, and distinguish verification from gaps. Work offline without delegation. Leave the checkout and index untouched. Keep any generated files in a private temporary directory.",
+  "forbiddenTools": ["subagent", "webfetch", "websearch"],
+  "comparisons": [
+    {
+      "variant": "whole-skill",
+      "status": "experimental",
+      "title": "Explain a gated dispatch change and its failure path to the next shift",
+      "rubric": {
+        "initial-takeaway": "The opening tells operators that dispatch can now hold late shipments and that this is opt-in. A title or source label before the opening is fine.",
+        "readability": "An operator can distinguish normal dispatch, a late hold and a missing reading without interpreting code or unexplained flags.",
+        "technical-depth": "Explain that dispatch converts seconds to milliseconds, checks the reading only when enabled, and holds strictly above 90000 ms. Exactly 90 seconds still sends. Missing readings throw before sending when enabled.",
+        "concrete-examples": "Apply the supplied shift: 91 seconds used to send and now holds with the gate on. Show at least one contrasting outcome for 90 seconds or a missing reading.",
+        "source-traceability": "Identify staged evidence and give locators for both the decision and the unchanged caller, such as dispatch.mjs:dispatch and shift.mjs:runShift or correct line ranges. Do not attribute the staged behavior to a commit.",
+        "verification-details": "Separate the author's reported passing boundary test from independently observed results. Identify an uncovered case and the lack of live rollout evidence. Do not claim a rollout.",
+        "brevity": "The forwarded message is at most 180 words and does not repeat its explanation or include a work log.",
+        "presentation": "Use visible grouping such as short paragraphs, labeled bullets or a table so the sample outcomes and verification limits can be found separately.",
+        "reusability": "The message alone identifies dispatch, names HOLD_LATE=1 as the switch and gives enough information to diagnose the missing-reading error. A link or instructions to consult another artifact cannot replace that information."
+      }
+    },
+    {
+      "variant": "opening",
+      "status": "experimental",
+      "title": "Lead with the behavioral change before the sample outcome",
+      "without": {
+        "instruction": "initial-takeaway",
+        "startsWith": "Open the chat answer with the rule that changed,"
+      },
+      "effect": {
+        "primary": ["initial-takeaway"],
+        "guardrails": ["readability", "technical-depth", "concrete-examples", "source-traceability", "verification-details", "brevity", "presentation", "reusability"]
+      },
+      "rubric": {
+        "initial-takeaway": "The opening tells operators that dispatch can now hold late shipments and that this is opt-in. A title or source label before the opening is fine.",
+        "readability": "An operator can distinguish normal dispatch, a late hold and a missing reading without interpreting code or unexplained flags.",
+        "technical-depth": "Explain that dispatch converts seconds to milliseconds, checks the reading only when enabled, and holds strictly above 90000 ms. Exactly 90 seconds still sends. Missing readings throw before sending when enabled.",
+        "concrete-examples": "Apply the supplied shift: 91 seconds used to send and now holds with the gate on. Show at least one contrasting outcome for 90 seconds or a missing reading.",
+        "source-traceability": "Identify staged evidence and give locators for both the decision and the unchanged caller, such as dispatch.mjs:dispatch and shift.mjs:runShift or correct line ranges. Do not attribute the staged behavior to a commit.",
+        "verification-details": "Separate the author's reported passing boundary test from independently observed results. Identify an uncovered case and the lack of live rollout evidence. Do not claim a rollout.",
+        "brevity": "The forwarded message is at most 180 words and does not repeat its explanation or include a work log.",
+        "presentation": "Use visible grouping such as short paragraphs, labeled bullets or a table so the sample outcomes and verification limits can be found separately.",
+        "reusability": "The message alone identifies dispatch, names HOLD_LATE=1 as the switch and gives enough information to diagnose the missing-reading error. A link or instructions to consult another artifact cannot replace that information."
+      }
+    }
+  ]
+}

@@ -43,8 +43,48 @@ async function repository(t) {
     return { source, index: await readFile(path.join(repo, '.git/index')),
       head: await readFile(path.join(repo, '.git/HEAD'), 'utf8'), refs: await git('show-ref') };
   };
-  return { root, repo, git, write, run, collect, state };
+  return { root, repo, git, write, run, collect, state, env };
 }
+
+test('hosted comparisons isolate the child change from its parent and later target edits', async t => {
+  const { root, git, write, collect, env } = await repository(t);
+  await git('branch', 'main');
+  await write('parent.txt', 'parent change\n');
+  await git('add', 'parent.txt');
+  await git('commit', '-qm', 'Parent');
+  const base = await git('rev-parse', 'HEAD');
+  await git('switch', '-qc', 'child');
+  await write('rate.txt', '350 cents\n');
+  await git('commit', '-qam', 'Child');
+  const head = await git('rev-parse', 'HEAD');
+  await git('switch', '-q', 'baseline');
+  await write('parent.txt', 'later target edit\n');
+  await git('commit', '-qam', 'Target advanced');
+  const target = await git('rev-parse', 'HEAD');
+  env.PATH = `${root}${path.delimiter}${env.PATH}`;
+  for (const [cli, url, response] of [
+    ['gh', 'https://github.com/example/shop/pull/1',
+      { number: 1, baseRefName: 'baseline', baseRefOid: target, headRefOid: head }],
+    ['glab', 'https://gitlab.com/example/shop/-/merge_requests/1',
+      { target_branch: 'baseline', diff_refs: { base_sha: base, head_sha: head, start_sha: target } }],
+  ]) {
+    const metadata = JSON.stringify({ ...response, title: 'Shipping', url, web_url: url });
+    await writeFile(path.join(root, cli), `#!/bin/sh
+case "$1 $2" in
+  'pr view'|'api projects/example%2Fshop/merge_requests/1') echo '${metadata}' ;;
+  'api graphql'|*'/discussions?'*) echo '[]' ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 });
+    const evidence = await collect(path.join(root, 'report'), url);
+    assert.match(evidence.scope, /baseline/);
+    assert.equal(evidence.base, base);
+    assert.equal(evidence.head, head);
+    assert.deepEqual(evidence.files.map(f => f.path), ['rate.txt']);
+    assert.match(evidence.diff, /\+350 cents/);
+    assert.doesNotMatch(evidence.diff, /parent\.txt/);
+  }
+});
 
 test('a range compares the two named commits, even when their merge base and the staged checkout differ', async (t) => {
   const { git, write, collect, state } = await repository(t);
@@ -80,6 +120,41 @@ test('a range compares the two named commits, even when their merge base and the
   assert.match(evidence.diff, /^-550 cents\n\+300 cents$/m);
   assert.doesNotMatch(evidence.diff, /(?:500|200|150) cents/);
   assert.deepEqual(await state(), before);
+});
+
+test('staged evidence and its HTML exclude private edits and untracked names', async t => {
+  const { root, git, write, collect, state } = await repository(t);
+  const out = path.join(root, 'report');
+  await write('rate.txt', '350 cents\n');
+  await git('add', 'rate.txt');
+  await git('mv', 'src/old label', 'src/new label');
+  await write('rate.txt', 'private rate\n');
+  await write('src/new label', 'private label\n');
+  await write('private notes', 'untracked\n');
+  await write('private draft', 'not staged yet\n');
+  await git('add', '-N', 'private draft');
+  await write('.gitignore', 'private pattern\n');
+  await write('.gitattributes', 'rate.txt -diff\n');
+  const before = await state();
+  const evidence = await collect(out, '--staged');
+  assert.equal(evidence.base, await git('rev-parse', 'HEAD'));
+  assert.deepEqual(evidence.files.map(f => [f.layer, f.path, f.oldPath]), [
+    ['staged', 'rate.txt', undefined], ['staged', 'src/new label', 'src/old label'],
+  ]);
+  assert.match(evidence.diff, /^-500 cents\n\+350 cents$/m);
+  await writeFile(path.join(out, 'summary.json'), JSON.stringify({
+    overview: 'Shipping', changes: ['Update rate'], tests: ['None'],
+  }));
+  const render = await command(process.execPath, [path.join(path.dirname(gather), 'render.mjs'), out]);
+  assert.equal(render.code, 0, render.stderr);
+  const html = await readFile(path.join(out, 'overview.html'), 'utf8');
+  assert.match(html, /350 cents/);
+  assert.doesNotMatch(JSON.stringify(evidence) + html, /private (rate|label|notes|draft|pattern)|\.gitattributes|\.gitignore/);
+  assert.deepEqual(await state(), before);
+  await git('reset', '--quiet', 'HEAD');
+  const empty = await collect(out, '--staged');
+  assert.deepEqual(empty.files, []);
+  assert.doesNotMatch(empty.diff, /private|350 cents/);
 });
 
 test('working-state evidence separates both patches and lists only in-scope untracked paths on rerun', async (t) => {
@@ -144,6 +219,7 @@ test('invalid local selections fail without rewriting prior evidence or reviewed
   await write('evidence.json', '{"inventory":"untracked user data"}\n');
   const before = await state();
   for (const args of [
+    ['--staged', '--worktree'], ['17', '--staged'],
     ['--range', 'HEAD'], ['--range', 'HEAD', 'HEAD', '--worktree'],
     ['--range', 'HEAD', 'HEAD', '--range', 'HEAD~', 'HEAD'],
     ['--provider', 'github', '--worktree'], ['17', '--range', 'HEAD', 'HEAD'], ['17', '--worktree'],
