@@ -268,7 +268,7 @@ function extractClaudeEntries(payload: unknown): QuotaEntry[] {
             unit: "%",
             progress: remaining,
             window,
-            reset: Number.isFinite(resetAt) ? Math.max(0, Math.ceil((resetAt - Date.now()) / 1000)) : undefined,
+            ...(Number.isFinite(resetAt) ? { reset: Math.max(0, Math.ceil((resetAt - Date.now()) / 1000)) } : {}),
         })
     }
     const extra = isObject(payload.extra_usage) ? payload.extra_usage : null
