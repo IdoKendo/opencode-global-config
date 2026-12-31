@@ -35,8 +35,10 @@ Review only. Edits, staging, commits, and publication of findings each need user
 Find missing, incorrect, or unrequested behavior. Cite the requirement and code location.
 Distinguish confirmed mismatches from questions that need a product decision.
 
-If sources conflict, cite both and leave the decision unresolved. Distinguish missing
-implementation from missing evidence. Say what would resolve each gap.
+If sources conflict, cite each rule and check for explicit precedence. If precedence is unclear,
+ask which rule governs and make any proposed fix conditional on the answer. Report violations
+of shared requirements separately. For behavior controlled elsewhere, name the evidence needed
+to verify it before calling it missing.
 
 When a decision moves or an interface is added or widened, follow the affected operation
 into the unchanged code it reaches. Identify who obtains each deciding value, who forwards it,

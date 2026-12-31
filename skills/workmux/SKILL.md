@@ -6,7 +6,8 @@ description: >-
   For worker requests, use a background subagent only when explicitly requested.
   Also use for managing worktrees and tmux windows, dispatching and monitoring live agents
   through workmux, and post-merge cleanup of local branches, worktrees and sessions.
-  Skip this skill for questions answered entirely from saved logs or transcripts.
+  Use for Workmux handoff decisions, including verifying receipt and deciding whether to retry
+  a timed-out send, even in offline dry runs. Skip simple historical lookups in saved logs or transcripts.
 ---
 
 # workmux
