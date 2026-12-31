@@ -4,17 +4,16 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { promisify } from "node:util"
 import { Plugin } from "@opencode/plugin"
-import { connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaProviderID } from "./rpc.js"
+import { cachePath, claudeCachePath, loadCache, withCacheLock, type QuotaCache } from "./cache.js"
+import { CLAUDE_POLL_MS, OPENAI_POLL_MS, connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaProviderID } from "./rpc.js"
 
 type ServerContext = Parameters<Parameters<typeof Plugin.define>[0]["setup"]>[0]
 
 const DEFAULT_BASE_URL = "https://chatgpt.com/backend-api"
 const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 const CLAUDE_KEYCHAIN_SERVICE = "Claude Code-credentials"
-// The Claude usage endpoint is rate limited (it answers 429 with Retry-After), and the TUI asks for
-// usage after every prompt, so reuse a recent result instead of calling it each time.
-const CLAUDE_MIN_INTERVAL_MS = 3 * 60 * 1000
-const CLAUDE_DEFAULT_BACKOFF_MS = 5 * 60 * 1000
+const INITIAL_BACKOFF_MS = 5 * 60_000
+const MAX_BACKOFF_MS = 30 * 60_000
 const execFileAsync = promisify(execFile)
 
 class QuotaHttpError extends Error {
@@ -23,8 +22,10 @@ class QuotaHttpError extends Error {
     }
 }
 
-let claudeCache: { entries: QuotaEntry[]; fetchedAt: number } | undefined
-let claudeBlockedUntil = 0
+const pendingReads = new Map<string, Promise<QuotaProvider>>()
+const claude = { id: "claude", name: "Claude" } as const
+const openai = { id: "openai", name: "OpenAI" } as const
+type Provider = Pick<QuotaProvider, "id" | "name">
 
 export default Plugin.define({
     id: "local.quota-usage-server",
@@ -32,19 +33,19 @@ export default Plugin.define({
         const { data: integrations } = await ctx.integration.list()
         if (connectedQuotaProviders(integrations).length === 0) return
 
-        const readers: Record<QuotaProviderID, (signal: AbortSignal) => Promise<QuotaProvider | null>> = {
-            openai: (signal) => readOpenAI(ctx, signal),
-            claude: readClaude,
-        }
-
         await ctx.rpc.register(QuotaUsageRpc, {
-            async read(_input, call) {
+            async read(input, call) {
                 try {
                     // Re-list so connecting or disconnecting a provider is picked up without a restart.
                     const { data: current } = await ctx.integration.list()
+                    const refreshOpenAI = isObject(input) && input.refreshOpenAI === true
+                    const readers: Record<QuotaProviderID, () => Promise<QuotaProvider | null>> = {
+                        openai: () => readOpenAI(ctx, call.signal, refreshOpenAI),
+                        claude: () => readClaude(call.signal),
+                    }
                     // Each reader reports its own failure, so one provider's outage never hides the other's usage.
                     const providers = (await Promise.all(
-                        connectedQuotaProviders(current).map((id) => readers[id](call.signal))
+                        connectedQuotaProviders(current).map((id) => readers[id]())
                     )).filter((provider): provider is QuotaProvider => provider !== null)
                     return { connected: providers.length > 0, providers }
                 } catch {
@@ -55,8 +56,7 @@ export default Plugin.define({
     },
 })
 
-async function readOpenAI(ctx: ServerContext, signal: AbortSignal): Promise<QuotaProvider | null> {
-    const provider = { id: "openai", name: "OpenAI" } as const
+async function readOpenAI(ctx: ServerContext, signal: AbortSignal, refresh = false): Promise<QuotaProvider | null> {
     try {
         for (const integrationID of ["openai", "codex"]) {
             const connection = await ctx.integration.connection.active(integrationID)
@@ -74,78 +74,134 @@ async function readOpenAI(ctx: ServerContext, signal: AbortSignal): Promise<Quot
                 Accept: "application/json",
                 ...(accountID ? { "ChatGPT-Account-Id": accountID } : {}),
             }
-            const [payload, resetCredits] = await Promise.all([
-                fetchJson(trimmed.includes("/backend-api") ? `${trimmed}/wham/usage` : `${trimmed}/api/codex/usage`, headers, signal),
-                fetchJson(`${normalized}/wham/rate-limit-reset-credits`, {
-                    ...headers,
-                    "OpenAI-Beta": "codex-1",
-                    originator: "Codex Desktop",
-                }, signal).catch(() => null),
+            const credentialID = connection.type === "credential" ? connection.id : undefined
+            const identity = accountID || credentialID ? [accountID, credentialID] : credential.access
+            const usageUrl = trimmed.includes("/backend-api") ? `${trimmed}/wham/usage` : `${trimmed}/api/codex/usage`
+            const creditsUrl = `${normalized}/wham/rate-limit-reset-credits`
+            const read = async (url: string, load: () => Promise<QuotaEntry[]>) =>
+                readQuota(openai, await cachePath("openai", JSON.stringify([url, identity])), signal, load, refresh)
+            const [usage, credits] = await Promise.all([
+                read(usageUrl, async () => extractQuotaEntries(await fetchJson(usageUrl, headers))),
+                read(creditsUrl, async () => {
+                    const entry = extractResetCreditEntry(await fetchJson(creditsUrl, {
+                        ...headers,
+                        "OpenAI-Beta": "codex-1",
+                        originator: "Codex Desktop",
+                    }))
+                    return entry ? [entry] : []
+                }),
             ])
-            const entries = extractQuotaEntries(payload)
-            const resetEntry = extractResetCreditEntry(resetCredits)
-            if (resetEntry) {
-                const extraUsageIndex = entries.findIndex((entry) => entry.id === "extra-usage")
-                if (extraUsageIndex < 0) entries.push(resetEntry)
-                else entries.splice(extraUsageIndex, 0, resetEntry)
-            }
-            if (entries.length === 0) return { ...provider, entries, error: "Quota payload did not include rate limits" }
-            return { ...provider, entries }
+            const entries = [...usage.entries]
+            const extra = entries.findIndex(entry => entry.id === "extra-usage")
+            entries.splice(extra < 0 ? entries.length : extra, 0, ...credits.entries)
+            const error = usage.error ?? (credits.error && credits.entries.length ? `Reset credits: ${credits.error}` : undefined)
+            return error ? { ...openai, entries, error } : { ...openai, entries }
         }
         return null
     } catch {
         // Never forward credential resolution errors or authenticated response bodies.
-        return { ...provider, entries: [], error: "Unable to load OpenAI quota usage" }
+        return { ...openai, entries: [], error: "Unable to load OpenAI quota usage" }
     }
 }
 
-async function readClaude(signal: AbortSignal): Promise<QuotaProvider | null> {
-    const provider = { id: "claude", name: "Claude" } as const
+async function readClaude(signal: AbortSignal): Promise<QuotaProvider> {
     try {
         // The Claude Agent integration stores no token in opencode; it reuses Claude Code's login.
         // Read it without refreshing, so the refresh token Claude Code relies on is never rotated here.
         const oauth = await readClaudeOAuth()
-        if (!oauth) return { ...provider, entries: [], error: "Claude Code login not found; run `claude` and sign in" }
+        if (!oauth) return { ...claude, entries: [], error: "Claude Code login not found; run `claude` and sign in" }
         if (oauth.expiresAt !== undefined && oauth.expiresAt <= Date.now()) {
-            return { ...provider, entries: [], error: "Claude Code login expired; run `claude` to refresh it" }
+            return { ...claude, entries: [], error: "Claude Code login expired; run `claude` to refresh it" }
         }
-        const now = Date.now()
-        if (claudeCache && now - claudeCache.fetchedAt < CLAUDE_MIN_INTERVAL_MS) {
-            return { ...provider, entries: elapseResets(claudeCache.entries, now - claudeCache.fetchedAt) }
-        }
-        if (now < claudeBlockedUntil) return claudeRateLimited(provider, now)
-        let payload: unknown
-        try {
-            payload = await fetchJson(CLAUDE_USAGE_URL, {
+        return await readQuota(claude, await claudeCachePath(oauth.accessToken), signal, async () =>
+            extractClaudeEntries(await fetchJson(CLAUDE_USAGE_URL, {
                 Authorization: `Bearer ${oauth.accessToken}`,
                 Accept: "application/json",
                 "anthropic-beta": "oauth-2025-04-20",
-            }, signal)
-        } catch (error) {
-            if (!(error instanceof QuotaHttpError) || error.status !== 429) throw error
-            claudeBlockedUntil = Date.now() + (error.retryAfterMs ?? CLAUDE_DEFAULT_BACKOFF_MS)
-            return claudeRateLimited(provider, Date.now())
-        }
-        const entries = extractClaudeEntries(payload)
-        if (entries.length === 0) return { ...provider, entries, error: "Usage payload did not include rate limits" }
-        claudeCache = { entries, fetchedAt: Date.now() }
-        return { ...provider, entries }
+            })))
     } catch {
         // Never forward credential contents or authenticated response bodies.
-        return { ...provider, entries: [], error: "Unable to load Claude quota usage" }
+        return { ...claude, entries: [], error: "Unable to load Claude quota usage" }
     }
 }
 
-/** Serve the last good result while rate limited; only report an error when there is nothing to show. */
-function claudeRateLimited(provider: Pick<QuotaProvider, "id" | "name">, now: number): QuotaProvider {
-    if (claudeCache) return { ...provider, entries: elapseResets(claudeCache.entries, now - claudeCache.fetchedAt) }
-    const minutes = Math.max(1, Math.ceil((claudeBlockedUntil - now) / 60_000))
-    return { ...provider, entries: [], error: `Claude usage is rate limited; retrying in ${minutes}m` }
+async function readQuota(provider: Provider, path: string, signal: AbortSignal, load: () => Promise<QuotaEntry[]>, refresh = false) {
+    signal.throwIfAborted()
+    const pending = pendingReads.get(path)
+    if (pending) {
+        if (!refresh) return pending
+        // A redemption can complete while the pre-redemption request is still running.
+        await pending
+        const newer = pendingReads.get(path)
+        if (newer) return newer
+    }
+    const read = refreshQuota(provider, path, load, refresh).finally(() => pendingReads.delete(path))
+    pendingReads.set(path, read)
+    return read
+}
+
+function failure(provider: Provider, cache: QuotaCache | undefined, error: string): QuotaProvider {
+    const entries = cache ? elapseResets(cache.entries, Date.now() - cache.fetchedAt) : []
+    return { ...provider, entries, error }
+}
+
+function cachedQuota(provider: Provider, cache: QuotaCache | undefined, refresh: boolean): QuotaProvider | undefined {
+    if (!cache) return
+    const now = Date.now()
+    if (cache.blockedUntil > now) {
+        return failure(provider, cache, `Rate limited; retry in ${Math.ceil((cache.blockedUntil - now) / 60_000)}m`)
+    }
+    const age = now - cache.fetchedAt
+    // A small backward clock adjustment must not trigger a second usage request.
+    const interval = provider.id === "openai" ? OPENAI_POLL_MS : CLAUDE_POLL_MS
+    if (!refresh && cache.entries.length && age >= -5_000 && age < interval) {
+        return { ...provider, entries: elapseResets(cache.entries, Math.max(0, age)) }
+    }
+}
+
+async function refreshQuota(provider: Provider, path: string, load: () => Promise<QuotaEntry[]>, refresh: boolean): Promise<QuotaProvider> {
+    let cache: QuotaCache | undefined
+    try {
+        cache = await loadCache(path)
+        const hit = cachedQuota(provider, cache, refresh)
+        if (hit) return hit
+        return await withCacheLock(path, async save => {
+            cache = await loadCache(path)
+            const shared = cachedQuota(provider, cache, refresh)
+            if (shared) return shared
+            let entries: QuotaEntry[]
+            try {
+                entries = await load()
+            } catch (error) {
+                if (!(error instanceof QuotaHttpError) || error.status !== 429) throw error
+                const delay = cache?.backoffMs || INITIAL_BACKOFF_MS
+                cache = {
+                    entries: cache?.entries ?? [], fetchedAt: cache?.fetchedAt ?? 0,
+                    blockedUntil: Date.now() + Math.max(delay, error.retryAfterMs ?? 0),
+                    backoffMs: Math.min(MAX_BACKOFF_MS, delay * 2),
+                }
+                await save(cache)
+                return cachedQuota(provider, cache, refresh) ?? failure(provider, cache, "Rate limited")
+            }
+            if (!entries.length) return failure(provider, cache, "Usage payload did not include rate limits")
+            await save({ entries, fetchedAt: Date.now(), blockedUntil: 0, backoffMs: INITIAL_BACKOFF_MS })
+            return { ...provider, entries }
+        })
+    } catch {
+        return failure(provider, cache, `Unable to load ${provider.name} quota usage`)
+    }
 }
 
 function elapseResets(entries: QuotaEntry[], elapsedMs: number): QuotaEntry[] {
-    const elapsed = Math.floor(elapsedMs / 1000)
-    return entries.map((entry) => entry.reset === undefined ? entry : { ...entry, reset: Math.max(0, entry.reset - elapsed) })
+    const elapsed = Math.max(0, Math.floor(elapsedMs / 1000))
+    return entries.map(entry => {
+        if (entry.expiries) {
+            const expiries = entry.expiries.filter(seconds => seconds > elapsed).map(seconds => seconds - elapsed)
+            const expired = entry.expiries.length - expiries.length
+            return { ...entry, expiries, remaining: Math.max(0, entry.remaining - expired) }
+        }
+        return entry.reset === undefined ? entry : { ...entry, reset: Math.max(0, entry.reset - elapsed) }
+    })
 }
 
 async function readClaudeOAuth(): Promise<{ accessToken: string; expiresAt?: number } | null> {
@@ -175,11 +231,11 @@ async function readClaudeOAuth(): Promise<{ accessToken: string; expiresAt?: num
     return null
 }
 
-async function fetchJson(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<unknown> {
+async function fetchJson(url: string, headers: Record<string, string>): Promise<unknown> {
     const response = await fetch(url, {
         headers,
         redirect: "error",
-        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+        signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) {
         const retryAfter = Number.parseInt(response.headers.get("retry-after") ?? "", 10)

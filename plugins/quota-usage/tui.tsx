@@ -2,10 +2,9 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { createTextAttributes, MouseButton, type TextRenderable } from "@opentui/core"
 import { createSignal, onCleanup, Show } from "solid-js"
-import { connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaResult } from "./rpc.js"
+import { CLAUDE_POLL_MS, OPENAI_POLL_MS, connectedQuotaProviders, QuotaUsageRpc, type QuotaEntry, type QuotaProvider, type QuotaResult } from "./rpc.js"
 
 const BOLD = createTextAttributes({ bold: true })
-const POLL_INTERVAL_MS = 3 * 60 * 1000
 const TOKYO_NIGHT = { blue: "#7aa2f7", purple: "#bb9af7", orange: "#ff9e64" } as const
 
 function createCountdown(durationSeconds: number, updated: number) {
@@ -52,30 +51,20 @@ export default Plugin.define({
         let request: AbortController | undefined
         let pollTimer: ReturnType<typeof setTimeout> | undefined
 
-        const refresh = async () => {
+        const refresh = async (refreshOpenAI = false) => {
             clearTimeout(pollTimer)
-            pollTimer = setTimeout(refresh, POLL_INTERVAL_MS)
             request?.abort()
             const controller = new AbortController()
             request = controller
             setState((current) => ({ status: "loading", updated: current.updated, data: current.data }))
             try {
-                const result = await quota.read({}, {
+                const result = await quota.read(refreshOpenAI ? { refreshOpenAI } : {}, {
                     location: api.location ?? api.data.location.default(),
                     signal: controller.signal,
                 }) as QuotaResult
                 if (controller.signal.aborted) return
                 setVisible(result.connected)
-                // Keep a provider's last numbers on screen while it reports an error. Countdowns tick
-                // from `updated`, so shift the kept resets to the new timestamp.
-                const { data: previous = [], updated: previousUpdated } = state()
-                const updated = Date.now()
-                const elapsed = previousUpdated === undefined ? 0 : Math.floor((updated - previousUpdated) / 1000)
-                const providers = result.providers.map((provider) => provider.error && provider.entries.length === 0
-                    ? { ...provider, entries: (previous.find((cached) => cached.id === provider.id)?.entries ?? []).map((entry) =>
-                        entry.reset === undefined ? entry : { ...entry, reset: Math.max(0, entry.reset - elapsed) }) }
-                    : provider)
-                setState({ status: "ok", data: providers, updated })
+                setState({ status: "ok", data: result.providers, updated: Date.now() })
             } catch {
                 if (controller.signal.aborted) return
                 setVisible(true)
@@ -85,6 +74,11 @@ export default Plugin.define({
                     updated: current.updated ?? Date.now(),
                     message: "Unable to load quota usage; check the quota server plugin and provider connections",
                 }))
+            } finally {
+                if (!controller.signal.aborted) {
+                    const hasClaude = state().data?.some(provider => provider.id === "claude")
+                    pollTimer = setTimeout(refresh, hasClaude ? CLAUDE_POLL_MS : OPENAI_POLL_MS)
+                }
             }
         }
 
@@ -113,7 +107,7 @@ export default Plugin.define({
             mode: "global",
             commands: [
                 { id: "quota-usage.open", title: "Show quota remaining", enabled: visible, bind: "<leader>p", palette: true, run: openQuota },
-                { id: "quota-usage.refresh", run: refresh },
+                { id: "quota-usage.refresh", run: () => refresh(true) },
             ],
             bindings: ["quota-usage.open"],
         }))
@@ -165,7 +159,7 @@ function quotaSummary(state: UsageState) {
         const labelled = providers.length > 1
         const width = labelled ? 5 : 8
         const limits = providers.map(({ provider, windows }, providerIndex) => (
-            <span>{providerIndex ? " │ " : ""}{labelled ? `${provider.name} ` : ""}{windows.map((entry, index) => {
+                <span>{providerIndex ? " │ " : ""}{labelled ? `${provider.name} ` : ""}{provider.error ? "(stale) " : ""}{windows.map((entry, index) => {
                 const filled = Math.round(Math.max(0, Math.min(100, entry.remaining)) * width / 100)
                 const color = entry.remaining > 80 ? TOKYO_NIGHT.blue : entry.remaining < 30 ? TOKYO_NIGHT.orange : TOKYO_NIGHT.purple
                 return <span>{index ? " · " : ""}{Math.round(entry.remaining)}% <span style={{ fg: color }}>{"█".repeat(filled)}{"░".repeat(width - filled)}</span></span>
@@ -209,7 +203,7 @@ function QuotaUsagePanel(props: { api: Plugin.Context; state: () => UsageState; 
             {providers().map((provider, providerIndex) => (
                 <box flexDirection="column" marginTop={providers().length > 1 && providerIndex > 0 ? 1 : 0}>
                     {providers().length > 1 ? <text fg={theme.text.base} attributes={BOLD}>{provider.name}</text> : null}
-                    {provider.error ? <text fg={theme.text.feedback.error.base}>{truncate(provider.error)}</text> : null}
+                    {provider.error ? <text fg={theme.text.feedback.error.base}>{truncate(provider.entries.length ? `Stale: ${provider.error}` : provider.error)}</text> : null}
                     {provider.entries.map((entry) => (
                         <box flexDirection="column">
                             <text fg={theme.text.muted}>{entry.name}: <span style={{ fg: extraUsageColor(entry) ?? theme.text.muted }}>{formatQuotaValue(entry)}</span></text>

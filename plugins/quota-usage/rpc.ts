@@ -1,5 +1,8 @@
 import { Rpc } from "@opencode/plugin/rpc"
 
+export const CLAUDE_POLL_MS = 5 * 60_000
+export const OPENAI_POLL_MS = 3 * 60_000
+
 export type QuotaEntry = {
     id: string
     name: string
@@ -71,7 +74,7 @@ export const QuotaUsageRpc = Rpc.define({
     id: "local.quota-usage",
     methods: {
         read: {
-            input: { type: "object", additionalProperties: false },
+            input: { type: "object", properties: { refreshOpenAI: { type: "boolean" } }, additionalProperties: false },
             output: {
                 type: "object",
                 properties: {
