@@ -110,10 +110,12 @@ async function readClaude(signal: AbortSignal): Promise<QuotaProvider> {
         // Read it without refreshing, so the refresh token Claude Code relies on is never rotated here.
         const oauth = await readClaudeOAuth()
         if (!oauth) return { ...claude, entries: [], error: "Claude Code login not found; run `claude` and sign in" }
+        const path = await claudeCachePath(oauth.accessToken)
         if (oauth.expiresAt !== undefined && oauth.expiresAt <= Date.now()) {
-            return { ...claude, entries: [], error: "Claude Code login expired; run `claude` to refresh it" }
+            // Keep the last reading visible until Claude Code refreshes its own token.
+            return failure(claude, await loadCache(path).catch(() => undefined), "Claude Code login expired; send a Claude message or run `claude`")
         }
-        return await readQuota(claude, await claudeCachePath(oauth.accessToken), signal, async () =>
+        return await readQuota(claude, path, signal, async () =>
             extractClaudeEntries(await fetchJson(CLAUDE_USAGE_URL, {
                 Authorization: `Bearer ${oauth.accessToken}`,
                 Accept: "application/json",

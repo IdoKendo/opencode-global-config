@@ -24,7 +24,7 @@ async function client(state, fetch) {
             if (id === "node:fs/promises") {
                 const fs = require(id)
                 return { ...fs, readFile: async (path, ...args) => {
-                    if (path === join(state.dir, ".credentials.json")) return JSON.stringify({ claudeAiOauth: { accessToken: state.token } })
+                    if (path === join(state.dir, ".credentials.json")) return JSON.stringify({ claudeAiOauth: { accessToken: state.token, expiresAt: state.expiresAt } })
                     if (path === join(state.dir, ".claude.json")) return JSON.stringify({ oauthAccount: { accountUuid: state.account } })
                     return fs.readFile(path, ...args)
                 } }
@@ -215,6 +215,28 @@ test("an abandoned refresh does not erase the last reading on failure", async t 
     assert.equal(stale.entries[0].remaining, 80)
     assert.equal(requests, 2)
     assert.equal((await read()).entries[0].remaining, 60)
+})
+
+test("an expired Claude login keeps the last reading without a usage request", async t => {
+    const state = fixture(t)
+    state.now = 10_000
+    let requests = 0
+    const read = await client(state, async () => {
+        requests++
+        return Response.json({ five_hour: { utilization: 35, resets_at: new Date(state.now + 600_000).toISOString() } })
+    })
+    await read()
+    state.now += 300_000
+    state.expiresAt = state.now
+    const stale = await read()
+    assert.match(stale.error, /login expired/i)
+    assert.equal(stale.entries[0].remaining, 65)
+    assert.equal(stale.entries[0].reset, 300)
+    assert.equal(requests, 1)
+    state.token = "refreshed"
+    state.expiresAt = state.now + 1
+    assert.equal((await read()).error, undefined)
+    assert.equal(requests, 2)
 })
 
 test("a cold 429 survives restart without leaking into another credential when metadata is absent", async t => {
