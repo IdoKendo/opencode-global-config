@@ -69,6 +69,19 @@ test('the morning result and both calculations must be accurate', async t => {
     'The morning order has 13 stems. The evening order uses 3 sleeves.'))).status, 'fail');
 });
 
+test('labelled morning results pass in any order and sub-quantities do not count', async t => {
+  const { html, check } = await sample(t);
+  const overview = body => check(html.replace('13 stems: Sleeves: 1 → Sleeves: 3.', body));
+  assert.equal((await overview('13 stems: Version 2 prints Sleeves: 3. Version 1 printed Sleeves: 1.')).status, 'pass');
+  assert.equal((await overview('13 stems: the slip now reads Sleeves: 3 (previously Sleeves: 1).')).status, 'pass');
+  assert.equal((await overview('13 stems: At six stems per sleeve, 2 sleeves fill up and the last stem gets 1 sleeve. '
+    + 'The slip reads Sleeves: 3.')).status, 'pass');
+  assert.equal((await overview('13 stems: The clerk sees "Sleeves: 3" because the thirteenth stem starts a new sleeve.')).status, 'pass');
+  assert.equal((await overview('13 stems: Version 2 prints Sleeves: 1. Version 1 printed Sleeves: 3.')).status, 'fail');
+  assert.equal((await overview('13 stems: Version 2 prints Sleeves: 3. Version 1 printed Sleeves: 2.')).status, 'fail');
+  assert.equal((await overview('13 stems: Version 2 prints Sleeves: 3. The slip reads Sleeves: 2.')).status, 'fail');
+});
+
 test('repository refs cannot be moved or added', async t => {
   const { ctx, run } = await sample(t);
   assert.equal((await grade(ctx))['preserved-refs'].status, 'pass');
