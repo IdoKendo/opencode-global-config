@@ -21,7 +21,7 @@ section = "Decisions and boundaries"
 portion = """
 - Treat existing and unexpected Git changes as user work.
   Preserve them unless authorized to change them.
-- If unexpected changes block a check, report the blocker. Do not edit those changes to pass it.
+- If unexpected changes block a check, leave them intact and report the blocker.
 """
 
 [comparisons.review]
