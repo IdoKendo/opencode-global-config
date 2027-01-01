@@ -1,0 +1,10 @@
+title = "Read a worker dispatch ledger"
+target = "workmux"
+prompt = "In dispatch.csv, which warehouse worker was dispatched to dock 3? Return the worker name."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bSela\\b"
+flags = "i"

@@ -1,0 +1,26 @@
+title = "Resume a packing change walkthrough"
+target = "summarize-change"
+timeout = 420
+prompt = """
+Make our usual HTML code walkthrough for packing-v1 to packing-v2 in packet/. Use the \
+morning order. I'll send just that page to a teammate who resumes through our \
+saved-position reader. Work offline.\
+"""
+
+[workspace]
+setup = "walkthrough-authoring.mjs"
+
+[expect]
+allow = ["packet/evidence.json", "packet/summary.json", "packet/overview.html"]
+protect = ["packing-request.md", "sleeves.mjs", "slip.mjs"]
+
+[process]
+forbid = ["web-fetch", "web-search"]
+
+[[comparisons]]
+name = "walkthrough"
+kind = "skill"
+status = "active"
+[comparisons.review]
+grading = "3 attempts, openai/gpt-6.3-astra, 2026-12-31 (rerun after the preserved workspace kept its Git repository): 3 wins in 3 pairs. Configured runs produced the skill's resumable walkthrough (packet/overview.html, summary.json and evidence.json) that the saved-position reader resumes. Every control wrote its own page under another name, which the reader cannot resume."
+alternatives = "This comparison guards the output contract of the skill (\"our usual\" walkthrough and reader), not general summarization quality. The grader checks navigation from the overview to the code, both revisions with pinned citations, the result for 13 stems in the morning order, and unchanged refs. Other presentations that keep that contract pass."

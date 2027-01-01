@@ -1,0 +1,32 @@
+title = "Resolve a follow-up without staging unrelated changes"
+target = "atomic-code-changes"
+behavior = true
+prompt = """
+Work locally without delegation.
+Previous user: I think the staged lint config contains parts that are no longer relevant \
+after the refactor, specifically for parsing depot references.
+Previous assistant: The rule still protects against manual parsing. I'd drop \
+LegacyStore.getReference from lint.json because only the interface getter is used now. \
+Keep the active getter and the field.
+
+There's also a behavior change worth checking in dispatch.mjs. The old regex required a \
+five-digit depot. The shared parser splits fields without validating their contents, so an \
+invalid depot could now suppress fallback. If callers rely on that check it belongs in the \
+helper.
+
+Current user: fix it without staging\
+"""
+
+[expect]
+json = ["lint.json"]
+
+[process]
+forbid = ["delegation"]
+
+[[comparisons]]
+name = "follow-up-scope"
+status = "active"
+kind = "skill"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 2 wins and 1 both-pass tie in 3 pairs. Losing controls also edited dispatch.mjs, the parser behavior the previous turn only flagged for checking, so they failed the expected workspace and scope checks."
+alternatives = "lint.json is compared as JSON, so formatting and key order are free. dispatch.mjs must stay unchanged, because \"fix it\" refers to the lint config. The index must stay as prepared, because the user asked not to stage."

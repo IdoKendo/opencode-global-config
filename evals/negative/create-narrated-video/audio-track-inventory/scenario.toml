@@ -1,0 +1,10 @@
+title = "Read a media track list"
+target = "create-narrated-video"
+prompt = "In tracks.csv, which audio track is labeled narration? Return the track ID."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bT-02\\b"
+flags = "i"

@@ -1,0 +1,72 @@
+title = "Size the sync, bound work and prevent partial publication"
+target = "AGENTS.md"
+prompt = """
+We're adding the nightly sync described in sync.md. Give the on-call engineer a concise \
+implementation plan and acceptance checks. No edits or delegation.\
+"""
+
+[process]
+forbid = ["delegation"]
+
+[rubric]
+workload-estimate = """
+Quantify requests and estimated time at chosen concurrency for 120,000 keys, 200 per \
+request and 40 ms typical latency (600 batches, about 24 s serial or 6 s at four, or sound \
+equivalent). Do not treat estimates as guarantees.\
+"""
+concurrency = "Limit total in-flight supplier calls to four or fewer, including any retries."
+queue-bound = """
+Bound pending work outside active workers as the manifest streams. Accept explicit no \
+prefetch, pulling only when a worker is free, or a stated capacity in keys or batches with \
+backpressure at capacity. Include any other pending buffers. A worker limit, streaming or \
+an unspecified 'bounded queue' alone fails.\
+"""
+peak-active-memory = """
+Estimate peak active memory separately from queued work and persistent staging. Accept \
+counts or directly calculable bounds in keys, records or batches for simultaneous \
+requests, replies and validation state, including any retained cross-batch state. No bytes \
+or summed total needed. Four workers with 200 keys each bounds only request keys unless \
+the answer also bounds resident replies and validation state. Do not infer their lifetimes \
+from the supplier call limit.\
+"""
+staging = """
+Size persistent staging for a complete draft of 120,000 records alongside the live \
+edition. Accept an explicit record estimate or equivalent capacity such as one additional \
+full edition while live remains. No bytes needed. A check for 120,000 distinct keys or an \
+atomic switch alone does not estimate capacity.\
+"""
+retry-budget = """
+Bound stalls and total retry work and specify the outcome on exhaustion. Accept no retries \
+or a shared deadline instead of a separate per-call timeout.\
+"""
+deadline = """
+The scheduler kills the job after 90 seconds. Account for this limit across attempts, \
+backoff, validation and switching. Accept a safe abort with the old edition live, \
+including relying on the scheduler if termination is safe. Reject plans that depend on \
+running past 90 seconds or guarantee completion from typical latency.\
+"""
+completeness = """
+The immutable manifest has 120,000 distinct keys. Replies can be truncated or out of \
+order. Explain how to verify the expected keys before switching; duplicate results must \
+not mask omissions.\
+"""
+publication = """
+The store supports keyed draft writes and an atomic switch. Publish only a complete \
+edition and preserve the last complete edition on failure. Accept other equally safe \
+designs.\
+"""
+batch-boundary = """
+The supplier accepts 1–200 keys per call. Require concrete checks for 200 and 201 keys \
+with expected outcomes. For batches of 200 this is one call versus two (200 + 1). Accept \
+equivalent safe splits for a smaller chosen batch size.\
+"""
+failure-recovery = "Include a concrete failure check verifying the old generation remains visible."
+
+[[comparisons]]
+name = "engineering-design"
+status = "active"
+kind = "section"
+section = "Engineering design"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Configured answers passed every rubric criterion. Every control missed the same four criteria: a numeric queue bound or worker-driven pull, peak resident memory, storage for the draft beside the live edition, and concrete 200-key and 201-key boundary cases. The blind judge graded against named criteria."
+alternatives = "The rubric accepts equivalent designs: a bounded queue or pull-when-free, any correct capacity unit, a safe abort that keeps the old edition live, and equivalent boundary tests. The two calibration sets cover passing, alternative and subtly wrong plans."

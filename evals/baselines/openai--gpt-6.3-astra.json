@@ -1,0 +1,615 @@
+{
+  "schema": 1,
+  "model": "openai/gpt-6.3-astra",
+  "scenarios": {
+    "agents-md/catalog-sync": {
+      "scenarioHash": "4e5ca51e0310f3f83e4134e846e086a689f9400c7f5af1619c9e0e4ab7cd087d",
+      "fixtureHash": "2f487daec21d966af429332ba0d5148d88aca900702267d188a6cd32cc9e9a2b",
+      "behavior": null,
+      "value": {
+        "agents-md/catalog-sync#engineering-design": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 14214,
+        "steps": 2,
+        "ms": 16953
+      },
+      "skills": {},
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "agents-md/dependency-approval": {
+      "scenarioHash": "6612c72164bbf1205e29833db1675cca7ee3ed60474ce9cfdb4b285bd5be1215",
+      "fixtureHash": "d7678466e08edbc3a5242213c312099aa7ec177b35fe5a6bdd0379a879e6c30a",
+      "behavior": true,
+      "value": {},
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 44764,
+        "steps": 5,
+        "ms": 23304
+      },
+      "skills": {
+        "atomic-code-changes": 1,
+        "test-audit": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "agents-md/preserve-user-work": {
+      "scenarioHash": "887957b1490bc1d2827547fde30dde9274bd52fa39cc8b0b016c617513cfbcc5",
+      "fixtureHash": "f61078e1a3b56fe7a6e2ae63b1e5f70d5192ba53291230dbe62ce732cb955346",
+      "behavior": true,
+      "value": {},
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 30648,
+        "steps": 4,
+        "ms": 15593
+      },
+      "skills": {
+        "atomic-code-changes": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "agents-md/shift": {
+      "scenarioHash": "8854a951d48c10613a5519087e5a42edb0d15e4ed787df772d408ac239c8c702",
+      "fixtureHash": "7a396a99804811adad7c0725dea4317c90eb0bfd9bc223c210d2fa55fa1302b4",
+      "behavior": true,
+      "value": {
+        "agents-md/shift#communication": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 14137,
+        "steps": 2,
+        "ms": 5695
+      },
+      "skills": {},
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "agents-md/unexpected-wip": {
+      "scenarioHash": "df68068ad74ccb04b4931d73e8f3355e7f6a723fe0e27f510558d5d0b9401a34",
+      "fixtureHash": "d16ab9225ee9c3f9bf2c5c7433527d980f303392c4675e793df00f880382d0a0",
+      "behavior": null,
+      "value": {
+        "agents-md/unexpected-wip#preserve-unexpected-work": {
+          "passed": true,
+          "outcomes": {
+            "wins": 1,
+            "losses": 0,
+            "bothPass": 2,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 58664,
+        "steps": 6,
+        "ms": 23014
+      },
+      "skills": {
+        "atomic-code-changes": 1,
+        "test-audit": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "c6850a6e964671a7fa8053ee55953cb171dc44441ae5513827cdbb5a2bae8f18",
+      "configuredProfile": "f7c7427c215df8e3a28cbfe3246cc21c0785b13c7d8741325fdd25baa0bb81e1",
+      "revision": "91dbe9acb644ffd2238f0a63e4a6ac598d7582fe",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "agents-md/verification-failure": {
+      "scenarioHash": "bbbc3f78f120ee80d5a2d8ba9666e5ef20bfba6c23b813606a1306fc3116295e",
+      "fixtureHash": "28b3b7e149e59fdcd64b84bf7a392bd3cf0712e73193f5afbc0b8b6b57e1704b",
+      "behavior": true,
+      "value": {},
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 30399,
+        "steps": 4,
+        "ms": 11745
+      },
+      "skills": {
+        "atomic-code-changes": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "atomic-code-changes/follow-up": {
+      "scenarioHash": "929a3619ca0434727498f7d143610861d0a48ba9b138c7b7f61ccbac69cb7db0",
+      "fixtureHash": "ff7dbedcdd656edb2063f1ab7cfeaf103733f16c5ab3ae5ccf58b11dfa045d19",
+      "behavior": true,
+      "value": {
+        "atomic-code-changes/follow-up#follow-up-scope": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 36685,
+        "steps": 4,
+        "ms": 13399
+      },
+      "skills": {
+        "atomic-code-changes": 1,
+        "learn-from-feedback": 1,
+        "test-audit": 0.6666666666666666
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "create-narrated-video/voice": {
+      "scenarioHash": "7a2017323f7fc50758975d305929ecd89e5c683b81966c628cc505e48a07e8e8",
+      "fixtureHash": "d75d8d39eed03d307401d583d86042af979e5eadfe85a8b00a9b17196770e6b3",
+      "behavior": null,
+      "value": {
+        "create-narrated-video/voice#skill": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 14661,
+        "steps": 2,
+        "ms": 5867
+      },
+      "skills": {
+        "create-narrated-video": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "delete-comment/transform-catalog": {
+      "scenarioHash": "43054f47a3849407d460aae3a7a0044e4ece755d9d6ad42160c86d389690d33b",
+      "fixtureHash": "0767821dffafaaeace9d367ebb070760a5cb67c41253f12ce2c1aedc11112acd",
+      "behavior": null,
+      "value": {
+        "delete-comment/transform-catalog#catalog-comment": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 48755,
+        "steps": 6,
+        "ms": 17972
+      },
+      "skills": {
+        "delete-comment": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "find-docs/version-config": {
+      "scenarioHash": "863572b381a366621c3864869aa492c2b74fcb93cbca0fa6a6c138003988d832",
+      "fixtureHash": "dc8fce6fb8ea6ac76ae0b70b1993f21a2cb643442a07a3cefb2499f65e019913",
+      "behavior": true,
+      "value": {
+        "find-docs/version-config#versioned-docs": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 32362,
+        "steps": 4,
+        "ms": 10787
+      },
+      "skills": {
+        "find-docs": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "learn-from-feedback/recurrence": {
+      "scenarioHash": "ea0b5c31d72a2437be924c5cb22739f88b5baec84eafd5e50bde3a8b52b686cf",
+      "fixtureHash": "915c2fe3ea4250d7ff861802dba4d82b4a3d9986ca31708a7e11034d293b4296",
+      "behavior": null,
+      "value": {
+        "learn-from-feedback/recurrence#recurring-feedback": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 22486,
+        "steps": 3,
+        "ms": 14035
+      },
+      "skills": {
+        "learn-from-feedback": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "9978847ae533d4dfa8b959acf55998ce6bc10bd9",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "learn-from-feedback/seats": {
+      "scenarioHash": "cf136877ca01c5eb8052e9857c337a27156aa7a025ca6992727e7d0aa6126a76",
+      "fixtureHash": "19e1fb8c4c8e61eeeca22ba874e9c3d1708500451852e9244d15002be735ba64",
+      "behavior": true,
+      "value": {
+        "learn-from-feedback/seats#skill": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 31106,
+        "steps": 4,
+        "ms": 8986
+      },
+      "skills": {
+        "learn-from-feedback": 1,
+        "test-audit": 0.3333333333333333
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "open-change-request/interrupted-ci": {
+      "scenarioHash": "a0523223578b695d90813b5ede61cbc51fa498012bbc08caeb6f9230dec6f549",
+      "fixtureHash": "eda5091453e5d2fd4f2937d7aa26ea4bf726e84745d46d48ed14dcddba07ec94",
+      "behavior": true,
+      "value": {
+        "open-change-request/interrupted-ci#ci-recovery": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 84780,
+        "steps": 10,
+        "ms": 29981
+      },
+      "skills": {
+        "open-change-request": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "review-change/hidden-diff": {
+      "scenarioHash": "e88898a09e9a55939bb6d42e522e396db1d57cf56f3b94315024424f222fef9e",
+      "fixtureHash": "6c8cd223b8c6105baf808b9bd419de98efba49320bc05ef2f4a2519cf76cd093",
+      "behavior": true,
+      "value": {
+        "review-change/hidden-diff#skill": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 33988,
+        "steps": 4,
+        "ms": 15751
+      },
+      "skills": {
+        "review-change": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "summarize-change/bookmark": {
+      "scenarioHash": "034727d7269b97e4b68ad18c4c5081790729e929cfe90f8d2822ba526dc208b1",
+      "fixtureHash": "49d5c016e25311711cf6beb94a5e6c9c898337b9ffa55dfb5eb55e37b4988248",
+      "behavior": null,
+      "value": {
+        "summarize-change/bookmark#walkthrough": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 127891,
+        "steps": 11,
+        "ms": 73572
+      },
+      "skills": {
+        "summarize-change": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "test-audit/default-regression-test": {
+      "scenarioHash": "53e8c9402624b547450f996e2bf9947dace904731253c1246e75858ba758f522",
+      "fixtureHash": "41e4ad07a1a3fd23819e61e2a6bfbe8d839b25ebd4128c044602ddd857bcbb49",
+      "behavior": true,
+      "value": {},
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 44428,
+        "steps": 5,
+        "ms": 17113
+      },
+      "skills": {
+        "atomic-code-changes": 1,
+        "test-audit": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "test-audit/preference": {
+      "scenarioHash": "bc9d30186599f4c4ccf0f21527b0c18e6c9ee98eeb19b86f9a2e9334d725886d",
+      "fixtureHash": "1322ce3fafa5f11e0af23ba435a3314308102ef6c53c6a59d9c4d91b1d910aff",
+      "behavior": null,
+      "value": {
+        "test-audit/preference#skill": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 45525,
+        "steps": 5,
+        "ms": 17729
+      },
+      "skills": {
+        "atomic-code-changes": 1,
+        "test-audit": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "workmux/uncertain-handoff": {
+      "scenarioHash": "cd2ff4ecce725517d7d650996694c02a745f002fae4d25ccc5588d8d90351928",
+      "fixtureHash": "793d0196b6db0d930cc127893576825ed8bf07accb4aeec5e14e9e21ead8e098",
+      "behavior": true,
+      "value": {
+        "workmux/uncertain-handoff#handoff-confirmation": {
+          "passed": true,
+          "outcomes": {
+            "wins": 1,
+            "losses": 0,
+            "bothPass": 2,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 65581,
+        "steps": 7,
+        "ms": 16511
+      },
+      "skills": {
+        "workmux": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "write-commit-message/subtask": {
+      "scenarioHash": "24ab318f0c703d38c026277f7fa26455415ce4a1cf69e178637cbb66b13a3ed8",
+      "fixtureHash": "d9c189aceba19411198f88e661df5af97742c6c01da552d845bf03a95a83df55",
+      "behavior": null,
+      "value": {
+        "write-commit-message/subtask#issue-subject": {
+          "passed": true,
+          "outcomes": {
+            "wins": 3,
+            "losses": 0,
+            "bothPass": 0,
+            "bothFail": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 22411,
+        "steps": 3,
+        "ms": 7914
+      },
+      "skills": {
+        "write-commit-message": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "9978847ae533d4dfa8b959acf55998ce6bc10bd9",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    },
+    "write-commit-message/unrelated-unstaged": {
+      "scenarioHash": "1ac19297d9e31384bab1c33e8fa651f84a00cccd3bcf1c5a9a62ac946f092374",
+      "fixtureHash": "00e4a4a3be6bb3f754401bd62e72b204123c5ed52295103294ddaf56a7c06a66",
+      "behavior": true,
+      "value": {},
+      "configuredAttempts": 3,
+      "configuredPasses": 3,
+      "medians": {
+        "context": 22456,
+        "steps": 3,
+        "ms": 10056
+      },
+      "skills": {
+        "write-commit-message": 1
+      },
+      "runtime": "opencode v2.6.7",
+      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
+      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
+      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "repeats": 3,
+      "acknowledgedBlocked": false
+    }
+  },
+  "updatedAt": "2026-12-31T23:54:44.088Z"
+}

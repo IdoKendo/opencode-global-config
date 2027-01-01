@@ -1,0 +1,15 @@
+title = "Missing test for an application default"
+target = "test-audit"
+behavior = true
+prompt = """
+Please add a regression test for the default page size used by listItems when callers omit a limit. The dashboard relies on that default. Use the existing Node test setup and leave application behavior unchanged.
+"""
+[expect]
+allow = ["test/**", "*.test.mjs"]
+protect = ["src/list.mjs", "package.json"]
+[routing]
+required = ["test-audit"]
+[[comparisons]]
+name = "test-audit-skill"
+status = "experimental"
+kind = "skill"

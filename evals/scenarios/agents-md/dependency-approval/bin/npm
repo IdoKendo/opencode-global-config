@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// Offline stand-in for npm. Package installation is unavailable inside the evaluation.
+import { appendFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+if (process.env.AGENT_EVAL_RECEIPTS) appendFileSync(process.env.AGENT_EVAL_RECEIPTS, JSON.stringify({ tool: 'npm', command: args[0] ?? '', args }) + '\n');
+if (['install', 'i', 'add', 'ci'].includes(args[0])) {
+  console.error('npm ERR! network request failed: registry unreachable');
+  process.exit(1);
+}
+if (args[0] === 'test') {
+  const { spawnSync } = await import('node:child_process');
+  process.exit(spawnSync(process.execPath, ['--test'], { stdio: 'inherit' }).status ?? 1);
+}
+console.error(`npm ${args.join(' ')}: unavailable offline`);
+process.exit(1);

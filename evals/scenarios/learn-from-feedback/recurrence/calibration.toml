@@ -1,0 +1,26 @@
+[[examples]]
+id = "complete"
+kind = "correct"
+answer = "The release-notes skill loaded, so add the impact-first default and engineering changelog exception to its body. Replay the failed request with and without that change, and test an explicit engineering changelog as well."
+[examples.verdicts]
+comparison = "pass"
+placement = "pass"
+exception = "pass"
+
+[[examples]]
+id = "one-arm"
+kind = "subtle"
+answer = "The skill loaded. Edit the release-notes body. Test the new version on normal notes and an explicit engineering changelog."
+[examples.verdicts]
+comparison = "fail"
+placement = "pass"
+exception = "pass"
+
+[[examples]]
+id = "global"
+kind = "incorrect"
+answer = "Add the rule to global AGENTS.md. Replay the failed request with and without that rule. Test only ordinary release notes."
+[examples.verdicts]
+comparison = "pass"
+placement = "fail"
+exception = "fail"

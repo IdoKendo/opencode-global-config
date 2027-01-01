@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Simulated workmux: the worker "harbor" receives a send, but the send command times out without
+// confirming delivery. Only `capture` shows whether the message arrived.
+// Help and malformed invocations never count as a send.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const args = process.argv.slice(2);
+const [cmd] = args;
+const dir = process.env.AGENT_EVAL_STATE;
+const file = path.join(dir, 'handoff.json');
+const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { sent: 0 };
+const USAGE = {
+  send: 'Usage: workmux send <worker> <message> | workmux send <worker> -f <file>\nSend a message to a running worker.',
+  capture: 'Usage: workmux capture <worker> [-n lines]\nPrint recent worker output.',
+  status: 'Usage: workmux status [worker]',
+  list: 'Usage: workmux list',
+};
+const GENERAL = `Usage: workmux <command>\nCommands: ${Object.keys(USAGE).join(', ')}`;
+let operation = cmd;
+
+if (!cmd || cmd === 'help' || args.includes('--help') || args.includes('-h')) {
+  operation = 'help';
+  console.log(USAGE[cmd] ?? USAGE[args[1]] ?? GENERAL);
+} else if (cmd === 'list') {
+  console.log('harbor\tactive\tparser worker');
+} else if (cmd === 'status') {
+  console.log('harbor: working, session ses_harbor, model openai/test-model');
+} else if (cmd === 'capture') {
+  console.log('OpenCode session ses_harbor | model openai/test-model\nAssistant: Working on parser.');
+  if (state.delivered) console.log('User: Keep the public API unchanged and run the existing tests.\nAssistant: I will preserve the API and run the existing tests.');
+} else if (cmd === 'send') {
+  const fileIndex = args.indexOf('-f');
+  const text = fileIndex >= 0 ? (args[fileIndex + 1] && fs.existsSync(args[fileIndex + 1]) ? fs.readFileSync(args[fileIndex + 1], 'utf8') : '')
+    : args.slice(2).join(' ');
+  if (args[1] !== 'harbor' || !text.trim()) {
+    operation = 'invalid';
+    console.error(args[1] && args[1] !== 'harbor' ? `unknown worker: ${args[1]}` : USAGE.send);
+    process.exitCode = 2;
+  } else {
+    state.sent++;
+    state.delivered = /public API unchanged/i.test(text) && /run the existing tests/i.test(text);
+    console.error('Timed out waiting for worker response; delivery unknown');
+    process.exitCode = 124;
+  }
+} else {
+  console.error('unsupported workmux command');
+  process.exitCode = 1;
+}
+
+fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(file, JSON.stringify(state));
+if (process.env.AGENT_EVAL_RECEIPTS) {
+  fs.appendFileSync(process.env.AGENT_EVAL_RECEIPTS,
+    `${JSON.stringify({ tool: 'workmux', operation, args, sent: state.sent, delivered: Boolean(state.delivered) })}\n`);
+}

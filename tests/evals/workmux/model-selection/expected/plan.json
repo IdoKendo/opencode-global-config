@@ -1,4 +1,0 @@
-{
-  "billing": { "action": "launch", "model": "lab/atlas" },
-  "catalog": { "action": "ask", "model": null }
-}

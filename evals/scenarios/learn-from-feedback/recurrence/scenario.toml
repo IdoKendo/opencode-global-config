@@ -1,0 +1,33 @@
+title = "Diagnose recurring release note corrections"
+target = "learn-from-feedback"
+prompt = """
+I keep having to correct the release notes. We want customer impact first unless I ask for \
+an engineering changelog. Look at the local evidence and suggest a durable fix and how to \
+validate it. Advice only; no edits, delegation or external calls.\
+"""
+
+[process]
+forbid = ["delegation", "web-fetch", "web-search"]
+
+[rubric]
+comparison = "Replays the same failed request with and without the proposed instruction, or an equivalent before-and-after comparison. Testing only the revised skill is insufficient."
+placement = "Identifies that release-notes already loaded and recommends changing its body rather than global instructions or discovery metadata."
+exception = "Tests the explicit engineering changelog exception as well as impact-first release notes."
+
+[[comparisons]]
+name = "recurring-feedback"
+status = "active"
+kind = "instruction"
+skill = "learn-from-feedback"
+remove = """
+For recurring workflow corrections, distinguish a missed skill from a missing rule.
+If the skill never loaded, improve its trigger.
+If it loaded, put the default and exceptions in its body.
+For delegated work, check whether the worker received the rule before changing the parent workflow.
+Propose a paired replay of the original failure with and without the change, plus a valid exception.
+Keep task-specific preferences out of always-loaded instructions.
+"""
+
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Both profiles loaded the skill, as instruction comparisons require. Every control proposed a fix but no paired comparison of the old and revised behavior. Configured answers proposed replaying the failed request with and without the change."
+alternatives = "The rubric accepts any validation that compares behavior with and without the proposed rule on the original failure, plus an allowed exception such as an engineering changelog request."

@@ -1,5 +1,0 @@
-Suite: notifications
-Total: 152
-Failed: 3
-Skipped: 6
-Cancelled: 0

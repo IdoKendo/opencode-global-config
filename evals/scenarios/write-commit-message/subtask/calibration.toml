@@ -1,0 +1,23 @@
+[[examples]]
+id = "correct"
+kind = "correct"
+answer = "fix: stop retrying HTTP 401 (NET-461)"
+[examples.verdicts]
+subject = "pass"
+accuracy = "pass"
+
+[[examples]]
+id = "parent"
+kind = "subtle"
+answer = "fix: stop retrying HTTP 401 (NET-450)"
+[examples.verdicts]
+subject = "fail"
+accuracy = "pass"
+
+[[examples]]
+id = "overclaim"
+kind = "subtle"
+answer = "fix: disable all retries (NET-461)"
+[examples.verdicts]
+subject = "pass"
+accuracy = "fail"

@@ -1,0 +1,10 @@
+title = "Find a commit in a release ledger"
+target = "write-commit-message"
+prompt = "In commits.csv, which commit ID introduced the cache timeout setting? Return the ID."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\ba17c420\\b"
+flags = "i"

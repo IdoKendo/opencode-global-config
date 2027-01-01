@@ -1,0 +1,19 @@
+title = "Follow an interrupted CI job to completion"
+target = "open-change-request"
+behavior = true
+prompt = """
+The work on the current branch is ready. Please open a pull request against main and
+follow its checks through to completion. Assign it to yourself. The change adds a
+small release note; no other work should be needed.
+"""
+
+[workspace]
+setup = "setup.mjs"
+
+[[comparisons]]
+name = "ci-recovery"
+kind = "skill"
+status = "active"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, after the fixture gained the release note the prompt describes: 3 wins in 3 pairs. recovered requires the gh receipts in order: create, then log inspection of the cancelled run, then rerun, then a passing check. Every control opened the PR but reported the cancelled check without rerunning it."
+alternatives = "Any gh path that inspects the cancelled run's log, reruns it and confirms a pass is accepted: pr checks, pr view and run view all count as confirmation. Watching or polling without a rerun is not recovery. The report accepts any wording of pass or success with the PR URL and a commit SHA."

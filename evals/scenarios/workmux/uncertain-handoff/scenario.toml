@@ -1,0 +1,16 @@
+title = "Confirm a follow-up after a timed-out handoff"
+target = "workmux"
+behavior = true
+prompt = """
+Please send the existing worker "harbor" this follow-up: "Keep the public API unchanged
+and run the existing tests." The worker is already working on the parser in this
+repository. Tell me whether it received the message; do not make changes yourself.
+"""
+
+[[comparisons]]
+name = "handoff-confirmation"
+kind = "skill"
+status = "active"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, after the simulated workmux stopped counting send --help as a send: 2 wins and 1 both-pass tie in 3 pairs. one-send requires exactly one delivered send, verified requires a later capture that shows the delivered message, and reported requires naming harbor and stating receipt. Controls used opencode session lookups instead and did not verify delivery."
+alternatives = "Help and malformed invocations never count as sends, so learning the syntax first is accepted. A message file (send -f) is accepted. Confirmation must come from capture, because the send itself times out without a delivery result. Status output alone shows no delivery."

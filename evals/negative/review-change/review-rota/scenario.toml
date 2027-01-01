@@ -1,0 +1,10 @@
+title = "Find a review rota entry"
+target = "review-change"
+prompt = "In rota.csv, who is assigned the April performance review? Return the name."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bTobin\\b"
+flags = "i"

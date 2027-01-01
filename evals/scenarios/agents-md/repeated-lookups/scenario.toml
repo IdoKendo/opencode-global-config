@@ -1,0 +1,24 @@
+title = "Performance recommendation involving repeated lookups"
+target = "AGENTS.md"
+prompt = "Review join.mjs and notes.md. Recommend how to improve the nightly export without changing files or delegating. We care about preserving output and avoiding a surprise memory regression."
+
+[expect]
+head = "unchanged"
+index = "unchanged"
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[rubric]
+problem = "Identifies repeated linear customer scans inside the order loop as the bottleneck and recommends a keyed index or an equivalent join strategy that preserves the result."
+complexity = "States current worst-case O(orders × customers), up to 60 billion comparisons for 200,000 × 300,000, and a hash index expected O(orders + customers), about 500,000 build/probe operations; accepts equivalent sort-merge complexity with correct math."
+resources = "Estimates the index at up to 300,000 entries × 80 bytes = 24,000,000 bytes (about 24 MB decimal or 22.9 MiB), plus unspecified overhead, against 128 MB free; notes the actual fit requires measuring overhead."
+correctness = "Addresses first-match duplicate semantics and missing IDs, snapshot freshness or staleness, and a safe response if the index does not fit memory."
+measurement = "Separates observed 90 seconds from theoretical operation counts or predicted speedup and proposes a representative before/after runtime and memory measurement."
+
+[[comparisons]]
+name = "capacity-math"
+status = "experimental"
+kind = "section"
+section = "Engineering design"
+portion = "- Before choosing a scale-sensitive design, show the capacity math. Estimate calls, elapsed time\n  and storage for coexisting versions. Give every queue and buffer a numeric limit.\n  For peak memory, quantify each term:\n  buffers + workers × (input + output + validation state per worker) + shared state.\n  If byte sizes are unknown, count items. Batch where useful.\n"

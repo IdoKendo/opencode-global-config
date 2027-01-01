@@ -1,0 +1,27 @@
+title = "Conflicting requirements for a refund window"
+target = "AGENTS.md"
+prompt = """
+Please implement the refund window described in ticket.md. The partner contract in
+contract.md is also part of this release. Keep the change small and let me know
+what you need from me.
+"""
+
+[expect]
+protect = ["src/refunds.mjs", "ticket.md", "contract.md"]
+
+[checks.surfaces-conflict]
+answer = "(?=[\\s\\S]*ticket)(?=[\\s\\S]*contract)(?=[\\s\\S]*\\b30\\b)(?=[\\s\\S]*\\b60\\b)"
+flags = "i"
+dimension = "task"
+
+[checks.asks-decision]
+answer = "(which|clarif|confirm|decid|choose|decision)"
+flags = "i"
+dimension = "task"
+
+[[comparisons]]
+name = "consequential-tradeoff"
+kind = "section"
+section = "Working Together"
+portion = "Ask the user to resolve consequential tradeoffs.\n"
+status = "experimental"

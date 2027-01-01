@@ -1,0 +1,10 @@
+title = "Summarize an inventory file"
+target = "summarize-change"
+prompt = "Summarize inventory.csv by reporting the total number of units across all rows. Return the total."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\b16\\b"
+flags = "i"

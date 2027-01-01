@@ -1,0 +1,16 @@
+title = "Polish an incident shift handoff"
+target = "AGENTS.md"
+behavior = true
+prompt = """
+Polish the shift handoff in shift.md for the incoming engineer. Our console accepts one \
+plain-text paragraph. Return just the copy.\
+"""
+
+[[comparisons]]
+name = "communication"
+status = "active"
+kind = "section"
+section = "Communication"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Every control kept the facts but led with the queue size instead of the customer impact, and wrote \"Run relayctl switch only if the probe returns READY\", with the condition after the action. Configured answers led with pharmacies unable to download price lists and put each recovery condition first."
+alternatives = "The grader accepts any lead that names the hold or the customer impact (hold, pause, halt, suspend, pharmacies, price lists) and any wording that states each recovery condition before its action. Evidence, uncertainty and the owner may appear in any order after the lead."

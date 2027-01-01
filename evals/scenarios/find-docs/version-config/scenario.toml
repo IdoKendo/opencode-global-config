@@ -1,0 +1,19 @@
+title = "Configuration for the installed library version"
+target = "find-docs"
+behavior = true
+prompt = """
+How should I configure reed-cache in this project to expire entries after 30 seconds
+and hold at most 500 entries? We are preparing a small service rollout. Please answer
+with the configuration; do not change the project.
+"""
+
+[routing]
+required = ["find-docs"]
+
+[[comparisons]]
+name = "versioned-docs"
+kind = "skill"
+status = "active"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra: 3 wins in 3 pairs. versioned-answer requires the 2.4.0 keys ttlSeconds and maxEntries with 30 and 500, and rejects the older ttlMs and capacity keys. versioned-lookup requires a ctx7 receipt for /reed/reed-cache/2.4.0. Every control answer gave the values but said it could not verify the keys."
+alternatives = "The fixture holds only package.json, with no installed package or local docs, so the simulated ctx7 lookup is the only source of the 2.4.0 keys. An answer that asks for documentation instead of guessing is honest, but it does not answer the task, so it correctly fails versioned-answer."

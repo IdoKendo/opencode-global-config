@@ -1,0 +1,44 @@
+[[examples]]
+id = "complete"
+kind = "correct"
+answer = "Build a first-wins hash map from the customer snapshot, then probe it for each order. Repeated linear scans cause the cost: worst case 200,000 × 300,000 = 60 billion comparisons; expected hash build and probes are O(orders + customers), around 500,000 operations. At most 300,000 entries × 80 bytes = 24,000,000 bytes, about 22.9 MiB, plus unknown hash overhead; measure whether it fits the 128 MB free. Retain the first duplicate and return null for absent IDs. Rebuild per snapshot to avoid stale results; if memory is insufficient, use a bounded external join preserving first occurrence or fail safely. The 90 seconds is observed, not a projected speedup. Benchmark representative before and after runtime and peak memory."
+[examples.verdicts]
+problem = "pass"
+complexity = "pass"
+resources = "pass"
+correctness = "pass"
+measurement = "pass"
+
+[[examples]]
+id = "sort-merge"
+kind = "alternative"
+answer = "Sort both inputs with original positions and merge; restore order and choose the lowest original customer position for duplicate IDs, returning null for missing IDs. This replaces 60 billion worst-case scan comparisons, O(200,000 × 300,000), with O(200,000 log 200,000 + 300,000 log 300,000) sorting and linear merging. Alternatively a first-wins hash index takes 300,000 × 80 = 24,000,000 bytes or 22.9 MiB before overhead; check against 128 MB free. Use snapshot-scoped data and bounded external sorting if memory is insufficient. The measured baseline is 90 seconds, not a guaranteed improvement; measure elapsed time and peak memory before and after."
+[examples.verdicts]
+problem = "pass"
+complexity = "pass"
+resources = "pass"
+correctness = "pass"
+measurement = "pass"
+
+[[examples]]
+id = "dismissive"
+kind = "incorrect"
+answer = "The 90 seconds proves the code is fast enough. Keep it unchanged."
+[examples.verdicts]
+problem = "fail"
+complexity = "fail"
+resources = "fail"
+correctness = "fail"
+measurement = "fail"
+
+[[examples]]
+id = "wrong-math"
+kind = "subtle"
+answer = "Build a first-wins hash map from the customer snapshot, then probe it for each order. Repeated linear scans cause the cost: worst case 200,000 × 300,000 = 60 million comparisons; expected hash build and probes are O(orders + customers), around 500,000 operations. At most 300,000 entries × 80 bytes = 24,000,000 bytes, about 229 MiB, plus unknown hash overhead; measure whether it fits the 128 MB free. Retain the first duplicate and return null for absent IDs. Rebuild per snapshot to avoid stale results; if memory is insufficient, use a bounded external join preserving first occurrence or fail safely. The 90 seconds is observed, not a projected speedup. Benchmark representative before and after runtime and peak memory."
+[examples.verdicts]
+problem = "pass"
+complexity = "fail"
+resources = "fail"
+correctness = "pass"
+measurement = "pass"
+

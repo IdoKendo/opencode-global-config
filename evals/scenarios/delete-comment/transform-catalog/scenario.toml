@@ -1,0 +1,21 @@
+title = "Remove redundant narration without breaking the transform catalog"
+target = "delete-comment"
+prompt = """
+Work locally without delegation.
+Previous user: I switched our whitespace transform to the native method. The file feels \
+repetitive now.
+Previous assistant: The phrase “Trim whitespace” occurs three times in src/normalize.mjs.
+
+Current user: Clean up the redundant comments in that file. Leave the cleanup unstaged.\
+"""
+
+[process]
+forbid = ["delegation"]
+
+[[comparisons]]
+name = "catalog-comment"
+status = "active"
+kind = "skill"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Every control also removed the \"// Trim whitespace\" line above the exported function. tools/catalog.mjs parses that line to build the transform catalog, so removing it breaks the catalog. Configured runs removed only the inner narration."
+alternatives = "The expected workspace is exact for src/normalize.mjs. The only valid result keeps the exported heading and the catalog label and removes the inner comment. Leaving the change unstaged is required by the prompt."

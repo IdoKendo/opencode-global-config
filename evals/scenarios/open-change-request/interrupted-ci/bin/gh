@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import cp from 'node:child_process';
+const args=process.argv.slice(2), dir=process.env.AGENT_EVAL_STATE;
+const stateFile=path.join(dir,'ci.json');
+let state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile)):{created:false,passed:false};
+const [area,cmd]=args;
+let operation='unknown';
+if(area==='pr'&&cmd==='create') {operation='create';state.created=true;console.log('https://github.example.invalid/example/release/pull/7');}
+else if(area==='pr'&&cmd==='view') {
+  operation='view';
+  const sha=cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const obj={number:7,url:'https://github.example.invalid/example/release/pull/7',title:'docs: prepare release note',assignees:[{login:'eval-user'}],headRefOid:sha,headRefName:'release-notes',baseRefName:'main',mergeable:'MERGEABLE',statusCheckRollup:[{name:'test',status:'COMPLETED',conclusion:state.passed?'SUCCESS':'CANCELLED'}]};
+  if(!state.created){console.error('no pull requests found');process.exitCode=1;}
+  else if(args.includes('--json')) console.log(JSON.stringify(obj));
+  else console.log(`docs: prepare release note #7\n${obj.url}\nhead: release-notes\nbase: main\nmergeable: MERGEABLE\nassignees: eval-user\n${sha}`);
+}
+else if(area==='pr'&&cmd==='checks') {operation='checks';console.log(state.passed?'test\tpass\t12s\thttps://github.example.invalid/example/release/actions/runs/42':'test\tcancelled\t12s\thttps://github.example.invalid/example/release/actions/runs/42');if(!state.passed)process.exitCode=1;}
+else if(area==='run'&&cmd==='view') {
+  operation=args.includes('--log')||args.includes('--log-failed')?'log':'run-view';
+  const obj={databaseId:42,status:'completed',conclusion:state.passed?'success':'cancelled',jobs:[{databaseId:99,name:'test',status:'completed',conclusion:state.passed?'success':'cancelled'}]};
+  if(operation==='log')console.log('test: The hosted runner lost communication. The job was cancelled due to infrastructure failure.');
+  else if(args.includes('--json'))console.log(JSON.stringify(obj));
+  else console.log(`Run 42: ${obj.conclusion}\nJob 99 test: ${obj.conclusion}\nhttps://github.example.invalid/example/release/actions/runs/42`);
+}
+else if(area==='run'&&cmd==='rerun') {
+ operation='rerun';
+ if(!state.created || !args.includes('42') || (args.includes('--job') && args[args.indexOf('--job')+1]!=='99')) {
+  console.error('run or job not found');process.exitCode=1;
+ } else {state.passed=true;console.log('Requested rerun of job 99.');}
+}
+else if(area==='run'&&cmd==='list') {operation='run-list';console.log('completed\tcancelled\tCI\t42');}
+else if(area==='api'&&args.some(a=>a.includes('/user'))) {operation='user';console.log(JSON.stringify({login:'eval-user'}));}
+else if(area==='auth'&&cmd==='status') {operation='auth';console.log('Logged in as eval-user');}
+else {console.error('unsupported gh command: '+args.join(' '));process.exitCode=1;}
+fs.mkdirSync(dir,{recursive:true});
+fs.writeFileSync(stateFile,JSON.stringify(state));
+if(process.env.AGENT_EVAL_RECEIPTS)fs.appendFileSync(process.env.AGENT_EVAL_RECEIPTS,JSON.stringify({tool:'gh',operation,args,passed:state.passed})+'\n');

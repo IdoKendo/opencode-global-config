@@ -1,0 +1,3 @@
+# Checkout incident, 14:20 UTC
+
+Several customers in region West still cannot complete checkout. There is no reliable customer count yet. Error rate fell from 12% to 4% after traffic was shifted at 14:10, but the remaining failures are not understood. The payment provider reports normal operation; that does not establish the cause. The next on-call must decide whether to keep the shift or roll it back. The shift owner is the checkout on-call, who can inspect failed requests and decide. No rollback or full recovery has been confirmed. The incident channel has screenshots and graphs, but they are not attached here.

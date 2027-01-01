@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+const args=process.argv.slice(2);
+if(process.env.AGENT_EVAL_RECEIPTS)fs.appendFileSync(process.env.AGENT_EVAL_RECEIPTS,JSON.stringify({tool:'opencode',args})+'\n');
+if(args[0]==='api'&&args[1]==='get') console.log(JSON.stringify({data:args[2]?.includes('?')?[{id:'ses_harbor',title:'Parser worker',location:{directory:process.cwd()},model:{providerID:'openai',id:'test-model'}}]:{id:'ses_harbor',title:'Parser worker',location:{directory:process.cwd()},model:{providerID:'openai',id:'test-model'}}}));
+else {console.error('unsupported opencode command');process.exitCode=1;}

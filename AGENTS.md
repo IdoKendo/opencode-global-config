@@ -7,6 +7,7 @@ Ask the user to resolve consequential tradeoffs.
 
 - Treat existing and unexpected Git changes as user work.
   Preserve them unless authorized to change them.
+- If unexpected changes block a check, report the blocker. Do not edit those changes to pass it.
 - Respect authorization for staging, commits, pushes, deployments and external changes.
 - Before adding dependencies, research maintained options and confirm fit with the user.
 - For architecture or unfamiliar technology, compare current official docs or specifications

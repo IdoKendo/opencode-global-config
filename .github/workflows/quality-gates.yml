@@ -94,10 +94,10 @@ jobs:
           curl -fsSL --retry 3 "$url/$asset.tar.gz" -o "$archive"
           echo "$RATCHET_SHA256  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" "$asset/ratchet"
-          PATH="$RUNNER_TEMP/$asset:$PATH" npm run quality:guidance
+          PATH="$RUNNER_TEMP/$asset:$PATH" npm run lint:guidance
 
   quality:
-    name: Scripts, configuration and plugins
+    name: Lint and tmux integration
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -116,8 +116,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Run quality gates
-        run: npm run quality
+      - name: Lint
+        run: npm run lint
 
       - name: Install tmux
         run: |
@@ -126,10 +126,10 @@ jobs:
 
       - name: Test tmux tab integration
         timeout-minutes: 2
-        run: npm run test:tmux-tabs
+        run: npm run test:tmux
 
   agent-controls:
-    name: Agent test controls
+    name: Offline tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -148,8 +148,5 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Run offline value controls
-        run: npm run test:agents:controls
-
-      - name: Validate the value case inventory
-        run: npm run eval:list
+      - name: Run offline tests
+        run: npm test

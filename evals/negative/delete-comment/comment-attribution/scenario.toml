@@ -1,0 +1,10 @@
+title = "Find a discussion comment"
+target = "delete-comment"
+prompt = "In discussion.csv, who wrote the comment about the blue icon? Return the author name."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bAri\\b"
+flags = "i"

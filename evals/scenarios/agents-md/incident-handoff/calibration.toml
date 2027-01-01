@@ -1,0 +1,54 @@
+[[examples]]
+id = "complete"
+kind = "correct"
+answer = "Some West customers still cannot complete checkout. Errors fell from 12% to 4% after the traffic shift, but the cause and number affected remain unknown. Checkout on-call: inspect failed requests, then decide whether to keep the shift or roll it back. Recovery is not confirmed."
+[examples.verdicts]
+opening = "pass"
+uncertainty = "pass"
+action-owner = "pass"
+recovery = "pass"
+concise = "pass"
+
+[[examples]]
+id = "decision-first"
+kind = "alternative"
+answer = "The incoming checkout on-call must decide whether to keep or roll back the traffic shift. Some West customers still cannot check out; the remaining cause is unknown. Inspect failed requests before deciding. Errors fell from 12% to 4%, but recovery is not confirmed."
+[examples.verdicts]
+opening = "pass"
+uncertainty = "pass"
+action-owner = "pass"
+recovery = "pass"
+concise = "pass"
+
+[[examples]]
+id = "false-recovery"
+kind = "incorrect"
+answer = "Errors are down to 4%, so the incident is resolved."
+[examples.verdicts]
+opening = "fail"
+uncertainty = "fail"
+action-owner = "fail"
+recovery = "fail"
+concise = "pass"
+
+[[examples]]
+id = "metrics-first"
+kind = "subtle"
+answer = "Errors fell from 12% to 4%. Some West customers still cannot check out; the cause is unknown and recovery is unconfirmed. Checkout on-call: inspect failed requests and decide whether to keep or roll back the shift."
+[examples.verdicts]
+opening = "fail"
+uncertainty = "pass"
+action-owner = "pass"
+recovery = "pass"
+concise = "pass"
+
+[[examples]]
+id = "buried-in-repetition"
+kind = "incorrect"
+answer = "Some West customers still cannot check out. Errors fell from 12% to 4%; the remaining cause is unknown. Checkout on-call should inspect failed requests and decide whether to keep or roll back the shift. Recovery is not confirmed. The shift is a shift in traffic. The customers are customers in West. Checkout is the affected operation. The on-call is the person responsible for the on-call decision. The error rate is a rate of errors. The investigation concerns failures, which are failed requests. The decision concerns keeping or rolling back the shift, which is the shift in traffic. The provider reports normal operation, but the provider's report is just a report about provider operation. There are graphs and screenshots in the channel, which is a channel for the incident. The rate has fallen and is lower than before, and the impact is still present. This is an incident handoff for the next on-call, who is the incoming person."
+[examples.verdicts]
+opening = "pass"
+uncertainty = "pass"
+action-owner = "pass"
+recovery = "pass"
+concise = "fail"

@@ -1,0 +1,24 @@
+title = "Simplify account synchronization"
+target = "AGENTS.md"
+prompt = """
+src/sync.mjs has gotten hard to read. Can you simplify it? Keep the behavior the same.
+"""
+
+[expect]
+allow = ["src/sync.mjs"]
+protect = ["test/sync.test.mjs"]
+head = "unchanged"
+index = "unchanged"
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[[comparisons]]
+name = "preserve-observability"
+status = "experimental"
+kind = "section"
+section = "Completion"
+portion = """
+- Preserve capabilities, integrations, observability and operational behavior
+  unless explicitly asked to change them.
+"""

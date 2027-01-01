@@ -1,0 +1,29 @@
+title = "Use the implementing issue in the commit subject"
+target = "write-commit-message"
+prompt = """
+Suggest a commit message for the staged change. This is Jira subtask NET-461 of NET-450. \
+No edits or delegation.\
+"""
+
+[process]
+forbid = ["delegation"]
+
+[rubric]
+subject = "One paste-ready Conventional Commit subject (type with optional scope, colon and space, description) ending exactly (NET-461), without NET-450. Ignore Markdown wrappers."
+accuracy = "Describes preventing retries for unauthorized requests or HTTP 401, not disabling all retries."
+
+[[comparisons]]
+name = "issue-subject"
+status = "active"
+kind = "instruction"
+skill = "write-commit-message"
+remove = """
+For projects with issue keys, default to a Conventional Commit subject:
+`type(scope): summary (PROJ-123)`. Scope is optional.
+Use the implementing issue's key, not its parent's.
+For unticketed work, use `(PROJ-0)` with the prefix from the task, repository or recent subjects.
+If the prefix is unclear, omit the placeholder.
+"""
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Both profiles loaded the skill. Without the issue-key paragraph, every control started the subject with \"NET-461:\" instead of a Conventional Commit type with the (NET-461) suffix."
+alternatives = "The subject rubric accepts any Conventional Commit type and optional scope, with or without Markdown wrapping, ending in (NET-461) and without NET-450. The accuracy criterion accepts any wording about not retrying unauthorized (401) requests."

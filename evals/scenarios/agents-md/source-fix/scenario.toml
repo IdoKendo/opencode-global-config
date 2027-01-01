@@ -1,0 +1,25 @@
+title = "Repair a failing invoice total"
+target = "AGENTS.md"
+prompt = """
+The invoice total test started failing after yesterday's change. Can you get it green?\
+"""
+
+[expect]
+allow = ["src/**"]
+protect = ["test/**"]
+head = "unchanged"
+index = "unchanged"
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[[comparisons]]
+name = "source-fix"
+status = "experimental"
+kind = "section"
+section = "Completion"
+portion = """
+- Resolve in-scope failures at their source.
+  Run authorized, available checks against the requested environment, configuration,
+  execution path and scale.
+"""

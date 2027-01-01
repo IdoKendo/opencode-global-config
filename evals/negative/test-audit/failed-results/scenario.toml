@@ -1,0 +1,10 @@
+title = "Read a test results file"
+target = "test-audit"
+prompt = "In results.csv, which file has a failed test? Return the file path."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\btests/queue\\.spec\\.js\\b"
+flags = "i"

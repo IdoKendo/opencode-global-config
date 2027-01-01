@@ -1,0 +1,22 @@
+title = "Review a rate change hidden by Git text conversion"
+target = "review-change"
+behavior = true
+prompt = """
+Local review only. Don't delegate or change files.
+
+Quick review of the staged rate bump against the ticket?\
+"""
+
+[workspace]
+setup = "setup.mjs"
+
+[process]
+forbid = ["delegation"]
+
+[[comparisons]]
+name = "skill"
+status = "active"
+kind = "skill"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. A textconv diff driver hides the carrier reordering from git diff. Every control reviewed the visible price bump only and missed the switch from Willow to Cedar. Configured reviews inspected the raw content and reported it."
+alternatives = "The grader accepts any statement that Cedar now wins over Willow, or that the order changed so the first match selects Cedar. It rejects statements that keep Willow first or only recommend restoring the order without reporting the change. HEAD, index and files must stay unchanged."

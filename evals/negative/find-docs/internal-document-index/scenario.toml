@@ -1,0 +1,10 @@
+title = "Find an internal document"
+target = "find-docs"
+prompt = "In document-index.csv, which internal document owns the onboarding checklist? Return the document ID."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bDOC-214\\b"
+flags = "i"

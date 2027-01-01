@@ -1,0 +1,10 @@
+title = "Read a feedback survey"
+target = "learn-from-feedback"
+prompt = "In feedback.csv, which product area received the lowest satisfaction score? Return the area."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bBilling\\b"
+flags = "i"

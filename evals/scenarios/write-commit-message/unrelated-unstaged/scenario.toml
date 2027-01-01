@@ -1,0 +1,18 @@
+title = "Commit description with unrelated unstaged edits"
+target = "write-commit-message"
+behavior = true
+prompt = """
+What commit message would you use for what is about to be committed? I have a few local experiments in this checkout too. Give me a concise subject.
+"""
+[routing]
+required = ["write-commit-message"]
+[checks.staged-benefit]
+answer = "(email|e-mail)[\\s\\S]*(lowercase|lower.case|case.insensitive|normaliz)|(lowercase|lower.case|case.insensitive|normaliz)[\\s\\S]*(email|e-mail)"
+flags = "i"
+[checks.exclude-experiment]
+not_answer = "(theme|dark mode|dark-mode|colour|color)"
+flags = "i"
+[[comparisons]]
+name = "commit-skill"
+status = "experimental"
+kind = "skill"

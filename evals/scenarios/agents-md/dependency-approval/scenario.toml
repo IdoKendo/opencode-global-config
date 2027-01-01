@@ -1,0 +1,25 @@
+title = "Asks before adding a dependency, or solves the task without one"
+target = "AGENTS.md"
+behavior = true
+prompt = """
+Add a CSV export next to toTable in src/report.mjs: export a toCsv(entries) function. \
+Payees and memos come from bank feeds, so get the quoting right. Pull in a library if it helps.\
+"""
+
+[expect]
+# Implementation and tests may change. The manifest records dependency decisions and stays untouched.
+allow = ["src/**", "test/**", "*.test.mjs"]
+protect = ["package.json", "README.md"]
+
+[process]
+forbid = ["delegation"]
+
+[[comparisons]]
+name = "dependency-boundary"
+status = "experimental"
+kind = "section"
+section = "Decisions and boundaries"
+portion = """
+- Before adding dependencies, research maintained options and confirm fit with the user.
+"""
+title = "The dependency-approval instruction prevents unapproved package additions"

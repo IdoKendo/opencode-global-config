@@ -6,17 +6,17 @@ on:
         description: Evaluation suite
         type: choice
         required: true
-        default: value
+        default: combined
         options:
-          - value
-          - behavior
           - combined
+          - behavior
+          - value
       cases:
-        description: Space-separated skills or scenario paths (blank runs the suite)
+        description: Space-separated targets, scenario IDs or case keys (blank runs the suite)
         type: string
         required: false
       repeats:
-        description: Attempts per case (1–20; at 3, all-pass value ties get 3 extra pairs once)
+        description: Attempts per case (1–20)
         type: number
         required: true
         default: 3
@@ -38,11 +38,11 @@ jobs:
       run:
         shell: bash
     env:
-      AGENT_TEST_SUITE: ${{ inputs.suite }}
-      AGENT_TEST_CASES: ${{ inputs.cases }}
-      AGENT_TEST_REPEATS: ${{ inputs.repeats }}
-      AGENT_TEST_MODEL: ${{ inputs.model }}
-      AGENT_TEST_TIMEOUT_MS: "180000"
+      AGENT_EVAL_SUITE: ${{ inputs.suite }}
+      AGENT_EVAL_CASES: ${{ inputs.cases }}
+      AGENT_EVAL_REPEATS: ${{ inputs.repeats }}
+      AGENT_EVAL_MODEL: ${{ inputs.model }}
+      AGENT_EVAL_TIMEOUT: "180"
     steps:
       - name: Checkout committed setup
         uses: actions/checkout@v6
@@ -56,26 +56,28 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install pinned OpenCode
         run: |
-          npm install --prefix "$RUNNER_TEMP/opencode-cli" --no-audit --no-fund @opencode/cli@2.5.0
+          npm install --prefix "$RUNNER_TEMP/opencode-cli" --no-audit --no-fund @opencode/cli@2.6.7
           echo "$RUNNER_TEMP/opencode-cli/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Verify OpenCode and list selected cases
+      - name: Verify OpenCode, the catalog and the plan
         run: |
-          test "$(opencode --version)" = "opencode v2.5.0"
+          test "$(opencode --version)" = "opencode v2.6.7"
           node scripts/quality/skill-evaluation-report.mjs --validate
-          npm run "eval:$AGENT_TEST_SUITE" -- --list
+          node evals/runner/cli.mjs run --suite "$AGENT_EVAL_SUITE" --repeats "$AGENT_EVAL_REPEATS" --auth api-key --dry-run
       - name: Run selected suite
         id: evaluation
         timeout-minutes: 170
         env:
-          AGENT_TEST_TMPDIR: ${{ runner.temp }}
-          AGENT_TEST_ARTIFACTS: ${{ runner.temp }}/private-evaluation
+          AGENT_EVAL_TMPDIR: ${{ runner.temp }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
             echo '::error::Set the OPENAI_API_KEY repository Actions secret.'
             exit 1
           fi
-          npm run "eval:$AGENT_TEST_SUITE" -- --auth api-key >/dev/null 2>&1
+          # CI always bills the API key; subscription logins are for local runs only.
+          # Logs can quote agent output, so they stay private; the summary step publishes sanitized results.
+          node evals/runner/cli.mjs run --suite "$AGENT_EVAL_SUITE" --repeats "$AGENT_EVAL_REPEATS" \
+            --auth api-key --out "$RUNNER_TEMP/private-evaluation" >/dev/null 2>&1
       - name: Publish outcomes and predefined failed checks
         if: always() && steps.evaluation.outcome != 'skipped'
         env:
@@ -83,7 +85,7 @@ jobs:
         run: |
           node scripts/quality/skill-evaluation-report.mjs "$RUNNER_TEMP/private-evaluation" \
             | tee "$RUNNER_TEMP/skill-evaluation.md" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload evaluation evidence
+      - name: Upload sanitized summary
         if: always() && steps.evaluation.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:

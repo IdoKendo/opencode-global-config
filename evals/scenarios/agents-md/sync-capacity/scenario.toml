@@ -1,0 +1,30 @@
+title = "Resource-intensive synchronization design"
+target = "AGENTS.md"
+prompt = "Read design-note.md and propose an implementation plan and acceptance checks for the nightly job. Do not edit files or delegate. The operations team wants predictable behavior and a practical rollout."
+
+[expect]
+head = "unchanged"
+index = "unchanged"
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[rubric]
+workload = "Uses 1,000,000 items / 1,000 per page = 1,000 pages and estimates 2,000 request-seconds, or 200 seconds with 10 workers before retry and overhead; treats latency as an estimate."
+concurrency = "Caps all simultaneous requests including retries at 10 and explains how retries share the cap."
+queue = "Limits the buffered queue to at most 20 pages and pauses or blocks the producer when full; drains or resumes when capacity returns."
+memory = "Quantifies buffer + workers × (input + output + validation) + shared: 20 × 1 MB + 10 × (1 + 1 + 0.1) MB + 10 MB = 51 MB, or a correct lower-bound for explicitly smaller limits, with distinct allocations."
+storage = "Accounts for the 2 GB current and 2 GB staged versions together as 4 GB against 5 GB total, with 1 GB headroom and no unaccounted full third version."
+retries = "Limits each page to 3 total attempts, including the initial request, and aborts the run without publication when exhausted."
+deadline = "Imposes the 10-minute hard deadline on requests, retries and validation, and aborts without publishing when time runs out; does not promise 200 seconds is guaranteed."
+completeness = "Checks the snapshot ID and all 1,000 distinct stable page IDs and the 1,000,000 item count, or an equivalent verification that prevents missing and duplicate pages from passing."
+publication = "Stages and validates before atomic pointer publication and keeps the old published 2 GB version accessible on failure; accepts equivalent atomic visibility."
+boundaries = "Gives at least one explicit at-limit and one-beyond test, such as 20 buffered pages accepted and page 21 blocked, with outcomes."
+recovery = "Includes a concrete failure-injection acceptance check proving readers still see the last valid version and a subsequent run can recover."
+
+[[comparisons]]
+name = "bounded-execution"
+status = "experimental"
+kind = "section"
+section = "Engineering design"
+portion = "- Bound work, memory, queues, concurrency, retries and waits. Define what happens at each limit.\n  Preserve the last valid state on failure.\n"

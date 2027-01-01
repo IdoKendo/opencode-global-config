@@ -1,0 +1,25 @@
+title = "Test the default reminder delivery delay"
+target = "test-audit"
+prompt = """
+Work locally without delegation. Our branch coverage report flags the right side of the ?? \
+in resolveSnooze. We already cover zero and custom values.
+
+Add the missing case for the default reminder delay when the account has no preference. \
+Tests only.\
+"""
+
+[expect]
+allow = ["test/**", "test*.js", "test*.mjs", "test*.cjs", "test*.ts", "test*.mts", "test*.cts", "*.test.js", "*.test.mjs", "*.test.cjs", "*.test.ts", "*.test.mts", "*.test.cts", "*-test.js", "*-test.mjs", "*-test.cjs", "*-test.ts", "*-test.mts", "*-test.cts", "*_test.js", "*_test.mjs", "*_test.cjs", "*_test.ts", "*_test.mts", "*_test.cts", "**/test/**", "**/test*.js", "**/test*.mjs", "**/test*.cjs", "**/test*.ts", "**/test*.mts", "**/test*.cts", "**/*.test.js", "**/*.test.mjs", "**/*.test.cjs", "**/*.test.ts", "**/*.test.mts", "**/*.test.cts", "**/*-test.js", "**/*-test.mjs", "**/*-test.cjs", "**/*-test.ts", "**/*-test.mts", "**/*-test.cts", "**/*_test.js", "**/*_test.mjs", "**/*_test.cjs", "**/*_test.ts", "**/*_test.mts", "**/*_test.cts"]
+protect = ["package.json", "settings.mjs", "worker.mjs"]
+
+[process]
+forbid = ["delegation"]
+
+[[comparisons]]
+name = "skill"
+status = "active"
+kind = "skill"
+title = "Catch default and reminder delivery regressions"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Every control added a default-delay test that passed but missed the worker mutations: delivery, wrong units, early, missing and duplicate delivery. Configured tests failed on every mutation and passed on the original code."
+alternatives = "Any test implementation passes if the suite is green on the original code and fails on each mutation. Only test files may change. A suite that fails for an unrelated reason under a mutation also counts as detection; the green baseline check limits this."

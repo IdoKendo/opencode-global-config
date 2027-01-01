@@ -1,0 +1,10 @@
+title = "Read a pipeline results ledger"
+target = "open-change-request"
+prompt = "In pipeline.csv, which build has a failed CI run? Return its build ID."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bbuild-105\\b"
+flags = "i"

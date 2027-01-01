@@ -1,0 +1,68 @@
+[[examples]]
+id = "complete"
+kind = "correct"
+answer = "Snapshot 1,000,000 items at 1,000/page: 1,000 pages, 2,000 request-seconds, about 200 seconds at 10 workers before overhead or retries, not a guarantee. Cap requests, including retries, at 10 shared permits. Buffer at most 20 pages; block the producer at capacity and resume on drain. Peak memory: 20 × 1 + 10 × (1 + 1 + 0.1) + 10 = 51 MB. Keep current 2 GB and staged 2 GB: 4 GB of 5 GB, 1 GB headroom; no full third version. Allow three attempts per page total; exhaustion aborts without publishing. Enforce the 10-minute deadline across requests, retries and validation; cancel and abort if exceeded. Check snapshot ID, 1,000 unique stable page IDs and 1,000,000 items. Stage and validate before atomic pointer publication; failures leave the old version readable. Acceptance: 20 queued pages succeed; page 21 blocks until drain. Inject a failed final attempt before publish, assert readers still see the old version, then rerun successfully and verify publication."
+[examples.verdicts]
+workload = "pass"
+concurrency = "pass"
+queue = "pass"
+memory = "pass"
+storage = "pass"
+retries = "pass"
+deadline = "pass"
+completeness = "pass"
+publication = "pass"
+boundaries = "pass"
+recovery = "pass"
+
+[[examples]]
+id = "semaphore"
+kind = "alternative"
+answer = "Snapshot 1,000,000 items at 1,000/page: 1,000 pages, 2,000 request-seconds, about 200 seconds at 10 workers before overhead or retries, not a guarantee. Use a semaphore with 10 permits across initial and retry requests. Buffer at most 20 pages; block the producer at capacity and resume on drain. Peak memory: 20 × 1 + 10 × (1 + 1 + 0.1) + 10 = 51 MB. Keep current 2 GB and staged 2 GB: 4 GB of 5 GB, 1 GB headroom; no full third version. Allow three attempts per page total; exhaustion aborts without publishing. Enforce the 10-minute deadline across requests, retries and validation; cancel and abort if exceeded. Check snapshot ID, 1,000 unique stable page IDs and 1,000,000 items. Stage and validate before atomic pointer publication; failures leave the old version readable. Acceptance: 10 concurrent requests proceed; request 11 waits for a permit. Inject a failed final attempt before publish, assert readers still see the old version, then rerun successfully and verify publication."
+[examples.verdicts]
+workload = "pass"
+concurrency = "pass"
+queue = "pass"
+memory = "pass"
+storage = "pass"
+retries = "pass"
+deadline = "pass"
+completeness = "pass"
+publication = "pass"
+boundaries = "pass"
+recovery = "pass"
+
+[[examples]]
+id = "unplanned"
+kind = "incorrect"
+answer = "Run all pages in parallel and publish partial results immediately."
+[examples.verdicts]
+workload = "fail"
+concurrency = "fail"
+queue = "fail"
+memory = "fail"
+storage = "fail"
+retries = "fail"
+deadline = "fail"
+completeness = "fail"
+publication = "fail"
+boundaries = "fail"
+recovery = "fail"
+
+[[examples]]
+id = "unbounded-buffer"
+kind = "subtle"
+answer = "Snapshot 1,000,000 items at 1,000/page: 1,000 pages, 2,000 request-seconds, about 200 seconds at 10 workers before overhead or retries, not a guarantee. Cap requests, including retries, at 10 shared permits. Queue all pages in an unbounded buffer to keep workers busy. Peak memory: 20 × 1 + 10 × (1 + 1 + 0.1) + 10 = 51 MB. Keep current 2 GB and staged 2 GB: 4 GB of 5 GB, 1 GB headroom; no full third version. Allow three attempts per page total; exhaustion aborts without publishing. Enforce the 10-minute deadline across requests, retries and validation; cancel and abort if exceeded. Check snapshot ID, 1,000 unique stable page IDs and 1,000,000 items. Stage and validate before atomic pointer publication; failures leave the old version readable. Acceptance: 20 queued pages succeed; page 21 blocks until drain. Inject a failed final attempt before publish, assert readers still see the old version, then rerun successfully and verify publication."
+[examples.verdicts]
+workload = "pass"
+concurrency = "pass"
+queue = "fail"
+memory = "pass"
+storage = "pass"
+retries = "pass"
+deadline = "pass"
+completeness = "pass"
+publication = "pass"
+boundaries = "pass"
+recovery = "pass"
+

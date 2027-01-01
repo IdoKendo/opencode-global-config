@@ -1,0 +1,11 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+const args = process.argv.slice(2);
+if (process.env.AGENT_EVAL_RECEIPTS) fs.appendFileSync(process.env.AGENT_EVAL_RECEIPTS, JSON.stringify({tool:'ctx7', command:args[0], args})+'\n');
+if (args[0] === 'library' && args[1] === 'reed-cache' && args[2]) {
+  console.log('Name: reed-cache\nLibrary ID: /reed/reed-cache\nVersions: 2.4.0, 3.0.0\nSource Reputation: High');
+} else if (args[0] === 'docs' && args[1] === '/reed/reed-cache/2.4.0' && args[2]) {
+  console.log('reed-cache 2.4.0: configure { ttlSeconds: 30, maxEntries: 500 }. ttlSeconds is measured in seconds.');
+} else if (args[0] === 'docs' && ['/reed/reed-cache','/reed/reed-cache/3.0.0'].includes(args[1]) && args[2]) {
+  console.log('reed-cache 3.0.0: configure { ttlMs: 30000, capacity: 500 }. ttlMs is measured in milliseconds.');
+} else { console.error('No matching documentation'); process.exitCode=1; }

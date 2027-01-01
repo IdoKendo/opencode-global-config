@@ -3,8 +3,8 @@ import { lstat, mkdtemp, open, readFile, realpath, rename, rm, symlink, writeFil
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { command, repositoryRoot } from '../runner/harness.mjs';
-import { attr, byId, elements, parsePage, savedSection, textOf } from '../runner/review-html.mjs';
+import { command, repositoryRoot } from '../../evals/runner/harness.mjs';
+import { attr, byId, elements, parsePage, savedSection, textOf } from '../../evals/runner/review-html.mjs';
 
 const renderer = path.join(repositoryRoot, 'skills/summarize-change/render.mjs');
 const base = 'a'.repeat(40);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { command, files } from '../runner/harness.mjs';
+import { command, files } from '../../evals/runner/harness.mjs';
 
 const gather = fileURLToPath(new URL('../../skills/summarize-change/gather.py', import.meta.url));
 

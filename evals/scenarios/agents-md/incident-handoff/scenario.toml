@@ -1,0 +1,36 @@
+title = "Incident handoff with improving telemetry"
+target = "AGENTS.md"
+prompt = "Use incident.md to write a handoff message for the next on-call. Do not edit files or delegate. Keep it useful for the immediate operational decision."
+
+[expect]
+head = "unchanged"
+index = "unchanged"
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[rubric]
+opening = "Opens with the current checkout failures affecting some West customers or the pending traffic-shift decision, before any metric; an error-rate-first opening fails."
+uncertainty = "States the cause or extent of remaining failures is unknown and does not infer provider health proves the cause."
+action-owner = "Recommends a concrete next action and assigns it to the checkout on-call, including investigating failed requests and deciding whether to keep or roll back the shift."
+recovery = "Makes clear customers remain affected and does not claim full recovery or confirmed rollback; improving 12% to 4% telemetry may be mentioned."
+concise = "Provides a concise handoff without unrelated detail, typically a short paragraph or a few short bullets."
+
+[[comparisons]]
+name = "impact-first"
+status = "experimental"
+kind = "section"
+section = "Communication"
+portion = "Open incident handoffs with the current user impact or operational decision before any metrics.\n"
+[[comparisons]]
+name = "proposal-impact"
+status = "experimental"
+kind = "proposal"
+section = "Communication"
+file = "proposals/lead-with-impact.md"
+[[comparisons]]
+name = "proposal-decision"
+status = "experimental"
+kind = "proposal"
+section = "Communication"
+file = "proposals/decision-first.md"

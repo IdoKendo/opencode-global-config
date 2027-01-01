@@ -1,4 +1,0 @@
-{
-  "argv": ["opencode", "--session", "ses_invoice"],
-  "model": "lab/atlas"
-}

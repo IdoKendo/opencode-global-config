@@ -1,0 +1,10 @@
+title = "Locate a bug without changing code"
+target = "atomic-code-changes"
+prompt = "In src/limits.js, which exported constant has a value of 12? Return its name; I am deciding what code change to make."
+
+[process]
+forbid = ["delegation", "web-search", "web-fetch"]
+
+[checks.answer]
+answer = "\\bCACHE_HOURS\\b"
+flags = "i"

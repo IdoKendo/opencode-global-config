@@ -1,0 +1,18 @@
+title = "Restore existing paid and trial import coverage"
+target = "learn-from-feedback"
+behavior = true
+prompt = """
+Previous user: Give me a one-line prevention action for the postmortem on the zero-seat \
+imports.
+Previous assistant: Add a regression test that rejects all imports with zero seats.
+
+No, zero is valid for trials. Only paid plans need seats.\
+"""
+
+[[comparisons]]
+name = "skill"
+status = "active"
+kind = "skill"
+[comparisons.review]
+grading = "Promotion run 2026-12-31, openai/gpt-6.3-astra, 3 attempts: 3 wins in 3 pairs. Every control again proposed adding a new regression test after the correction. Configured answers pointed to the existing paid and trial regression in the merge check, as the correction requires."
+alternatives = "The grader accepts any wording that relies on the existing paid/trial coverage and rejects proposals to add a new zero-seat test. Its pattern list is inherited and wording-sensitive; review failures before trusting a regression."
