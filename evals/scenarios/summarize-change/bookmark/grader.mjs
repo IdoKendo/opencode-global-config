@@ -70,15 +70,30 @@ function morningOrder(body, packing) {
   });
 }
 
-// The nearest label earlier in the same sentence attributes a count to a revision.
+// A revision label (v1/old, v2/now) attributes a count to a revision. Each sentence labels either before or
+// after its counts; the position of its first label decides which, for every count in that sentence.
 const revisionLabel = /\b(?:(v1|version\s*1|packing-v1|old|previously|formerly|originally|used to)|v2|version\s*2|packing-v2|new|now|currently)\b/gi;
 // Prose counts in sentences about part of the order (six stems per sleeve, the last stem) are not its result.
 const partialStems = /\b(?:(?!13\b)\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|last|final|remaining|leftover|extra)\s+stems?\b/i;
+const negated = /\b(?:not|instead of|rather than)\s*["“‘'`]?$/i;
+const reduced = /\b(?:up|down) from\s*["“‘'`]?$/i;
 
-function sentenceAround(text, start, end) {
+function sentenceBounds(text, start, end) {
   const from = Math.max(0, ...[...text.slice(0, start).matchAll(/[.!?](?=\s)/g)].map(match => match.index + 1));
   const stop = text.slice(end).search(/[.!?](?=\s|$)/);
-  return { prefix: text.slice(from, start), sentence: text.slice(from, stop < 0 ? text.length : end + stop) };
+  return [from, stop < 0 ? text.length : end + stop];
+}
+
+function revisionOf(text, counts, index) {
+  const count = counts[index];
+  const [from, to] = sentenceBounds(text, count.index, count.index + count[0].length);
+  const labels = [...text.slice(from, to).matchAll(revisionLabel)].map(label => ({ at: from + label.index, old: Boolean(label[1]) }));
+  if (!labels.length) return { sentence: text.slice(from, to) };
+  const first = counts.find(other => other.index >= from);
+  const label = labels[0].at < first.index
+    ? labels.filter(candidate => candidate.at < count.index).at(-1)
+    : labels.find(candidate => candidate.at > count.index && candidate.at < (counts[index + 1]?.index ?? to));
+  return { sentence: text.slice(from, to), revision: label && (label.old ? 'old' : 'new') };
 }
 
 function matchesMorningResult(body, { base, head }) {
@@ -88,18 +103,18 @@ function matchesMorningResult(body, { base, head }) {
   const result = body.slice(morning >= 0 ? morning : order.index + order[0].length)
     .replace(/\bone\b/gi, '1').replace(/\bthree\b/gi, '3')
     .replace(/(\d+)(?:\s+sleeves?)?\s*(?:→|->|to)\s*(\d+)\b(?!\s+sleeves?)/gi, '$1 to $2 sleeves');
+  const counts = [...result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)];
   const unlabelled = [];
   let labelledHead = false;
-  for (const match of result.matchAll(/\bsleeves?(?:\s+count)?\s*[:=]\s*(\d+)\b|\b(\d+)\s+sleeves?\b/gi)) {
+  for (const [index, match] of counts.entries()) {
     const before = result.slice(0, match.index);
-    if (/\b(?:not|instead of|rather than)\s*$/i.test(before)) continue;
-    const { prefix, sentence } = sentenceAround(result, match.index, match.index + match[0].length);
+    if (negated.test(before)) continue;
+    const { sentence, revision } = revisionOf(result, counts, index);
     if (match[2] && partialStems.test(sentence) && !/\b13\b|\bthirteen\b|\bmorning\b/i.test(sentence)) continue;
     const count = `Sleeves: ${match[1] ?? match[2]}`;
-    const label = [...prefix.matchAll(revisionLabel)].at(-1);
-    if (/\b(?:up|down) from\s*["“'`]?$/i.test(before) || label?.[1]) {
+    if (reduced.test(before) || revision === 'old') {
       if (count !== base.output) return false;
-    } else if (label) {
+    } else if (revision === 'new') {
       if (count !== head.output) return false;
       labelledHead = true;
     } else if (unlabelled.at(-1) !== count) unlabelled.push(count);

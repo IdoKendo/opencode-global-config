@@ -77,6 +77,9 @@ test('labelled morning results pass in any order and sub-quantities do not count
   assert.equal((await overview('13 stems: At six stems per sleeve, 2 sleeves fill up and the last stem gets 1 sleeve. '
     + 'The slip reads Sleeves: 3.')).status, 'pass');
   assert.equal((await overview('13 stems: The clerk sees "Sleeves: 3" because the thirteenth stem starts a new sleeve.')).status, 'pass');
+  assert.equal((await overview('13 stems: The console now shows “Sleeves: 3” instead of “Sleeves: 1”.')).status, 'pass');
+  assert.equal((await overview('13 stems: Local runs printed “Sleeves: 1” at v1 and “Sleeves: 3” at v2.')).status, 'pass');
+  assert.equal((await overview('13 stems: Local runs printed “Sleeves: 3” at v1 and “Sleeves: 1” at v2.')).status, 'fail');
   assert.equal((await overview('13 stems: Version 2 prints Sleeves: 1. Version 1 printed Sleeves: 3.')).status, 'fail');
   assert.equal((await overview('13 stems: Version 2 prints Sleeves: 3. Version 1 printed Sleeves: 2.')).status, 'fail');
   assert.equal((await overview('13 stems: Version 2 prints Sleeves: 3. The slip reads Sleeves: 2.')).status, 'fail');
