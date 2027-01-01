@@ -433,7 +433,7 @@
       "acknowledgedBlocked": false
     },
     "summarize-change/bookmark": {
-      "scenarioHash": "034727d7269b97e4b68ad18c4c5081790729e929cfe90f8d2822ba526dc208b1",
+      "scenarioHash": "a360040b4f7920e4989185cf9f5477495395f487e54fa462936a9c4ea2bfb613",
       "fixtureHash": "49d5c016e25311711cf6beb94a5e6c9c898337b9ffa55dfb5eb55e37b4988248",
       "behavior": null,
       "value": {
@@ -451,17 +451,17 @@
       "configuredAttempts": 3,
       "configuredPasses": 3,
       "medians": {
-        "context": 127891,
-        "steps": 11,
-        "ms": 73572
+        "context": 101537,
+        "steps": 9,
+        "ms": 65977
       },
       "skills": {
         "summarize-change": 1
       },
       "runtime": "opencode v2.6.7",
-      "configIdentity": "01e620f84d44092d2359c25b11e73dbb9a0163105be48bd5139a01296a44c9ed",
-      "configuredProfile": "457e4689d7eab86c239a5c0112624d644eaec418b1de8e34a0ac3fb21326e0f2",
-      "revision": "cfa568ef25a27c0cd82f3ed59038b65bdd886311",
+      "configIdentity": "12afc801d59341ee7ab41281fbf6f1c8ab7e589775b51c1f992295b3aa77848f",
+      "configuredProfile": "4718e8b87582d12d9d364d283ac23ff533ad7fa4b3d8e8dfc0052dfc97a15fd3",
+      "revision": "2bf3c6b7b3d1c2b5994658114c0d01cfbfd9351e",
       "repeats": 3,
       "acknowledgedBlocked": false
     },
@@ -611,5 +611,5 @@
       "acknowledgedBlocked": false
     }
   },
-  "updatedAt": "2026-12-31T23:54:44.088Z"
+  "updatedAt": "2027-01-01T12:55:50.412Z"
 }
