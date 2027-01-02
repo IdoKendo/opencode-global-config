@@ -1,5 +1,6 @@
 {
-    "name": "opencode-config-quality",
+    "name": "slonstack",
+    "description": "An opinionated toolkit for agentic software engineering, built on OpenCode.",
     "private": true,
     "type": "module",
     "version": "1.0.0",
